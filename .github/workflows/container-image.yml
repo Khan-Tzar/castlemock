@@ -1,0 +1,126 @@
+name: Container image
+
+# Builds the war file, puts it on Tomcat (see Dockerfile), checks that the
+# application starts and publishes the image to the GitHub Container Registry.
+#
+# - a tag v* publishes <version> and latest
+# - a manual run builds any tag, branch or commit and publishes it under the given image tag
+# - a pull request that touches the image only builds and checks it, nothing is published
+
+on:
+  push:
+    tags:
+      - 'v*'
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - '.github/workflows/container-image.yml'
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: 'Tag, branch or commit to build, for example v1.68'
+        required: true
+      image_tag:
+        description: 'Tag of the published image, for example 1.68'
+        required: true
+      latest:
+        description: 'Also publish it as latest'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    name: Build, check and publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the Dockerfile
+        uses: actions/checkout@v4
+
+      - name: Check out the source to build
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref || github.ref }}
+          path: source
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: source/**/pom.xml
+
+      - name: Build the war file
+        working-directory: source
+        run: mvn -B -ntp clean install
+
+      - name: Image name and tags
+        id: meta
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            tags="${{ inputs.image_tag }}"
+            [ "${{ inputs.latest }}" = "true" ] && tags="$tags latest"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            tags="${GITHUB_REF_NAME#v} latest"
+          else
+            tags="check"
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          echo "version=${tags%% *}" >> "$GITHUB_OUTPUT"
+          echo "revision=$(git -C source rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build the image
+        run: |
+          mkdir context
+          cp source/deploy/deploy-tomcat/deploy-tomcat-war/target/castlemock.war context/
+          docker build \
+            --file Dockerfile \
+            --build-arg WAR_FILE=castlemock.war \
+            --label "org.opencontainers.image.title=Castle Mock" \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${{ steps.meta.outputs.revision }}" \
+            --label "org.opencontainers.image.version=${{ steps.meta.outputs.version }}" \
+            --label "org.opencontainers.image.licenses=Apache-2.0" \
+            --tag castlemock:build \
+            context
+
+      - name: Check that the application starts
+        run: |
+          docker run --detach --name castlemock --publish 8080:8080 castlemock:build
+          for attempt in $(seq 1 60); do
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:8080/castlemock/ || true)
+            if [ "$code" = "200" ]; then
+              echo "Castle Mock answers on /castlemock/ (attempt $attempt)"
+              exit 0
+            fi
+            if docker logs castlemock 2>&1 | grep -q 'Error deploying web application archive'; then
+              break
+            fi
+            sleep 3
+          done
+          echo "Castle Mock did not start, last HTTP status: $code"
+          docker logs castlemock 2>&1 | tail -n 100
+          exit 1
+
+      - name: Log in to the GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish the image
+        if: github.event_name != 'pull_request'
+        run: |
+          for tag in ${{ steps.meta.outputs.tags }}; do
+            docker tag castlemock:build "${{ steps.meta.outputs.image }}:$tag"
+            docker push "${{ steps.meta.outputs.image }}:$tag"
+          done
