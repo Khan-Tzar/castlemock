@@ -5,17 +5,16 @@ name: Container image
 #
 # - a tag v* publishes <version> and latest
 # - a manual run builds any tag, branch or commit and publishes it under the given image tag
-# - a pull request that touches the image only builds and checks it, nothing is published
+# - a pull request only builds and checks it (the tests do not start the whole
+#   application, this check does), nothing is published
 
 on:
   push:
     tags:
       - 'v*'
   pull_request:
-    paths:
-      - 'Dockerfile'
-      - '.dockerignore'
-      - '.github/workflows/container-image.yml'
+    paths-ignore:
+      - '**.md'
   workflow_dispatch:
     inputs:
       source_ref:
