@@ -151,18 +151,27 @@ public class FileRepositorySupport {
     }
 
     public void delete(String filename){
-        File file = new File(filename);
-        if(!file.delete()){
-            LOGGER.error("Unable to delete the following file: " + filename);
-            throw new IllegalStateException("Unable to delete the following file: " + filename);
-        }
+        delete(new File(filename));
     }
 
     public void delete(String directory, String filename){
-        File file = new File(directory, filename);
-        if(!file.delete()){
-            LOGGER.error("Unable to delete the following file: " + filename);
-            throw new IllegalStateException("Unable to delete the following file: " + filename);
+        delete(new File(directory, filename));
+    }
+
+    /**
+     * Deletes the file. A file that is already gone is not an error: the outcome the caller
+     * asked for is reached, and failing here would leave the entity in the repository with
+     * no way to remove it.
+     * @throws IllegalStateException if the file exists and cannot be deleted
+     */
+    private void delete(final File file){
+        try {
+            if(!Files.deleteIfExists(file.toPath())){
+                LOGGER.warn("The following file was already deleted: " + file);
+            }
+        } catch (IOException e) {
+            LOGGER.error("Unable to delete the following file: " + file, e);
+            throw new IllegalStateException("Unable to delete the following file: " + file, e);
         }
     }
 
