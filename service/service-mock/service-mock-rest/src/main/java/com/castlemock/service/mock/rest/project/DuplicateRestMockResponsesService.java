@@ -19,6 +19,7 @@ package com.castlemock.service.mock.rest.project;
 import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
 import com.castlemock.model.core.ServiceTask;
+import com.castlemock.model.core.utility.IdUtility;
 import com.castlemock.model.mock.rest.domain.RestMockResponse;
 import com.castlemock.service.mock.rest.project.input.DuplicateRestMockResponsesInput;
 import com.castlemock.service.mock.rest.project.output.DuplicateRestMockResponsesOutput;
@@ -48,7 +49,7 @@ public class DuplicateRestMockResponsesService extends AbstractRestProjectServic
                 .map(this.mockResponseRepository::findOne)
                 .flatMap(Optional::stream)
                 .map(RestMockResponse::toBuilder)
-                .map(builder -> builder.id(null))
+                .map(builder -> builder.id(IdUtility.generateId()))
                 .map(RestMockResponse.Builder::build)
                 .forEach(this.mockResponseRepository::save);
 
