@@ -1,10 +1,12 @@
-# Castle Mock is No Longer Maintained
-We would like to inform our users and contributors that the Castle Mock project is no longer being actively maintained. This means that the project will not receive any further updates, including bug fixes, new features, or security patches.
+# The original Castle Mock project is no longer maintained
 
-Castle Mock has served its purpose as an open-source tool for simulating and mocking SOAP and RESTful web services, and we are incredibly grateful to everyone who supported, contributed to, and used the project over the years.
+In July 2025 the authors of Castle Mock announced that [the original project](https://github.com/castlemock/castlemock) would receive no further updates, bug fixes or security patches. The repository was archived and the images in the Docker Hub repository `castlemock/castlemock` are no longer available. The last original release is 1.68.
 
-While the codebase remains available in its current state, we recommend users evaluate alternative solutions for long-term or production use. The project will remain accessible for archival and educational purposes.
+# What this repository is
 
-The [Docker Hub repository](https://hub.docker.com/r/castlemock/castlemock) will also be deprecated and eventually deleted.
+This repository is an independent continuation, started in November 2026 from the code of release 1.68 under the same Apache License 2.0. It is not affiliated with the original authors.
 
-Thank you for being part of the Castle Mock journey.
+- Container images are published to `ghcr.io/khan-tzar/castlemock`. The image `1.68` is built from the unchanged tag `v1.68`.
+- Fixes and new versions are developed here.
+
+Thanks to Karl Dahlgren and all contributors of the original project.

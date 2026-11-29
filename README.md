@@ -1,15 +1,15 @@
-<p align="center"><img src="https://raw.githubusercontent.com/castlemock/castlemock/master/web/web-frontend/src/images/logo.png"></div></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Khan-Tzar/castlemock/master/web/web-frontend/src/images/logo.png"></div></p>
 
 <h1 align="center"> Castle Mock: <br/>Mock RESTful APIs and SOAP web services</h1>
 
-> [!CAUTION]
-> Castle Mock is no longer maintained and will not receive future updates.  
-> The [GitHub repository](https://github.com/castlemock/castlemock) remains available for reference, but we recommend exploring alternatives for active use. The [Docker Hub repository](https://hub.docker.com/r/castlemock/castlemock) will also be deprecated and eventually deleted. 
-> Please see **[DEPRECATION](https://github.com/castlemock/castlemock/blob/master/DEPRECATION.md)** for more information.
+> [!NOTE]
+> This repository is an independent continuation of Castle Mock. The [original project](https://github.com/castlemock/castlemock) was archived by its authors in July 2025 and its images on Docker Hub are no longer available.
+> Development and container images continue here; see [DEPRECATION](DEPRECATION.md) for the background. This continuation is not affiliated with the original authors.
 
 <p align="center">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202-blue.svg"></a>
-    <img src="https://img.shields.io/badge/status-unmaintained-red">
+    <img src="https://img.shields.io/badge/status-maintained-brightgreen">
+    <a href="https://github.com/Khan-Tzar/castlemock/pkgs/container/castlemock"><img src="https://img.shields.io/badge/image-ghcr.io-blue"></a>
 </p>
 
 **Castle Mock** is a web application that provides the functionality to mock out RESTful APIs and SOAP web services. This functionality allows client-side developers to completely mimic a server side behaviour and shape the responses themselves.
@@ -35,6 +35,12 @@ Use **Castle Mock** to mock out RESTful APIs and SOAP web services for testing p
 
 ## Installation
 
+The container image is published on the GitHub Container Registry:
+
+    docker run -d --name castlemock -p 8080:8080 -v castlemock-data:/root/.castlemock ghcr.io/khan-tzar/castlemock:1.68
+
+The volume keeps the projects, users and settings when the container is replaced. The war file can also be built from source (`mvn clean install`, Java 21) and deployed to Apache Tomcat 11.
+
 Upon successful installation and deployment, **Castle Mock** can be accessed from the web browser:
 
     http://localhost:8080/castlemock
@@ -50,11 +56,11 @@ Upon successful login, you will be able to create both SOAP and REST projects. S
 
 ## Documentation
 
-Documentation can be found under our [GitHub Wiki](https://github.com/castlemock/castlemock/wiki). 
+Documentation can be found in the [wiki of the original project](https://github.com/castlemock/castlemock/wiki).
 
 ## License
 
-**Castle Mock** is **licensed** under the **[Apache License](https://github.com/castlemock/castlemock/blob/master/LICENSE)**. The terms of the license are as follows:
+**Castle Mock** is **licensed** under the **[Apache License](LICENSE)**. The terms of the license are as follows:
 
     Apache License
 
