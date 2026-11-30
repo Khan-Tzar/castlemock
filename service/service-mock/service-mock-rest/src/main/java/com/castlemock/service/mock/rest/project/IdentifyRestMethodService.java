@@ -23,6 +23,7 @@ import com.castlemock.model.mock.rest.domain.RestMethod;
 import com.castlemock.model.mock.rest.domain.RestMockResponse;
 import com.castlemock.model.mock.rest.domain.RestResource;
 import com.castlemock.service.core.utility.UrlUtility;
+import com.castlemock.service.mock.rest.project.exception.RestMethodNotFoundException;
 import com.castlemock.service.mock.rest.project.input.IdentifyRestMethodInput;
 import com.castlemock.service.mock.rest.project.output.IdentifyRestMethodOutput;
 
@@ -68,7 +69,7 @@ public class IdentifyRestMethodService extends AbstractRestProjectService implem
                 .flatMap(Collection::stream)
                 .filter(m -> input.getHttpMethod().equals(m.getHttpMethod()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unable to identify REST method: " +
+                .orElseThrow(() -> new RestMethodNotFoundException("Unable to identify REST method: " +
                         input.getResourceUri() + " (" + input.getHttpMethod() + ")"));
 
         final RestResource resource = Optional.ofNullable(resources.get(method.getResourceId()))

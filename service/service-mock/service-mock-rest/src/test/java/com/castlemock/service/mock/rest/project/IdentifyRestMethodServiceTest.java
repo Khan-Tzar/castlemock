@@ -29,6 +29,7 @@ import com.castlemock.model.mock.rest.domain.RestResourceTestBuilder;
 import com.castlemock.repository.rest.project.RestMethodRepository;
 import com.castlemock.repository.rest.project.RestMockResponseRepository;
 import com.castlemock.repository.rest.project.RestResourceRepository;
+import com.castlemock.service.mock.rest.project.exception.RestMethodNotFoundException;
 import com.castlemock.service.mock.rest.project.input.IdentifyRestMethodInput;
 import com.castlemock.service.mock.rest.project.output.IdentifyRestMethodOutput;
 import org.junit.jupiter.api.Assertions;
@@ -242,7 +243,7 @@ public class IdentifyRestMethodServiceTest {
                 .httpMethod(HttpMethod.GET)
                 .build();
         final ServiceTask<IdentifyRestMethodInput> serviceTask1 = ServiceTask.of(input1, "user");
-        assertThrows(IllegalArgumentException.class, () -> service.process(serviceTask1));
+        assertThrows(RestMethodNotFoundException.class, () -> service.process(serviceTask1));
     }
 
     @Test
