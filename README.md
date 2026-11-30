@@ -77,7 +77,6 @@ By default the users are local: they are created in **Castle Mock** and log in w
 How it works:
 
 - The user is searched with the bind account and then bound with the name and password from the login page. The password is never stored.
-- The groups of the user decide the role; the highest one wins. A user who is in none of the configured groups cannot log in.
 - A user that only exists in LDAP gets a local user on the first login. The groups give its role at that moment; a user in no group that gives a role is refused. Afterwards the role is managed in the user page of **Castle Mock**, the name and e-mail follow LDAP on every login. Locking the user in the user page keeps the user out.
 - While LDAP is on, only the users in `CASTLEMOCK_LDAP_LOCAL_USERS` can log in with a local password, also with HTTP Basic on the REST API. Use them for scripts and as the way in when the LDAP server cannot be reached, and give them strong passwords.
 - A session stays valid for up to seven days after the login. A user who is removed from LDAP is refused at the next login; to end a running session at once, lock or delete the user in the user page.

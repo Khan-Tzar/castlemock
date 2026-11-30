@@ -12,8 +12,6 @@
  * limitations under the License.
  */
 
-package com.castlemock.app.config.ldap;
-
 package com.castlemock.web.core.model.authentication;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
