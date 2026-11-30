@@ -1,0 +1,249 @@
+/*
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.castlemock.app.config.ldap;
+
+import com.castlemock.model.core.ServiceProcessor;
+import com.castlemock.model.core.user.Role;
+import com.castlemock.model.core.user.Status;
+import com.castlemock.model.core.user.User;
+import com.castlemock.service.core.user.input.CreateUserInput;
+import com.castlemock.service.core.user.input.ReadUserByUsernameInput;
+import com.castlemock.service.core.user.input.UpdateUserInput;
+import com.castlemock.service.core.user.output.CreateUserOutput;
+import com.castlemock.service.core.user.output.ReadUserByUsernameOutput;
+import com.castlemock.service.core.user.output.UpdateUserOutput;
+import com.unboundid.ldap.listener.InMemoryDirectoryServer;
+import com.unboundid.ldap.listener.InMemoryDirectoryServerConfig;
+import com.unboundid.ldap.listener.InMemoryListenerConfig;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.ldap.core.support.BaseLdapPathContextSource;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.any;
+
+/**
+ * Runs the LDAP login against a real (in memory) LDAP server. Only the storage of the
+ * local users is replaced, by a map.
+ */
+public class LdapUserAuthenticationProviderTest {
+
+    private static final String BASE = "dc=example,dc=com";
+
+    private InMemoryDirectoryServer server;
+    private ServiceProcessor serviceProcessor;
+    private LdapUserAuthenticationProvider provider;
+    private final Map<String, User> users = new HashMap<>();
+
+    @BeforeEach
+    public void setup() throws Exception {
+        final InMemoryDirectoryServerConfig config = new InMemoryDirectoryServerConfig(BASE);
+        config.setListenerConfigs(InMemoryListenerConfig.createLDAPConfig("test", 0));
+        config.addAdditionalBindCredentials("cn=search,dc=example,dc=com", "search-secret");
+        config.setSchema(null);
+        server = new InMemoryDirectoryServer(config);
+        server.add("dn: dc=example,dc=com", "objectClass: top", "objectClass: domain", "dc: example");
+        server.add("dn: ou=people,dc=example,dc=com", "objectClass: organizationalUnit", "ou: people");
+        server.add("dn: ou=groups,dc=example,dc=com", "objectClass: organizationalUnit", "ou: groups");
+        addPerson("alice", "Alice Admin", "alice@example.com");
+        addPerson("bob", "Bob Builder", "bob@example.com");
+        addPerson("carol", "Carol Reader", null);
+        addPerson("dave", "Dave Nobody", null);
+        addGroup("mock-admins", "alice");
+        addGroup("mock-editors", "alice", "bob");
+        addGroup("mock-readers", "carol");
+        addGroup("other", "dave");
+        server.startListening();
+
+        final LdapProperties properties = new LdapProperties();
+        properties.setUrl("ldap://localhost:" + server.getListenPort());
+        properties.setBase(BASE);
+        properties.getBind().setDn("cn=search,dc=example,dc=com");
+        properties.getBind().setPassword("search-secret");
+        properties.getUser().setBase("ou=people");
+        properties.getGroup().setBase("ou=groups");
+        properties.getRole().setAdmin(List.of("mock-admins"));
+        properties.getRole().setModifier(List.of("mock-editors"));
+        properties.getRole().setReader(List.of("mock-readers"));
+
+        serviceProcessor = Mockito.mock(ServiceProcessor.class);
+        Mockito.when(serviceProcessor.process(any(ReadUserByUsernameInput.class))).thenAnswer(invocation -> {
+            final ReadUserByUsernameInput input = invocation.getArgument(0);
+            return ReadUserByUsernameOutput.builder()
+                    .user(users.get(input.getUsername().toLowerCase()))
+                    .build();
+        });
+        Mockito.when(serviceProcessor.process(any(CreateUserInput.class))).thenAnswer(invocation -> {
+            final CreateUserInput input = invocation.getArgument(0);
+            final User user = User.builder()
+                    .id("id-" + input.getUsername())
+                    .username(input.getUsername())
+                    .password(input.getPassword())
+                    .fullName(input.getFullName())
+                    .email(input.getEmail())
+                    .status(input.getStatus())
+                    .role(input.getRole())
+                    .created(new Date())
+                    .updated(new Date())
+                    .build();
+            users.put(user.getUsername().toLowerCase(), user);
+            return CreateUserOutput.builder().savedUser(user).build();
+        });
+        Mockito.when(serviceProcessor.process(any(UpdateUserInput.class))).thenAnswer(invocation -> {
+            final UpdateUserInput input = invocation.getArgument(0);
+            final User user = users.get(input.getUsername().toLowerCase()).toBuilder()
+                    .fullName(input.getFullName().orElse(null))
+                    .email(input.getEmail().orElse(null))
+                    .status(input.getStatus())
+                    .role(input.getRole())
+                    .build();
+            users.put(user.getUsername().toLowerCase(), user);
+            return UpdateUserOutput.builder().updatedUser(user).build();
+        });
+
+        final LdapSecurityConfig config1 = new LdapSecurityConfig();
+        final BaseLdapPathContextSource contextSource = config1.castleMockLdapContextSource(properties);
+        ((org.springframework.beans.factory.InitializingBean) contextSource).afterPropertiesSet();
+        provider = config1.ldapUserAuthenticationProvider(contextSource, properties, serviceProcessor);
+    }
+
+    @AfterEach
+    public void tearDown() {
+        server.shutDown(true);
+    }
+
+    @Test
+    public void testFirstLoginCreatesTheLocalUser() {
+        final Authentication authentication = login("alice", "alice-secret");
+
+        Assertions.assertNotNull(authentication);
+        Assertions.assertTrue(authentication.isAuthenticated());
+        Assertions.assertEquals("alice", authentication.getName());
+        Assertions.assertEquals("[ADMIN]", authentication.getAuthorities().toString());
+
+        final User user = users.get("alice");
+        Assertions.assertEquals(Role.ADMIN, user.getRole());
+        Assertions.assertEquals(Status.ACTIVE, user.getStatus());
+        Assertions.assertEquals(Optional.of("Alice Admin"), user.getFullName());
+        Assertions.assertEquals(Optional.of("alice@example.com"), user.getEmail());
+        // The local password is random, the LDAP password is never stored
+        Assertions.assertNotEquals("alice-secret", user.getPassword());
+        Assertions.assertTrue(user.getPassword().length() >= 40);
+    }
+
+    @Test
+    public void testRolesFollowTheGroups() {
+        Assertions.assertEquals("[MODIFIER]", login("bob", "bob-secret").getAuthorities().toString());
+        Assertions.assertEquals("[READER]", login("carol", "carol-secret").getAuthorities().toString());
+        // An entry without an e-mail still gives a complete local user
+        Assertions.assertEquals(Optional.of(""), users.get("carol").getEmail());
+        Assertions.assertEquals(Optional.of("Carol Reader"), users.get("carol").getFullName());
+    }
+
+    @Test
+    public void testWrongPasswordIsLeftToTheLocalLogin() {
+        Assertions.assertNull(login("alice", "wrong"));
+        Assertions.assertNull(login("alice", ""));
+        Assertions.assertNull(login("unknown", "secret"));
+        Assertions.assertNull(login("*", "alice-secret"));
+        Assertions.assertTrue(users.isEmpty());
+    }
+
+    @Test
+    public void testUserWithoutMappedGroupIsRejected() {
+        Assertions.assertThrows(BadCredentialsException.class, () -> login("dave", "dave-secret"));
+        Assertions.assertTrue(users.isEmpty());
+    }
+
+    @Test
+    public void testNextLoginUpdatesTheLocalUser() throws Exception {
+        login("carol", "carol-secret");
+        Assertions.assertEquals(Role.READER, users.get("carol").getRole());
+        final String localPassword = users.get("carol").getPassword();
+
+        server.modify("cn=mock-editors,ou=groups,dc=example,dc=com",
+                new com.unboundid.ldap.sdk.Modification(com.unboundid.ldap.sdk.ModificationType.ADD,
+                        "member", "uid=carol,ou=people,dc=example,dc=com"));
+
+        Assertions.assertEquals("[MODIFIER]", login("Carol", "carol-secret").getAuthorities().toString());
+        Assertions.assertEquals(1, users.size());
+        Assertions.assertEquals(Role.MODIFIER, users.get("carol").getRole());
+        Assertions.assertEquals(localPassword, users.get("carol").getPassword());
+        Mockito.verify(serviceProcessor, Mockito.times(1)).process(any(CreateUserInput.class));
+    }
+
+    @Test
+    public void testNothingIsWrittenWhenTheUserIsUpToDate() {
+        login("bob", "bob-secret");
+        login("bob", "bob-secret");
+        Mockito.verify(serviceProcessor, Mockito.times(1)).process(any(CreateUserInput.class));
+        Mockito.verify(serviceProcessor, Mockito.never()).process(any(UpdateUserInput.class));
+    }
+
+    @Test
+    public void testLockedLocalUserIsRejected() {
+        login("bob", "bob-secret");
+        users.put("bob", users.get("bob").toBuilder().status(Status.LOCKED).build());
+        Assertions.assertThrows(LockedException.class, () -> login("bob", "bob-secret"));
+    }
+
+    @Test
+    public void testServerDownIsLeftToTheLocalLogin() {
+        server.shutDown(true);
+        Assertions.assertNull(login("alice", "alice-secret"));
+    }
+
+    private Authentication login(final String username, final String password) {
+        return provider.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(username, password));
+    }
+
+    private void addPerson(final String uid, final String name, final String mail) throws Exception {
+        final java.util.List<String> lines = new java.util.ArrayList<>(List.of(
+                "dn: uid=" + uid + ",ou=people,dc=example,dc=com",
+                "objectClass: inetOrgPerson",
+                "uid: " + uid,
+                "cn: " + name,
+                "sn: " + name,
+                "userPassword: " + uid + "-secret"));
+        if (mail != null) {
+            lines.add("mail: " + mail);
+        }
+        server.add(lines.toArray(new String[0]));
+    }
+
+    private void addGroup(final String name, final String... members) throws Exception {
+        final java.util.List<String> lines = new java.util.ArrayList<>(List.of(
+                "dn: cn=" + name + ",ou=groups,dc=example,dc=com",
+                "objectClass: groupOfNames",
+                "cn: " + name));
+        for (String member : members) {
+            lines.add("member: uid=" + member + ",ou=people,dc=example,dc=com");
+        }
+        server.add(lines.toArray(new String[0]));
+    }
+
+}

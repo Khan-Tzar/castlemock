@@ -1,0 +1,99 @@
+/*
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.castlemock.app.config.ldap;
+
+import com.castlemock.model.core.ServiceProcessor;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.ldap.core.support.BaseLdapPathContextSource;
+import org.springframework.security.ldap.DefaultSpringSecurityContextSource;
+import org.springframework.security.ldap.authentication.BindAuthenticator;
+import org.springframework.security.ldap.search.FilterBasedLdapUserSearch;
+import org.springframework.security.ldap.userdetails.DefaultLdapAuthoritiesPopulator;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * The login against LDAP or Active Directory. It only exists when
+ * <code>castlemock.ldap.url</code> (<code>CASTLEMOCK_LDAP_URL</code>) is set.
+ */
+@Configuration
+@ConditionalOnProperty(prefix = "castlemock.ldap", name = "url")
+@EnableConfigurationProperties(LdapProperties.class)
+public class LdapSecurityConfig {
+
+    private static final String CONNECT_TIMEOUT = "5000";
+    private static final String READ_TIMEOUT = "10000";
+    private static final String GROUP_NAME_ATTRIBUTE = "cn";
+
+    // Not "ldapContextSource": that is the name of the bean of the Spring Boot LDAP auto-configuration
+    @Bean
+    public BaseLdapPathContextSource castleMockLdapContextSource(final LdapProperties properties) {
+        final DefaultSpringSecurityContextSource contextSource =
+                new DefaultSpringSecurityContextSource(toProviderUrl(properties));
+        if (hasText(properties.getBind().getDn())) {
+            contextSource.setUserDn(properties.getBind().getDn());
+            contextSource.setPassword(properties.getBind().getPassword());
+        }
+        // A server that does not answer must not block the login of the local users
+        final Map<String, Object> environment = new HashMap<>();
+        environment.put("com.sun.jndi.ldap.connect.timeout", CONNECT_TIMEOUT);
+        environment.put("com.sun.jndi.ldap.read.timeout", READ_TIMEOUT);
+        contextSource.setBaseEnvironmentProperties(environment);
+        // Active Directory answers a search from the root of the domain with referrals
+        contextSource.setReferral("ignore");
+        return contextSource;
+    }
+
+    @Bean
+    public LdapUserAuthenticationProvider ldapUserAuthenticationProvider(@Qualifier("castleMockLdapContextSource") final BaseLdapPathContextSource ldapContextSource,
+                                                                         final LdapProperties properties,
+                                                                         @Lazy final ServiceProcessor serviceProcessor) {
+        final BindAuthenticator authenticator = new BindAuthenticator(ldapContextSource);
+        authenticator.setUserSearch(new FilterBasedLdapUserSearch(
+                properties.getUser().getBase(), properties.getUser().getFilter(), ldapContextSource));
+
+        final DefaultLdapAuthoritiesPopulator authoritiesPopulator =
+                new DefaultLdapAuthoritiesPopulator(ldapContextSource, properties.getGroup().getBase());
+        authoritiesPopulator.setGroupSearchFilter(properties.getGroup().getFilter());
+        authoritiesPopulator.setGroupRoleAttribute(GROUP_NAME_ATTRIBUTE);
+        authoritiesPopulator.setSearchSubtree(true);
+        authoritiesPopulator.setIgnorePartialResultException(true);
+        // The names of the groups are compared with the configured ones as they are
+        authoritiesPopulator.setRolePrefix("");
+        authoritiesPopulator.setConvertToUpperCase(false);
+
+        return new LdapUserAuthenticationProvider(authenticator, authoritiesPopulator,
+                new LdapRoleMapper(properties.getRole()), serviceProcessor);
+    }
+
+    private static String toProviderUrl(final LdapProperties properties) {
+        final String url = properties.getUrl().trim();
+        if (!hasText(properties.getBase())) {
+            return url;
+        }
+        return (url.endsWith("/") ? url : url + "/") + properties.getBase().trim();
+    }
+
+    private static boolean hasText(final String value) {
+        return value != null && !value.isBlank();
+    }
+
+}

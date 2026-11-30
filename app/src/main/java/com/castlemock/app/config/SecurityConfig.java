@@ -16,6 +16,10 @@
 
 package com.castlemock.app.config;
 
+import com.castlemock.app.config.ldap.LdapProperties;
+import com.castlemock.app.config.ldap.LdapUserAuthenticationProvider;
+import com.castlemock.app.config.ldap.LocalFallbackUserDetailsService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -48,6 +52,12 @@ public class SecurityConfig {
     @Qualifier("userDetailsService")
     private UserDetailsService userDetailsService;
 
+    @Autowired
+    private ObjectProvider<LdapUserAuthenticationProvider> ldapAuthenticationProvider;
+
+    @Autowired
+    private ObjectProvider<LdapProperties> ldapProperties;
+
     /**
      * Create the password encoder
      *
@@ -65,8 +75,18 @@ public class SecurityConfig {
                                                        @Lazy final PasswordEncoder passwordEncoder) throws Exception {
         final AuthenticationManagerBuilder authenticationManagerBuilder =
                 http.getSharedObject(AuthenticationManagerBuilder.class);
-        authenticationManagerBuilder.userDetailsService(userDetailsService)
-                .passwordEncoder(passwordEncoder);
+        final LdapUserAuthenticationProvider ldapAuthenticationProvider = this.ldapAuthenticationProvider.getIfAvailable();
+        final LdapProperties ldapProperties = this.ldapProperties.getIfAvailable();
+        if (ldapAuthenticationProvider != null && ldapProperties != null) {
+            // LDAP is asked first. The local login stays for the listed users only
+            authenticationManagerBuilder.authenticationProvider(ldapAuthenticationProvider);
+            authenticationManagerBuilder.userDetailsService(
+                            new LocalFallbackUserDetailsService(userDetailsService, ldapProperties.getLocal().getUsers()))
+                    .passwordEncoder(passwordEncoder);
+        } else {
+            authenticationManagerBuilder.userDetailsService(userDetailsService)
+                    .passwordEncoder(passwordEncoder);
+        }
         return authenticationManagerBuilder.build();
     }
 
