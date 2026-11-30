@@ -97,16 +97,28 @@ jobs:
             code=$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:8080/castlemock/ || true)
             if [ "$code" = "200" ]; then
               echo "Castle Mock answers on /castlemock/ (attempt $attempt)"
-              exit 0
+              break
             fi
             if docker logs castlemock 2>&1 | grep -q 'Error deploying web application archive'; then
               break
             fi
             sleep 3
           done
-          echo "Castle Mock did not start, last HTTP status: $code"
-          docker logs castlemock 2>&1 | tail -n 100
-          exit 1
+          if [ "$code" != "200" ]; then
+            echo "Castle Mock did not start, last HTTP status: $code"
+            docker logs castlemock 2>&1 | tail -n 100
+            exit 1
+          fi
+          # The description of the REST API is put together when it is asked for, so a library that
+          # does not fit is only seen here
+          code=$(curl --silent --output api-docs.json --write-out '%{http_code}' http://localhost:8080/castlemock/v3/api-docs || true)
+          if [ "$code" != "200" ] || ! grep -q '"/api/rest/core/login"' api-docs.json; then
+            echo "The OpenAPI description /castlemock/v3/api-docs is not served, HTTP status: $code"
+            head -c 500 api-docs.json || true
+            docker logs castlemock 2>&1 | grep -B 2 -A 20 'api-docs' | tail -n 100
+            exit 1
+          fi
+          echo "The OpenAPI description is served on /castlemock/v3/api-docs"
 
       - name: Log in to the GitHub Container Registry
         if: github.event_name != 'pull_request'
