@@ -6,15 +6,15 @@ name: Container image
 # - a tag v* publishes <version> and latest
 # - a manual run builds any tag, branch or commit and publishes it under the given image tag
 # - a pull request only builds and checks it (the tests do not start the whole
-#   application, this check does), nothing is published
+#   application, this check does), nothing is published. It runs for every pull
+#   request, also one that changes only the documentation: the check is required
+#   before a merge into master, and a pull request without it could not be merged
 
 on:
   push:
     tags:
       - 'v*'
   pull_request:
-    paths-ignore:
-      - '**.md'
   workflow_dispatch:
     inputs:
       source_ref:
