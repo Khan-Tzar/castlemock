@@ -22,6 +22,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -54,8 +55,12 @@ public class RestSecurityConfig {
 
 
     @Bean
-    public SecurityFilterChain restSecurityFilterChain(final HttpSecurity http) throws Exception {
+    public SecurityFilterChain restSecurityFilterChain(final HttpSecurity http,
+                                                       final AuthenticationManager authenticationManager) throws Exception {
         http
+                // HTTP Basic has to accept the same users as the login page. Without this line it
+                // falls back to the global manager, which knows only the LDAP login when LDAP is on
+                .authenticationManager(authenticationManager)
                 .authorizeHttpRequests((authz) -> authz.requestMatchers("/api/rest/core/login", "/api/rest/core/version",
                                 "/api/rest/core/context", "/doc/api/rest", "/mock/**")
                         .permitAll()
