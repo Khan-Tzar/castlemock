@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 1.71
 
 ### Added
 - Existing local users move to LDAP on their own. While LDAP is on, a local user who signs in with the local password is asked for the LDAP username and password; the user is then renamed to the LDAP name and keeps its role. The user page shows who is connected. See the [README](README.md#moving-the-existing-local-users-to-ldap).
