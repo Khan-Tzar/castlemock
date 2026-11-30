@@ -32,6 +32,7 @@ import com.castlemock.model.mock.rest.domain.RestRequest;
 import com.castlemock.model.mock.rest.domain.RestResponseStrategy;
 import com.castlemock.model.mock.rest.domain.RestResponseTestBuilder;
 import com.castlemock.model.mock.rest.domain.RestXPathExpression;
+import com.castlemock.service.mock.rest.project.exception.RestMethodNotFoundException;
 import com.castlemock.service.mock.rest.project.input.IdentifyRestMethodInput;
 import com.castlemock.service.mock.rest.project.output.IdentifyRestMethodOutput;
 import com.castlemock.web.core.controller.AbstractController;
@@ -289,10 +290,39 @@ public class RestServiceControllerTest extends AbstractControllerTest {
                 .build();
         when(serviceProcessor.process(any(IdentifyRestMethodInput.class))).thenReturn(identifyRestMethodOutput);
 
-        Assertions.assertThrows(RestException.class, () ->
-                restServiceController.getMethod(PROJECT_ID, APPLICATION_ID, httpServletRequest, httpServletResponse));
+        // A missing mocked response is a gap in the configuration: the client gets 404 and the reason
+        final ResponseEntity<?> responseEntity = restServiceController.getMethod(PROJECT_ID, APPLICATION_ID, httpServletRequest, httpServletResponse);
+        Assertions.assertEquals(HttpStatus.NOT_FOUND, responseEntity.getStatusCode());
+        Assertions.assertEquals("No mocked response created for operation " + restMethod.getName(), responseEntity.getBody());
 
         verify(restClient, times(0)).getResponse(any(RestRequest.class), any(RestMethod.class));
+    }
+
+    @Test
+    @DisplayName("Get - No REST method matches the request")
+    public void testNoMatchingRestMethod() {
+        final HttpServletRequest httpServletRequest = getMockedHttpServletRequest("");
+        final HttpServletResponse httpServletResponse = getHttpServletResponse();
+
+        when(serviceProcessor.process(any(IdentifyRestMethodInput.class)))
+                .thenThrow(new RestMethodNotFoundException("Unable to identify REST method: /method/test (GET)"));
+
+        final ResponseEntity<?> responseEntity = restServiceController.getMethod(PROJECT_ID, APPLICATION_ID, httpServletRequest, httpServletResponse);
+        Assertions.assertEquals(HttpStatus.NOT_FOUND, responseEntity.getStatusCode());
+        Assertions.assertEquals("Unable to identify REST method: /method/test (GET)", responseEntity.getBody());
+    }
+
+    @Test
+    @DisplayName("Get - Any other failure is still an error")
+    public void testUnexpectedFailure() {
+        final HttpServletRequest httpServletRequest = getMockedHttpServletRequest("");
+        final HttpServletResponse httpServletResponse = getHttpServletResponse();
+
+        when(serviceProcessor.process(any(IdentifyRestMethodInput.class)))
+                .thenThrow(new IllegalArgumentException("Unable to get REST resource: ResourceId"));
+
+        Assertions.assertThrows(RestException.class, () ->
+                restServiceController.getMethod(PROJECT_ID, APPLICATION_ID, httpServletRequest, httpServletResponse));
     }
 
     @Test

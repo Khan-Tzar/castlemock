@@ -35,6 +35,7 @@ import com.castlemock.model.mock.rest.domain.RestRequest;
 import com.castlemock.model.mock.rest.domain.RestResponse;
 import com.castlemock.model.mock.rest.domain.RestResponseStrategy;
 import com.castlemock.service.mock.rest.event.input.CreateRestEventInput;
+import com.castlemock.service.mock.rest.project.exception.RestMethodNotFoundException;
 import com.castlemock.service.mock.rest.project.input.CreateRestMockResponseInput;
 import com.castlemock.service.mock.rest.project.input.IdentifyRestMethodInput;
 import com.castlemock.service.mock.rest.project.input.UpdateCurrentRestMockResponseSequenceIndexInput;
@@ -43,6 +44,7 @@ import com.castlemock.service.mock.rest.project.output.IdentifyRestMethodOutput;
 import com.castlemock.web.core.controller.AbstractController;
 import com.castlemock.web.core.utility.HttpMessageSupport;
 import com.castlemock.web.mock.rest.model.RestException;
+import com.castlemock.web.mock.rest.model.RestMockResponseNotFoundException;
 import com.castlemock.web.mock.rest.utility.RestClient;
 import com.castlemock.web.mock.rest.utility.RestHeaderQueryValidator;
 import com.castlemock.web.mock.rest.utility.RestParameterQueryValidator;
@@ -55,6 +57,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import java.text.DateFormat;
@@ -136,6 +139,14 @@ public abstract class AbstractRestServiceController extends AbstractController {
             return process(restRequest, projectId, applicationId, resourceId,
                     output.getMethod(), output.getPathParameters(),
                     httpServletRequest);
+        } catch (RestMethodNotFoundException | RestMockResponseNotFoundException exception) {
+            // A gap in the mock configuration, not a failure of the server:
+            // one line in the log and an answer that tells the client what is missing
+            LOGGER.warn("{} (project: {}, application: {}, request: {} {})", exception.getMessage(),
+                    projectId, applicationId, httpMethod, httpServletRequest.getRequestURI());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .contentType(MediaType.TEXT_PLAIN)
+                    .body(exception.getMessage());
         } catch (Exception exception) {
             LOGGER.error("REST service exception: " + exception.getMessage(), exception);
             throw new RestException(exception);
@@ -401,7 +412,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
 
         RestMockResponse mockResponse = null;
         if (mockResponses.isEmpty()) {
-            throw new RestException("No mocked response created for operation " + restMethod.getName());
+            throw new RestMockResponseNotFoundException("No mocked response created for operation " + restMethod.getName());
         } else if (restMethod.getResponseStrategy().equals(RestResponseStrategy.RANDOM)) {
             final int responseIndex = RANDOM.nextInt(mockResponses.size());
             mockResponse = mockResponses.get(responseIndex);
@@ -473,7 +484,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
         }
 
         if (mockResponse == null) {
-            throw new RestException("No mocked response created for operation " + restMethod.getName());
+            throw new RestMockResponseNotFoundException("No mocked response created for operation " + restMethod.getName());
         }
 
         String body = mockResponse.getBody().orElse(null);
