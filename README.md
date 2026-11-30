@@ -20,6 +20,7 @@ Table Of Content
 - [About](#about)
 - [What to Use Castle Mock for and When to Use It](#what-to-use-castle-mock-for-and-when-to-use-it)
 - [Installation](#installation)
+- [Log](#log)
 - [Login with LDAP or Active Directory](#login-with-ldap-or-active-directory)
 - [Documentation](#documentation)
 - [License](#license)
@@ -54,6 +55,12 @@ This will prompt you the login screen. When logging for the first time use the f
 It is recommended that the administrator profile gets updated with a more secure password. This is accomplish by going to the user page and choosing to update the profile.
 
 Upon successful login, you will be able to create both SOAP and REST projects. SOAP and REST resources can either be created manually or created by importing resource descriptions, such as WSDL and WADL. All created resources can be mocked multiple times. Each resource can also be configured to have different response strategies, such as random and sequence
+
+## Log
+
+**Castle Mock** writes its log to the standard output, so in a container it is read with `docker logs`. The messages of the application itself (`com.castlemock`) are written from the level INFO: errors, warnings, logins and refused logins, users created from LDAP or connected to an LDAP account. A request to a mock is not logged, it is stored as an event.
+
+The level can be changed with an environment variable, for example `LOGGING_LEVEL_COM_CASTLEMOCK=DEBUG` to see every service call (many lines, for a short investigation only) or `LOGGING_LEVEL_COM_CASTLEMOCK=WARN` for errors and warnings only.
 
 ## Login with LDAP or Active Directory
 
