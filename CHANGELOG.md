@@ -3,6 +3,17 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## 1.70
+
+### Added
+- Login with LDAP or Active Directory. It is switched on by `CASTLEMOCK_LDAP_URL`; the LDAP groups give the role ADMIN, MODIFIER or READER and all settings are environment variables. While it is on, only the users in `CASTLEMOCK_LDAP_LOCAL_USERS` (default `admin`) can log in with a local password. See the [README](README.md#login-with-ldap-or-active-directory).
+
+### Changed
+- A request to a REST mock that matches no method, or a method without a mocked response, is answered with `404` and the reason as plain text. It used to be `500` with an empty error, logged as ERROR with a full stack trace. **Clients that relied on the `500` see a `404` now.**
+
+### Fixed
+- Every start logged "Failed to set up a Bean Validation provider". Hibernate Validator is now packaged.
+
 ## 1.69
 
 The first release of the continuation.
