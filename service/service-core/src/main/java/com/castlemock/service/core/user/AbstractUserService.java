@@ -130,8 +130,11 @@ public abstract class AbstractUserService extends AbstractService<User, String, 
                         .orElse(null))
                 .updated(updatedTimestamp);
 
-        if(updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()){
-            userBuilder.password((PASSWORD_ENCODER.encode(updatedUser.getPassword())));
+        // The callers start from the stored user, so an unchanged password arrives here already encoded.
+        // Only a new password is encoded; encoding the stored value again would lock the user out.
+        final String newPassword = updatedUser.getPassword();
+        if(newPassword != null && !newPassword.isEmpty() && !newPassword.equals(user.getPassword())){
+            userBuilder.password(PASSWORD_ENCODER.encode(newPassword));
         }
         final User savedUser = super.save(userBuilder.build());
         sessionTokenRepository.updateToken(oldUsername, savedUser.getUsername());
