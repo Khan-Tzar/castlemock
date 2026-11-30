@@ -6,7 +6,7 @@
 #
 # The application is served on http://localhost:8080/castlemock and keeps its
 # data in /root/.castlemock (mount a volume there to keep it).
-ARG TOMCAT_IMAGE=tomcat:11.0.5-jdk21-temurin-noble
+ARG TOMCAT_IMAGE=tomcat:11.0.29-jdk21-temurin-noble
 FROM ${TOMCAT_IMAGE}
 
 ARG WAR_FILE=deploy/deploy-tomcat/deploy-tomcat-war/target/castlemock.war

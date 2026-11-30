@@ -8,6 +8,9 @@ Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of
 ### Fixed
 - Editing a user without typing a new password made the password of that user unusable: the user could not log in until an administrator set a new one. This happened on every change of a role or status in the user page. The password is now kept. A user that was locked out this way before needs a new password from an administrator; users connected to an LDAP account were not affected.
 
+### Changed
+- The container image is built on Tomcat 11.0.29 with Java 21.0.13 (it was Tomcat 11.0.5 with Java 21.0.6), with the current Ubuntu packages of that base image.
+
 ## 1.72
 
 ### Fixed
