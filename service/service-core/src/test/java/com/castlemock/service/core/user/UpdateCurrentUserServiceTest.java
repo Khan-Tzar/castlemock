@@ -29,6 +29,7 @@ import com.castlemock.service.core.user.output.UpdateCurrentUserOutput;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -113,5 +114,30 @@ public class UpdateCurrentUserServiceTest {
         Mockito.verify(repository, Mockito.times(1)).save(Mockito.any(User.class));
     }
 
+    @Test
+    public void testProcessWithoutPasswordKeepsThePassword(){
+        final User user = UserTestBuilder.builder()
+                .id("123")
+                .username("Username")
+                .password(PASSWORD_ENCODER.encode("Password"))
+                .status(Status.ACTIVE)
+                .role(Role.ADMIN)
+                .build();
+        Mockito.when(repository.findOne(Mockito.anyString())).thenReturn(Optional.of(user));
+        Mockito.when(repository.findAll()).thenReturn(List.of(user));
+        Mockito.when(repository.save(Mockito.any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        final UpdateCurrentUserInput input = UpdateCurrentUserInput.builder()
+                .username("Username")
+                .fullName("New name")
+                .email("new@email.com")
+                .build();
+        service.process(ServiceTask.of(input, "Username"));
+
+        final ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        Mockito.verify(repository, Mockito.times(1)).save(saved.capture());
+        Assertions.assertEquals(user.getPassword(), saved.getValue().getPassword());
+        Assertions.assertEquals("New name", saved.getValue().getFullName().orElse(null));
+    }
 
 }

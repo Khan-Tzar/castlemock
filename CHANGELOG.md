@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Fixed
+- Editing a user without typing a new password made the password of that user unusable: the user could not log in until an administrator set a new one. This happened on every change of a role or status in the user page. The password is now kept. A user that was locked out this way before needs a new password from an administrator; users connected to an LDAP account were not affected.
+
 ## 1.72
 
 ### Fixed

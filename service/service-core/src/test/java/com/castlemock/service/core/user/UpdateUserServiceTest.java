@@ -29,10 +29,13 @@ import com.castlemock.service.core.user.output.UpdateUserOutput;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
@@ -50,6 +53,8 @@ public class UpdateUserServiceTest {
 
     @InjectMocks
     private UpdateUserService service;
+
+    private static final PasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
 
     @BeforeEach
     public void setup() {
@@ -97,5 +102,55 @@ public class UpdateUserServiceTest {
         Mockito.verify(repository, Mockito.times(1)).save(Mockito.any(User.class));
     }
 
+    @Test
+    public void testProcessWithoutPasswordKeepsThePassword(){
+        final User user = storedUser();
+        Assertions.assertEquals(user.getPassword(), update(user, null).getPassword());
+    }
+
+    @Test
+    public void testProcessWithEmptyPasswordKeepsThePassword(){
+        final User user = storedUser();
+        Assertions.assertEquals(user.getPassword(), update(user, "").getPassword());
+    }
+
+    @Test
+    public void testProcessWithNewPasswordEncodesIt(){
+        final User user = storedUser();
+        final User saved = update(user, "NewPassword");
+        Assertions.assertTrue(PASSWORD_ENCODER.matches("NewPassword", saved.getPassword()));
+        Assertions.assertFalse(PASSWORD_ENCODER.matches("Password", saved.getPassword()));
+    }
+
+    private static User storedUser() {
+        return UserTestBuilder.builder()
+                .password(PASSWORD_ENCODER.encode("Password"))
+                .status(Status.ACTIVE)
+                .role(Role.READER)
+                .build();
+    }
+
+    /**
+     * Changes the role of the user the way the user page does and returns what was stored.
+     */
+    private User update(final User user, final String password) {
+        Mockito.when(repository.findOne(Mockito.anyString())).thenReturn(Optional.of(user));
+        Mockito.when(repository.save(Mockito.any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        final UpdateUserInput input = UpdateUserInput.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .fullName(user.getFullName().orElse(null))
+                .email(user.getEmail().orElse(null))
+                .role(Role.MODIFIER)
+                .status(Status.ACTIVE)
+                .password(password)
+                .build();
+        service.process(ServiceTask.of(input, "user"));
+
+        final ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        Mockito.verify(repository, Mockito.times(1)).save(saved.capture());
+        Assertions.assertEquals(Role.MODIFIER, saved.getValue().getRole());
+        return saved.getValue();
+    }
 
 }
