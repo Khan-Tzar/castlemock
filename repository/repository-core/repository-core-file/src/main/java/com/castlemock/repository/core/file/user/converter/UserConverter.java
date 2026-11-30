@@ -34,6 +34,8 @@ public final class UserConverter {
                 .updated(user.getUpdated())
                 .password(user.getPassword())
                 .username(user.getUsername())
+                .ldapLinked(user.getLdapLinked()
+                        .orElse(null))
                 .email(user.getEmail()
                         .orElse(null))
                 .fullName(user.getFullName()

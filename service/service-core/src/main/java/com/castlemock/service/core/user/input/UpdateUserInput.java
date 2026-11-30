@@ -21,6 +21,7 @@ import com.castlemock.model.core.user.Role;
 import com.castlemock.model.core.user.Status;
 import com.castlemock.service.core.user.output.UpdateUserOutput;
 
+import java.util.Date;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -39,6 +40,7 @@ public final class UpdateUserInput implements Input {
     private final String fullName;
     private final Status status;
     private final Role role;
+    private final Date ldapLinked;
 
     public UpdateUserInput(final Builder builder) {
         this.id = Objects.requireNonNull(builder.id, "id");
@@ -48,6 +50,7 @@ public final class UpdateUserInput implements Input {
         this.fullName = builder.fullName;
         this.status = Objects.requireNonNull(builder.status, "status");
         this.role = Objects.requireNonNull(builder.role, "role");
+        this.ldapLinked = builder.ldapLinked;
     }
 
     public String getId() {
@@ -78,6 +81,13 @@ public final class UpdateUserInput implements Input {
         return role;
     }
 
+    /**
+     * When the user was connected to an LDAP account. Empty leaves the user as it is.
+     */
+    public Optional<Date> getLdapLinked() {
+        return Optional.ofNullable(ldapLinked);
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -91,6 +101,7 @@ public final class UpdateUserInput implements Input {
         private String fullName;
         private Status status;
         private Role role;
+        private Date ldapLinked;
 
         private Builder() {
         }
@@ -127,6 +138,11 @@ public final class UpdateUserInput implements Input {
 
         public Builder role(Role role) {
             this.role = role;
+            return this;
+        }
+
+        public Builder ldapLinked(final Date ldapLinked) {
+            this.ldapLinked = ldapLinked;
             return this;
         }
 

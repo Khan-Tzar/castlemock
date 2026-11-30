@@ -22,18 +22,24 @@ import com.castlemock.model.core.user.User;
 import com.castlemock.service.core.user.input.ReadUserByUsernameInput;
 import com.castlemock.service.core.user.output.ReadUserByUsernameOutput;
 import com.castlemock.web.core.config.JWTEncoderDecoder;
+import com.castlemock.web.core.model.authentication.AuthenticationFailureResponse;
 import com.castlemock.web.core.model.authentication.AuthenticationRequest;
 import com.castlemock.web.core.model.authentication.AuthenticationResponse;
+import com.castlemock.web.core.model.authentication.LinkLdapAccountRequest;
+import com.castlemock.web.core.security.LdapAccountLinkException;
+import com.castlemock.web.core.security.LdapAccountLinker;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -51,12 +57,15 @@ public class AuthenticationRestController extends AbstractRestController {
 
     private final AuthenticationManager authenticationManager;
     private final JWTEncoderDecoder jwtEncoderDecoder;
+    private final ObjectProvider<LdapAccountLinker> ldapAccountLinker;
 
     @Autowired
     public AuthenticationRestController(final ServiceProcessor serviceProcessor,
                                         final AuthenticationManager authenticationManager,
-                                        final JWTEncoderDecoder jwtEncoderDecoder){
+                                        final JWTEncoderDecoder jwtEncoderDecoder,
+                                        final ObjectProvider<LdapAccountLinker> ldapAccountLinker){
         super(serviceProcessor);
+        this.ldapAccountLinker = Objects.requireNonNull(ldapAccountLinker, "ldapAccountLinker");
         this.authenticationManager = Objects.requireNonNull(authenticationManager, "authenticationManager");
         this.jwtEncoderDecoder = Objects.requireNonNull(jwtEncoderDecoder, "jwtEncoderDecoder");
     }
@@ -67,8 +76,20 @@ public class AuthenticationRestController extends AbstractRestController {
      */
     @Operation(summary =  "Login", description = "Authenticate user")
     @RequestMapping(method = RequestMethod.POST, value = "/login")
-    public @ResponseBody ResponseEntity<AuthenticationResponse> login(@RequestBody final AuthenticationRequest request, final HttpServletResponse httpServletResponse) {
-        final Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+    public @ResponseBody ResponseEntity<?> login(@RequestBody final AuthenticationRequest request, final HttpServletResponse httpServletResponse) {
+        final Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+        } catch (AuthenticationException exception) {
+            final LdapAccountLinker linker = ldapAccountLinker.getIfAvailable();
+            if (linker == null) {
+                throw exception;
+            }
+            // The login page asks a local user with the right password to connect an LDAP account
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new AuthenticationFailureResponse(true,
+                            linker.isLinkRequired(request.getUsername(), request.getPassword()), null));
+        }
         if(authentication.isAuthenticated()){
             final ReadUserByUsernameOutput output = serviceProcessor.process(ReadUserByUsernameInput.builder()
                     .username(request.getUsername())
@@ -78,25 +99,56 @@ public class AuthenticationRestController extends AbstractRestController {
                 return ResponseEntity.notFound().build();
             }
 
-            final User user = output.getUser().get();
-            final Map<String, String> claims = new HashMap<>();
-            claims.put("userId", user.getId());
-            final String token = jwtEncoderDecoder.createToken(claims);
-
-            final Cookie tokenCookie = new Cookie("token",token);
-            tokenCookie.setMaxAge(7 * 24 * 60 * 60);
-            tokenCookie.setHttpOnly(true);
-            tokenCookie.setPath("/");
-            httpServletResponse.addCookie(tokenCookie);
-
-            return ResponseEntity.ok(AuthenticationResponse.builder()
-                    .token(token)
-                    .username(user.getUsername())
-                    .role(user.getRole())
-                    .build());
+            return ResponseEntity.ok(createSession(output.getUser().get(), httpServletResponse));
         }
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    }
+
+    /**
+     * Connect a local user to an LDAP account and log the user in.
+     * @return Token upon successfully connecting the user.
+     */
+    @Operation(summary =  "Connect LDAP account",
+            description = "Connect a local user to an LDAP account and log in. Only available while the LDAP login is switched on.")
+    @RequestMapping(method = RequestMethod.POST, value = "/login/link")
+    public @ResponseBody ResponseEntity<?> linkLdapAccount(@RequestBody final LinkLdapAccountRequest request, final HttpServletResponse httpServletResponse) {
+        final LdapAccountLinker linker = ldapAccountLinker.getIfAvailable();
+        if (linker == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        try {
+            final User user = linker.link(request.getUsername(), request.getPassword(),
+                    request.getLdapUsername(), request.getLdapPassword());
+            return ResponseEntity.ok(createSession(user, httpServletResponse));
+        } catch (LdapAccountLinkException exception) {
+            final HttpStatus status = switch (exception.getReason()) {
+                case LOCAL_CREDENTIALS, LDAP_CREDENTIALS -> HttpStatus.UNAUTHORIZED;
+                case LDAP_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+                case USERNAME_TAKEN -> HttpStatus.CONFLICT;
+            };
+            return ResponseEntity.status(status)
+                    .body(new AuthenticationFailureResponse(true, false, exception.getReason().name()));
+        }
+    }
+
+    private AuthenticationResponse createSession(final User user, final HttpServletResponse httpServletResponse) {
+        final Map<String, String> claims = new HashMap<>();
+        claims.put("userId", user.getId());
+        final String token = jwtEncoderDecoder.createToken(claims);
+
+        final Cookie tokenCookie = new Cookie("token",token);
+        tokenCookie.setMaxAge(7 * 24 * 60 * 60);
+        tokenCookie.setHttpOnly(true);
+        tokenCookie.setPath("/");
+        httpServletResponse.addCookie(tokenCookie);
+
+        return AuthenticationResponse.builder()
+                .token(token)
+                .username(user.getUsername())
+                .role(user.getRole())
+                .build();
     }
 
     /**

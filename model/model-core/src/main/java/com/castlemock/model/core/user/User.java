@@ -67,6 +67,13 @@ public class User {
     @XmlElement
     private final Role role;
 
+    /**
+     * When the user was connected to an LDAP account. Empty for a user that logs in with a local password.
+     */
+    @XmlElement
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private final Date ldapLinked;
+
     private User(final Builder builder){
         this.id = Objects.requireNonNull(builder.id, "id");
         this.username = Objects.requireNonNull(builder.username, "username");
@@ -77,6 +84,7 @@ public class User {
         this.created = Objects.requireNonNull(builder.created, "created");
         this.status = Objects.requireNonNull(builder.status, "status");
         this.role = Objects.requireNonNull(builder.role, "role");
+        this.ldapLinked = builder.ldapLinked;
     }
 
     /**
@@ -131,6 +139,10 @@ public class User {
         return created;
     }
 
+    public Optional<Date> getLdapLinked() {
+        return Optional.ofNullable(ldapLinked);
+    }
+
     /**
      * Get the current status of user
      * @return User status
@@ -155,12 +167,13 @@ public class User {
         return Objects.equals(id, user.id) && Objects.equals(username, user.username)
                 && Objects.equals(password, user.password) && Objects.equals(email, user.email)
                 && Objects.equals(fullName, user.fullName) && Objects.equals(updated, user.updated)
-                && Objects.equals(created, user.created) && status == user.status && role == user.role;
+                && Objects.equals(created, user.created) && status == user.status && role == user.role
+                && Objects.equals(ldapLinked, user.ldapLinked);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, username, password, email, fullName, updated, created, status, role);
+        return Objects.hash(id, username, password, email, fullName, updated, created, status, role, ldapLinked);
     }
 
     public static Builder builder() {
@@ -177,7 +190,8 @@ public class User {
                 .password(this.password)
                 .status(this.status)
                 .fullName(this.fullName)
-                .role(this.role);
+                .role(this.role)
+                .ldapLinked(this.ldapLinked);
     }
 
     @Override
@@ -206,6 +220,7 @@ public class User {
         private Date created;
         private Status status;
         private Role role;
+        private Date ldapLinked;
 
         private Builder() {
         }
@@ -253,6 +268,11 @@ public class User {
 
         public Builder role(final Role role) {
             this.role = role;
+            return this;
+        }
+
+        public Builder ldapLinked(final Date ldapLinked) {
+            this.ldapLinked = ldapLinked;
             return this;
         }
 

@@ -59,6 +59,7 @@ public class CreateUserService extends AbstractUserService implements Service<Cr
                 .email(input.getEmail())
                 .fullName(input.getFullName())
                 .role(input.getRole())
+                .ldapLinked(input.getLdapLinked().orElse(null))
                 .created(new Date())
                 .updated(new Date())
                 .build();
