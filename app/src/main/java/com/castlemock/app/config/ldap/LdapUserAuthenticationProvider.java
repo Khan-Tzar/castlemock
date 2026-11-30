@@ -181,7 +181,10 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
      */
     private User synchronize(final User existing, final DirContextOperations entry) {
         final String fullName = fullName(entry, existing.getUsername());
-        final String email = email(entry);
+        // An entry without an e-mail does not wipe the one that is stored
+        final String email = Optional.of(email(entry))
+                .filter(value -> !value.isBlank())
+                .orElseGet(() -> existing.getEmail().orElse(""));
         final boolean upToDate = fullName.equals(existing.getFullName().orElse(""))
                 && email.equals(existing.getEmail().orElse(""));
         if (upToDate) {
