@@ -3,6 +3,14 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## 1.72
+
+### Fixed
+- Everything Castle Mock itself logged was thrown away, only Spring and Tomcat were visible in the container log. The messages of the application are now written from the level INFO. **The log has more lines than before**; the level can be changed with `LOGGING_LEVEL_COM_CASTLEMOCK`. See the [README](README.md#log).
+
+### Added
+- Every login is logged, and every refused login with the reason.
+
 ## 1.71
 
 ### Added
