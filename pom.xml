@@ -68,6 +68,7 @@
         <jakarta.validation.version>3.1.0</jakarta.validation.version>
         <spring.framework.version>6.2.8</spring.framework.version>
         <spring.framework.security.version>6.5.1</spring.framework.security.version>
+        <unboundid.ldapsdk.version>7.0.2</unboundid.ldapsdk.version>
         <hibernate.validator.version>8.0.2.Final</hibernate.validator.version>
     </properties>
 
@@ -318,6 +319,17 @@
                 <groupId>org.springframework.security</groupId>
                 <artifactId>spring-security-web</artifactId>
                 <version>${spring.framework.security.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.security</groupId>
+                <artifactId>spring-security-ldap</artifactId>
+                <version>${spring.framework.security.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.unboundid</groupId>
+                <artifactId>unboundid-ldapsdk</artifactId>
+                <version>${unboundid.ldapsdk.version}</version>
+                <scope>test</scope>
             </dependency>
             <dependency>
                 <groupId>org.springframework.boot</groupId>
