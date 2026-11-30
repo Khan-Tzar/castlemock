@@ -9,6 +9,7 @@ Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of
 - Editing a user without typing a new password made the password of that user unusable: the user could not log in until an administrator set a new one. This happened on every change of a role or status in the user page. The password is now kept. A user that was locked out this way before needs a new password from an administrator; users connected to an LDAP account were not affected.
 
 ### Changed
+- The container image is built on Tomcat 11.0.29 with Java 21.0.13 (it was Tomcat 11.0.5 with Java 21.0.6), with the current Ubuntu packages of that base image.
 - The libraries packaged with the application are moved to the newest release of the line they were on, because of known vulnerabilities in the old ones: Spring Boot 3.5.16, Spring Framework 6.2.19, Spring Security 6.5.11, Spring LDAP 3.3.8, the Tomcat classes 11.0.29, Jackson 2.18.12, CXF 4.1.9, Log4j 2.25.6, Guava 33.8.0, commons-lang3 3.18.0, json-smart 2.5.2.
 
 ## 1.72
