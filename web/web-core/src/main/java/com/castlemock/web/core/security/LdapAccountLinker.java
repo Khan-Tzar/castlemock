@@ -25,6 +25,17 @@ import com.castlemock.model.core.user.User;
  */
 public interface LdapAccountLinker {
 
+    /** The choice "Domain account" of the login page */
+    String DOMAIN_ACCOUNT = "DOMAIN";
+
+    /** The choice "Local account" of the login page. LDAP is not asked for such a login */
+    String LOCAL_ACCOUNT = "LOCAL";
+
+    /**
+     * @return true when the name is one of the users that keep their local login
+     */
+    boolean isLocalUser(String username);
+
     /**
      * @return true when the name and password belong to an active local user that still has to
      * be connected to an LDAP account
