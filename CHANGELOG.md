@@ -3,7 +3,13 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 1.74
+
+### Fixed
+- The OpenAPI description `/v3/api-docs` answered 500, so the Swagger UI had nothing to show. The war had two versions of the swagger libraries and the older one was loaded. They are now the same version, and the start-up check of the image asks for the description.
+- A file of the data directory is written under a temporary name and gets its own name when it is complete. Before, stopping the application in the middle of a request could leave half a file, for example a record of the event log. A temporary file left by a stop is removed at the next start.
+- A file of the data directory that cannot be parsed was logged as an error with a full stack trace at every start, although it is only skipped. It is now one warning line with the name of the file and the message of the parser. The file is left where it is: repair it or delete it.
+- With the LDAP login on, a refused login was sent to the LDAP server twice, so a wrong password counted twice towards the lock of the account there.
 
 ### Changed
 - With the LDAP login on, a local user is connected to the LDAP account with the same username at the first login with the domain password, without the old local password. This happens only when the e-mail of the local user and of the LDAP account have the same name before the `@`; otherwise the old local password is still needed once. Before, the old local password was always needed, which shut out everybody who had forgotten it. The users in `CASTLEMOCK_LDAP_LOCAL_USERS` are never connected. See the [README](README.md#moving-the-existing-local-users-to-ldap).
