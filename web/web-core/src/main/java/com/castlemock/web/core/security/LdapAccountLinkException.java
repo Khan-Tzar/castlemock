@@ -18,6 +18,8 @@ import java.util.Objects;
 
 public class LdapAccountLinkException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     public enum Reason {
         /** The local name or password is wrong, or the user does not have to be connected */
         LOCAL_CREDENTIALS,
