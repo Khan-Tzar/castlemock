@@ -22,6 +22,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.ldap.core.support.BaseLdapPathContextSource;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.ldap.DefaultSpringSecurityContextSource;
 import org.springframework.security.ldap.authentication.BindAuthenticator;
 import org.springframework.security.ldap.search.FilterBasedLdapUserSearch;
@@ -66,9 +67,7 @@ public class LdapSecurityConfig {
     public LdapUserAuthenticationProvider ldapUserAuthenticationProvider(@Qualifier("castleMockLdapContextSource") final BaseLdapPathContextSource ldapContextSource,
                                                                          final LdapProperties properties,
                                                                          @Lazy final ServiceProcessor serviceProcessor) {
-        final BindAuthenticator authenticator = new BindAuthenticator(ldapContextSource);
-        authenticator.setUserSearch(new FilterBasedLdapUserSearch(
-                properties.getUser().getBase(), properties.getUser().getFilter(), ldapContextSource));
+        final BindAuthenticator authenticator = authenticator(ldapContextSource, properties);
 
         final DefaultLdapAuthoritiesPopulator authoritiesPopulator =
                 new DefaultLdapAuthoritiesPopulator(ldapContextSource, properties.getGroup().getBase());
@@ -82,6 +81,22 @@ public class LdapSecurityConfig {
 
         return new LdapUserAuthenticationProvider(authenticator, authoritiesPopulator,
                 new LdapRoleMapper(properties.getRole()), serviceProcessor);
+    }
+
+    @Bean
+    public LdapAccountLinkService ldapAccountLinkService(@Qualifier("castleMockLdapContextSource") final BaseLdapPathContextSource ldapContextSource,
+                                                         final LdapProperties properties,
+                                                         @Lazy final ServiceProcessor serviceProcessor) {
+        return new LdapAccountLinkService(authenticator(ldapContextSource, properties), serviceProcessor,
+                new BCryptPasswordEncoder(), properties.getLocal().getUsers());
+    }
+
+    private static BindAuthenticator authenticator(final BaseLdapPathContextSource ldapContextSource,
+                                                   final LdapProperties properties) {
+        final BindAuthenticator authenticator = new BindAuthenticator(ldapContextSource);
+        authenticator.setUserSearch(new FilterBasedLdapUserSearch(
+                properties.getUser().getBase(), properties.getUser().getFilter(), ldapContextSource));
+        return authenticator;
     }
 
     private static String toProviderUrl(final LdapProperties properties) {

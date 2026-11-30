@@ -50,6 +50,8 @@ public class UserFile implements Saveable<String> {
     private Status status;
     @XmlElement
     private Role role;
+    @XmlElement
+    private Date ldapLinked;
 
     /**
      * Default constructor for the User class. The constructor will set the current time to both the created
@@ -68,6 +70,7 @@ public class UserFile implements Saveable<String> {
         this.created = Objects.requireNonNull(builder.created, "created");
         this.status = Objects.requireNonNull(builder.status, "status");
         this.role = Objects.requireNonNull(builder.role, "role");
+        this.ldapLinked = builder.ldapLinked;
     }
 
     /**
@@ -139,6 +142,14 @@ public class UserFile implements Saveable<String> {
         return role;
     }
 
+    /**
+     * Returns when the user was connected to an LDAP account, null for a local user
+     * @return The timestamp or null
+     */
+    public Date getLdapLinked() {
+        return ldapLinked;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -153,6 +164,7 @@ public class UserFile implements Saveable<String> {
         private Date created;
         private Status status;
         private Role role;
+        private Date ldapLinked;
 
         private Builder() {
         }
@@ -199,6 +211,11 @@ public class UserFile implements Saveable<String> {
 
         public Builder role(final Role role) {
             this.role = role;
+            return this;
+        }
+
+        public Builder ldapLinked(final Date ldapLinked) {
+            this.ldapLinked = ldapLinked;
             return this;
         }
 

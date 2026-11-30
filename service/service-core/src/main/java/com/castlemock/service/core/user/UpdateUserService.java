@@ -64,6 +64,9 @@ public class UpdateUserService extends AbstractUserService implements Service<Up
         input.getPassword()
                 .ifPresent(password -> builder.password(input.getPassword().orElse(null)));
 
+        input.getLdapLinked()
+                .ifPresent(builder::ldapLinked);
+
         return update(user.getId(), builder.build());
     }
 }

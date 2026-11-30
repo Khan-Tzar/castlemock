@@ -3,6 +3,18 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Added
+- Existing local users move to LDAP on their own. While LDAP is on, a local user who signs in with the local password is asked for the LDAP username and password; the user is then renamed to the LDAP name and keeps its role. The user page shows who is connected. See the [README](README.md#moving-the-existing-local-users-to-ldap).
+
+### Changed
+- With LDAP on, the role of a user is taken from the LDAP groups only when the user is created by the first LDAP login. Afterwards it is managed in the user page. In 1.70 every login set the role from the groups again.
+- With LDAP on, an LDAP account no longer takes over a local user with the same name. The local user has to be connected first.
+
+### Fixed
+- With LDAP on, HTTP Basic on the REST API refused every local user, also `admin` and the users in `CASTLEMOCK_LDAP_LOCAL_USERS`.
+
 ## 1.70
 
 ### Added

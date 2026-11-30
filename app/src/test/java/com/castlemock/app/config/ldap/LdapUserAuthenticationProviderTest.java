@@ -24,6 +24,8 @@ import com.castlemock.service.core.user.input.UpdateUserInput;
 import com.castlemock.service.core.user.output.CreateUserOutput;
 import com.castlemock.service.core.user.output.ReadUserByUsernameOutput;
 import com.castlemock.service.core.user.output.UpdateUserOutput;
+import com.castlemock.web.core.security.LdapAccountLinkException;
+import com.castlemock.web.core.security.LdapAccountLinkException.Reason;
 import com.unboundid.ldap.listener.InMemoryDirectoryServer;
 import com.unboundid.ldap.listener.InMemoryDirectoryServerConfig;
 import com.unboundid.ldap.listener.InMemoryListenerConfig;
@@ -37,6 +39,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.util.Date;
 import java.util.HashMap;
@@ -47,7 +50,7 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 
 /**
- * Runs the LDAP login against a real (in memory) LDAP server. Only the storage of the
+ * Runs the LDAP login and the connecting of local users against a real (in memory) LDAP server. Only the storage of the
  * local users is replaced, by a map.
  */
 public class LdapUserAuthenticationProviderTest {
@@ -57,6 +60,7 @@ public class LdapUserAuthenticationProviderTest {
     private InMemoryDirectoryServer server;
     private ServiceProcessor serviceProcessor;
     private LdapUserAuthenticationProvider provider;
+    private LdapAccountLinkService linker;
     private final Map<String, User> users = new HashMap<>();
 
     @BeforeEach
@@ -107,6 +111,7 @@ public class LdapUserAuthenticationProviderTest {
                     .email(input.getEmail())
                     .status(input.getStatus())
                     .role(input.getRole())
+                    .ldapLinked(input.getLdapLinked().orElse(null))
                     .created(new Date())
                     .updated(new Date())
                     .build();
@@ -115,12 +120,20 @@ public class LdapUserAuthenticationProviderTest {
         });
         Mockito.when(serviceProcessor.process(any(UpdateUserInput.class))).thenAnswer(invocation -> {
             final UpdateUserInput input = invocation.getArgument(0);
-            final User user = users.get(input.getUsername().toLowerCase()).toBuilder()
+            final User existing = users.values().stream()
+                    .filter(candidate -> candidate.getId().equals(input.getId()))
+                    .findFirst()
+                    .orElseThrow();
+            final User.Builder builder = existing.toBuilder()
+                    .username(input.getUsername())
                     .fullName(input.getFullName().orElse(null))
                     .email(input.getEmail().orElse(null))
                     .status(input.getStatus())
-                    .role(input.getRole())
-                    .build();
+                    .role(input.getRole());
+            input.getPassword().ifPresent(builder::password);
+            input.getLdapLinked().ifPresent(builder::ldapLinked);
+            final User user = builder.build();
+            users.remove(existing.getUsername().toLowerCase());
             users.put(user.getUsername().toLowerCase(), user);
             return UpdateUserOutput.builder().updatedUser(user).build();
         });
@@ -129,6 +142,7 @@ public class LdapUserAuthenticationProviderTest {
         final BaseLdapPathContextSource contextSource = config1.castleMockLdapContextSource(properties);
         ((org.springframework.beans.factory.InitializingBean) contextSource).afterPropertiesSet();
         provider = config1.ldapUserAuthenticationProvider(contextSource, properties, serviceProcessor);
+        linker = config1.ldapAccountLinkService(contextSource, properties, serviceProcessor);
     }
 
     @AfterEach
@@ -150,6 +164,7 @@ public class LdapUserAuthenticationProviderTest {
         Assertions.assertEquals(Status.ACTIVE, user.getStatus());
         Assertions.assertEquals(Optional.of("Alice Admin"), user.getFullName());
         Assertions.assertEquals(Optional.of("alice@example.com"), user.getEmail());
+        Assertions.assertTrue(user.getLdapLinked().isPresent());
         // The local password is random, the LDAP password is never stored
         Assertions.assertNotEquals("alice-secret", user.getPassword());
         Assertions.assertTrue(user.getPassword().length() >= 40);
@@ -180,20 +195,104 @@ public class LdapUserAuthenticationProviderTest {
     }
 
     @Test
-    public void testNextLoginUpdatesTheLocalUser() throws Exception {
+    public void testNextLoginKeepsTheRoleAndFollowsTheName() throws Exception {
         login("carol", "carol-secret");
         Assertions.assertEquals(Role.READER, users.get("carol").getRole());
         final String localPassword = users.get("carol").getPassword();
 
+        // The role is given when the user is created. After that it is managed in Castle Mock
         server.modify("cn=mock-editors,ou=groups,dc=example,dc=com",
                 new com.unboundid.ldap.sdk.Modification(com.unboundid.ldap.sdk.ModificationType.ADD,
                         "member", "uid=carol,ou=people,dc=example,dc=com"));
+        server.modify("uid=carol,ou=people,dc=example,dc=com",
+                new com.unboundid.ldap.sdk.Modification(com.unboundid.ldap.sdk.ModificationType.REPLACE,
+                        "cn", "Carol Renamed"));
 
-        Assertions.assertEquals("[MODIFIER]", login("Carol", "carol-secret").getAuthorities().toString());
+        Assertions.assertEquals("[READER]", login("Carol", "carol-secret").getAuthorities().toString());
         Assertions.assertEquals(1, users.size());
-        Assertions.assertEquals(Role.MODIFIER, users.get("carol").getRole());
+        Assertions.assertEquals(Role.READER, users.get("carol").getRole());
+        Assertions.assertEquals(Optional.of("Carol Renamed"), users.get("carol").getFullName());
         Assertions.assertEquals(localPassword, users.get("carol").getPassword());
         Mockito.verify(serviceProcessor, Mockito.times(1)).process(any(CreateUserInput.class));
+    }
+
+    @Test
+    public void testLocalUserWithTheSameNameIsNotTakenOver() {
+        // A local administrator called bob. The LDAP user bob must not get his record
+        addLocalUser("bob", "local-secret", Role.ADMIN);
+
+        Assertions.assertNull(login("bob", "bob-secret"));
+        Assertions.assertTrue(users.get("bob").getLdapLinked().isEmpty());
+        Assertions.assertEquals(Role.ADMIN, users.get("bob").getRole());
+        Mockito.verify(serviceProcessor, Mockito.never()).process(any(UpdateUserInput.class));
+    }
+
+    @Test
+    public void testConnectLocalUserWithAnotherName() {
+        // dave is in no group that gives a role: LDAP only confirms who he is
+        final User local = addLocalUser("david.old", "local-secret", Role.MODIFIER);
+        Assertions.assertTrue(linker.isLinkRequired("david.old", "local-secret"));
+        Assertions.assertFalse(linker.isLinkRequired("david.old", "wrong"));
+        Assertions.assertFalse(linker.isLinkRequired("unknown", "local-secret"));
+
+        final User linked = linker.link("david.old", "local-secret", "dave", "dave-secret");
+
+        Assertions.assertEquals(local.getId(), linked.getId());
+        Assertions.assertEquals("dave", linked.getUsername());
+        Assertions.assertEquals(Role.MODIFIER, linked.getRole());
+        Assertions.assertEquals(local.getCreated(), linked.getCreated());
+        Assertions.assertTrue(linked.getLdapLinked().isPresent());
+        Assertions.assertEquals(Optional.of("Dave Nobody"), linked.getFullName());
+        Assertions.assertNotEquals(local.getPassword(), linked.getPassword());
+        Assertions.assertEquals(1, users.size());
+
+        // From now on he logs in through LDAP, with the role of the local record
+        Assertions.assertFalse(linker.isLinkRequired("dave", "local-secret"));
+        Assertions.assertEquals("[MODIFIER]", login("dave", "dave-secret").getAuthorities().toString());
+        Assertions.assertEquals(1, users.size());
+    }
+
+    @Test
+    public void testConnectLocalUserWithTheSameName() {
+        addLocalUser("bob", "local-secret", Role.ADMIN);
+
+        final User linked = linker.link("bob", "local-secret", "bob", "bob-secret");
+
+        Assertions.assertEquals("bob", linked.getUsername());
+        Assertions.assertEquals(Role.ADMIN, linked.getRole());
+        Assertions.assertEquals("[ADMIN]", login("bob", "bob-secret").getAuthorities().toString());
+    }
+
+    @Test
+    public void testConnectIsRefused() {
+        addLocalUser("david.old", "local-secret", Role.MODIFIER);
+        addLocalUser("carol", "carol-local", Role.READER);
+        addLocalUser("admin", "admin-local", Role.ADMIN);
+
+        assertRefused(Reason.LOCAL_CREDENTIALS, "david.old", "wrong", "dave", "dave-secret");
+        assertRefused(Reason.LOCAL_CREDENTIALS, "unknown", "local-secret", "dave", "dave-secret");
+        assertRefused(Reason.LDAP_CREDENTIALS, "david.old", "local-secret", "dave", "wrong");
+        assertRefused(Reason.LDAP_CREDENTIALS, "david.old", "local-secret", "dave", "");
+        assertRefused(Reason.LDAP_CREDENTIALS, "david.old", "local-secret", "unknown", "secret");
+        // The LDAP name is the name of another user of Castle Mock
+        assertRefused(Reason.USERNAME_TAKEN, "david.old", "local-secret", "carol", "carol-secret");
+        // admin keeps the local login (castlemock.ldap.local.users) and is never connected
+        Assertions.assertFalse(linker.isLinkRequired("admin", "admin-local"));
+        assertRefused(Reason.LOCAL_CREDENTIALS, "admin", "admin-local", "dave", "dave-secret");
+
+        users.put("david.old", users.get("david.old").toBuilder().status(Status.LOCKED).build());
+        assertRefused(Reason.LOCAL_CREDENTIALS, "david.old", "local-secret", "dave", "dave-secret");
+
+        Mockito.verify(serviceProcessor, Mockito.never()).process(any(UpdateUserInput.class));
+    }
+
+    @Test
+    public void testConnectWhenTheServerIsDown() {
+        addLocalUser("david.old", "local-secret", Role.MODIFIER);
+        server.shutDown(true);
+
+        Assertions.assertTrue(linker.isLinkRequired("david.old", "local-secret"));
+        assertRefused(Reason.LDAP_UNAVAILABLE, "david.old", "local-secret", "dave", "dave-secret");
     }
 
     @Test
@@ -215,6 +314,27 @@ public class LdapUserAuthenticationProviderTest {
     public void testServerDownIsLeftToTheLocalLogin() {
         server.shutDown(true);
         Assertions.assertNull(login("alice", "alice-secret"));
+    }
+
+    private void assertRefused(final Reason reason, final String username, final String password,
+                               final String ldapUsername, final String ldapPassword) {
+        final LdapAccountLinkException exception = Assertions.assertThrows(LdapAccountLinkException.class,
+                () -> linker.link(username, password, ldapUsername, ldapPassword));
+        Assertions.assertEquals(reason, exception.getReason());
+    }
+
+    private User addLocalUser(final String username, final String password, final Role role) {
+        final User user = User.builder()
+                .id("id-" + username)
+                .username(username)
+                .password(new BCryptPasswordEncoder(4).encode(password))
+                .status(Status.ACTIVE)
+                .role(role)
+                .created(new Date(1000))
+                .updated(new Date(1000))
+                .build();
+        users.put(username.toLowerCase(), user);
+        return user;
     }
 
     private Authentication login(final String username, final String password) {

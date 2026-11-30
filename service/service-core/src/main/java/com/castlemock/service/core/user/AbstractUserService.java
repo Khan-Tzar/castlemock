@@ -126,6 +126,8 @@ public abstract class AbstractUserService extends AbstractService<User, String, 
                 .role(updatedUser.getRole())
                 .fullName(updatedUser.getFullName()
                         .orElse(null))
+                .ldapLinked(updatedUser.getLdapLinked()
+                        .orElse(null))
                 .updated(updatedTimestamp);
 
         if(updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()){

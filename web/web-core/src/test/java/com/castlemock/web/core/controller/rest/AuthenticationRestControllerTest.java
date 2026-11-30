@@ -24,20 +24,29 @@ import com.castlemock.service.core.user.output.ReadUserByUsernameOutput;
 import com.castlemock.web.core.config.JWTEncoderDecoder;
 import com.castlemock.web.core.model.authentication.AuthenticationRequestTestBuilder;
 import com.castlemock.web.core.model.authentication.AuthenticationRequest;
+import com.castlemock.web.core.model.authentication.AuthenticationFailureResponse;
 import com.castlemock.web.core.model.authentication.AuthenticationResponse;
+import com.castlemock.web.core.model.authentication.LinkLdapAccountRequest;
+import com.castlemock.web.core.security.LdapAccountLinkException;
+import com.castlemock.web.core.security.LdapAccountLinker;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -52,13 +61,18 @@ class AuthenticationRestControllerTest {
     private AuthenticationManager authenticationManager;
     private JWTEncoderDecoder jwtEncoderDecoder;
     private AuthenticationRestController authenticationRestController;
+    private LdapAccountLinker ldapAccountLinker;
+    private ObjectProvider<LdapAccountLinker> ldapAccountLinkerProvider;
 
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void setup(){
         this.serviceProcessor = mock(ServiceProcessor.class);
         this.authenticationManager = mock(AuthenticationManager.class);
         this.jwtEncoderDecoder = mock(JWTEncoderDecoder.class);
-        this.authenticationRestController = new AuthenticationRestController(serviceProcessor, authenticationManager, jwtEncoderDecoder);
+        this.ldapAccountLinker = mock(LdapAccountLinker.class);
+        this.ldapAccountLinkerProvider = mock(ObjectProvider.class);
+        this.authenticationRestController = new AuthenticationRestController(serviceProcessor, authenticationManager, jwtEncoderDecoder, ldapAccountLinkerProvider);
 
     }
 
@@ -78,12 +92,12 @@ class AuthenticationRestControllerTest {
                 .build());
         when(jwtEncoderDecoder.createToken(any())).thenReturn(token);
 
-        final ResponseEntity<AuthenticationResponse> responseEntity = authenticationRestController.login(request, httpServletResponse);
+        final ResponseEntity<?> responseEntity = authenticationRestController.login(request, httpServletResponse);
 
         assertNotNull(responseEntity);
         assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
 
-        final AuthenticationResponse response = responseEntity.getBody();
+        final AuthenticationResponse response = (AuthenticationResponse) responseEntity.getBody();
 
         assertNotNull(response);
         assertEquals(user.getUsername(), response.getUsername());
@@ -94,6 +108,82 @@ class AuthenticationRestControllerTest {
         verify(authenticationManager, times(1)).authenticate(any());
         verify(serviceProcessor, times(1)).process(any(ReadUserByUsernameInput.class));
         verify(jwtEncoderDecoder, times(1)).createToken(any());
+    }
+
+    @Test
+    @DisplayName("Refused login without LDAP is left to Spring Security")
+    void testLoginRefusedWithoutLdap(){
+        final AuthenticationRequest request = AuthenticationRequestTestBuilder.builder().build();
+        when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("Bad credentials"));
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(null);
+
+        assertThrows(BadCredentialsException.class,
+                () -> authenticationRestController.login(request, mock(HttpServletResponse.class)));
+    }
+
+    @Test
+    @DisplayName("Refused login with LDAP tells a local user to connect an LDAP account")
+    void testLoginRefusedWithLdap(){
+        final AuthenticationRequest request = AuthenticationRequestTestBuilder.builder().build();
+        when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("Bad credentials"));
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(ldapAccountLinker);
+        when(ldapAccountLinker.isLinkRequired(request.getUsername(), request.getPassword())).thenReturn(true);
+
+        final ResponseEntity<?> responseEntity = authenticationRestController.login(request, mock(HttpServletResponse.class));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, responseEntity.getStatusCode());
+        final AuthenticationFailureResponse response = (AuthenticationFailureResponse) responseEntity.getBody();
+        assertNotNull(response);
+        assertTrue(response.isLdapLogin());
+        assertTrue(response.isLdapLinkRequired());
+        verify(jwtEncoderDecoder, never()).createToken(any());
+    }
+
+    @Test
+    @DisplayName("Connect LDAP account")
+    void testLinkLdapAccount(){
+        final User user = UserTestBuilder.builder().username("ldap.name").build();
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(ldapAccountLinker);
+        when(ldapAccountLinker.link("local", "local-secret", "ldap.name", "ldap-secret")).thenReturn(user);
+        when(jwtEncoderDecoder.createToken(any())).thenReturn("token");
+
+        final ResponseEntity<?> responseEntity = authenticationRestController.linkLdapAccount(
+                new LinkLdapAccountRequest("local", "local-secret", "ldap.name", "ldap-secret"), mock(HttpServletResponse.class));
+
+        assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+        final AuthenticationResponse response = (AuthenticationResponse) responseEntity.getBody();
+        assertNotNull(response);
+        assertEquals("ldap.name", response.getUsername());
+        assertEquals(user.getRole(), response.getRole());
+        assertEquals("token", response.getToken());
+    }
+
+    @Test
+    @DisplayName("Connect LDAP account refused")
+    void testLinkLdapAccountRefused(){
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(ldapAccountLinker);
+        final LinkLdapAccountRequest request = new LinkLdapAccountRequest("local", "local-secret", "ldap.name", "ldap-secret");
+
+        when(ldapAccountLinker.link(any(), any(), any(), any()))
+                .thenThrow(new LdapAccountLinkException(LdapAccountLinkException.Reason.LDAP_CREDENTIALS, "refused"))
+                .thenThrow(new LdapAccountLinkException(LdapAccountLinkException.Reason.USERNAME_TAKEN, "refused"))
+                .thenThrow(new LdapAccountLinkException(LdapAccountLinkException.Reason.LDAP_UNAVAILABLE, "refused"));
+
+        ResponseEntity<?> responseEntity = authenticationRestController.linkLdapAccount(request, mock(HttpServletResponse.class));
+        assertEquals(HttpStatus.UNAUTHORIZED, responseEntity.getStatusCode());
+        assertEquals("LDAP_CREDENTIALS", ((AuthenticationFailureResponse) responseEntity.getBody()).getReason());
+        assertEquals(HttpStatus.CONFLICT, authenticationRestController.linkLdapAccount(request, mock(HttpServletResponse.class)).getStatusCode());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, authenticationRestController.linkLdapAccount(request, mock(HttpServletResponse.class)).getStatusCode());
+        verify(jwtEncoderDecoder, never()).createToken(any());
+    }
+
+    @Test
+    @DisplayName("Connect LDAP account without LDAP")
+    void testLinkLdapAccountWithoutLdap(){
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(null);
+        final ResponseEntity<?> responseEntity = authenticationRestController.linkLdapAccount(
+                new LinkLdapAccountRequest("local", "local-secret", "ldap.name", "ldap-secret"), mock(HttpServletResponse.class));
+        assertEquals(HttpStatus.NOT_FOUND, responseEntity.getStatusCode());
     }
 
     @Test

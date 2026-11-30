@@ -61,7 +61,7 @@ public class RestSecurityConfig {
                 // HTTP Basic has to accept the same users as the login page. Without this line it
                 // falls back to the global manager, which knows only the LDAP login when LDAP is on
                 .authenticationManager(authenticationManager)
-                .authorizeHttpRequests((authz) -> authz.requestMatchers("/api/rest/core/login", "/api/rest/core/version",
+                .authorizeHttpRequests((authz) -> authz.requestMatchers("/api/rest/core/login", "/api/rest/core/login/link", "/api/rest/core/version",
                                 "/api/rest/core/context", "/doc/api/rest", "/mock/**")
                         .permitAll()
                 ).authorizeHttpRequests((authz) -> authz.requestMatchers("/api/rest/**")

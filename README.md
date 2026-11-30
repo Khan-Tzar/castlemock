@@ -78,9 +78,9 @@ How it works:
 
 - The user is searched with the bind account and then bound with the name and password from the login page. The password is never stored.
 - The groups of the user decide the role; the highest one wins. A user who is in none of the configured groups cannot log in.
-- On the first login a local user is created for the LDAP user. Its role, name and e-mail are brought in line with LDAP on every login. Changing them in the user page of **Castle Mock** lasts until the next login. Locking the user there does keep the user out.
-- While LDAP is on, only the users in `CASTLEMOCK_LDAP_LOCAL_USERS` can log in with a local password. They are the way in when the LDAP server cannot be reached, so give them strong passwords. All other local users must log in through LDAP.
-- A session stays valid for up to seven days after the login. A user who is removed from LDAP or from the groups is refused at the next login; to end a running session at once, lock or delete the user in the user page.
+- A user that only exists in LDAP gets a local user on the first login. The groups give its role at that moment; a user in no group that gives a role is refused. Afterwards the role is managed in the user page of **Castle Mock**, the name and e-mail follow LDAP on every login. Locking the user in the user page keeps the user out.
+- While LDAP is on, only the users in `CASTLEMOCK_LDAP_LOCAL_USERS` can log in with a local password, also with HTTP Basic on the REST API. Use them for scripts and as the way in when the LDAP server cannot be reached, and give them strong passwords.
+- A session stays valid for up to seven days after the login. A user who is removed from LDAP is refused at the next login; to end a running session at once, lock or delete the user in the user page.
 
 Example for docker compose with Active Directory:
 
@@ -103,6 +103,19 @@ Example for docker compose with Active Directory:
           CASTLEMOCK_LDAP_ROLE_READER: castlemock-readers
     volumes:
       castlemock-data:
+
+### Moving the existing local users to LDAP
+
+The local users that existed before LDAP was switched on are not shut out and are not taken over by an LDAP account that happens to have the same name. Each of them moves over on their own:
+
+1. The user signs in with the local username and password one more time.
+2. Instead of the application the login page asks for the username and password of the LDAP account.
+3. When LDAP accepts them, the local user is renamed to the LDAP username and marked as connected. It is the same user: the role and the status stay. The LDAP groups are not needed for this, LDAP only confirms who the user is.
+4. From then on the user signs in with the LDAP account. The local password does not work any more.
+
+Until a local user is connected it cannot use the application or the REST API. The user page shows for every user whether and when it was connected (column *Domain account*), so the users that have not moved yet are easy to find. The users in `CASTLEMOCK_LDAP_LOCAL_USERS` are never asked to connect.
+
+An LDAP account can be connected to one user only. When its name is already the name of another user, the request is refused and an administrator has to rename or delete one of the two.
 
 For nested groups in Active Directory use `(member:1.2.840.113556.1.4.1941:={0})` as the group filter. With `ldaps://` the certificate of the server must be trusted by the Java runtime of the container.
 

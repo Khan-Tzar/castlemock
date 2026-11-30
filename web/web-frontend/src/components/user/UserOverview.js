@@ -43,6 +43,7 @@ class UserOverview extends PureComponent {
         this.getUsers = this.getUsers.bind(this);
         this.userStatusFormat = this.userStatusFormat.bind(this);
         this.userRoleFormat = this.userRoleFormat.bind(this);
+        this.userLdapLinkedFormat = this.userLdapLinkedFormat.bind(this);
 
         this.columns = [{
             dataField: 'id',
@@ -76,6 +77,11 @@ class UserOverview extends PureComponent {
             text: 'Status',
             sort: true,
             formatter: this.userStatusFormat
+        },{
+            dataField: 'ldapLinked',
+            text: 'Domain account',
+            sort: true,
+            formatter: this.userLdapLinkedFormat
         },{
             dataField: 'created',
             text: 'Created',
@@ -148,6 +154,19 @@ class UserOverview extends PureComponent {
         }
 
         return userRoleFormatter(cell);
+    }
+
+    userLdapLinkedFormat(cell) {
+        if(cell == null){
+            return (
+                <div>Not connected</div>
+            )
+        }
+
+        let date = new Date(cell).toLocaleString();
+        return (
+            <div>Connected {date}</div>
+        )
     }
 
     userDateFormat(cell) {

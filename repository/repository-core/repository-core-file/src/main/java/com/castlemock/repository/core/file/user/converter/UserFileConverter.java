@@ -34,6 +34,7 @@ public final class UserFileConverter {
                 .updated(user.getUpdated())
                 .password(user.getPassword())
                 .username(user.getUsername())
+                .ldapLinked(user.getLdapLinked())
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .build();
