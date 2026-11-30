@@ -14,6 +14,9 @@
 
 package com.castlemock.repository.core.file;
 
+import com.castlemock.model.core.user.Role;
+import com.castlemock.model.core.user.Status;
+import com.castlemock.repository.core.file.user.model.UserFile;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -21,6 +24,10 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
+import java.util.Date;
+import java.util.List;
+import java.util.stream.Stream;
 
 public class FileRepositorySupportTest {
 
@@ -67,6 +74,88 @@ public class FileRepositorySupportTest {
         Assertions.assertTrue(exception.getMessage().contains(folder.toString()));
         Assertions.assertNotNull(exception.getCause());
         Assertions.assertTrue(Files.exists(folder));
+    }
+
+    @Test
+    public void testSaveAndLoad() throws IOException {
+        fileRepositorySupport.save(user("one"), directory.resolve("one.user").toString());
+        fileRepositorySupport.save(user("two"), directory.resolve("two.user").toString());
+        // Saved again: the file is replaced
+        fileRepositorySupport.save(user("two"), directory.resolve("two.user").toString());
+
+        final Collection<UserFile> users = fileRepositorySupport.load(UserFile.class, directory.toString(), ".user");
+
+        Assertions.assertEquals(List.of("one", "two"), users.stream().map(UserFile::getId).sorted().toList());
+        Assertions.assertEquals(List.of("one.user", "two.user"), fileNames());
+    }
+
+    @Test
+    public void testSaveText() throws IOException {
+        fileRepositorySupport.save(directory.toString(), "resource.wsdl", "first");
+        fileRepositorySupport.save(directory.toString(), "resource.wsdl", "second");
+
+        Assertions.assertEquals("second", fileRepositorySupport.load(directory.toString(), "resource.wsdl"));
+        Assertions.assertEquals(List.of("resource.wsdl"), fileNames());
+    }
+
+    @Test
+    public void testSaveFailsWithoutLeftover() throws IOException {
+        // The name is taken by a directory that is not empty
+        final Path folder = Files.createDirectory(directory.resolve("one.user"));
+        Files.createFile(folder.resolve("file"));
+
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> fileRepositorySupport.save(user("one"), folder.toString()));
+        Assertions.assertThrows(IllegalStateException.class,
+                () -> fileRepositorySupport.save(directory.toString(), "one.user", "text"));
+
+        Assertions.assertEquals(List.of("one.user"), fileNames());
+    }
+
+    @Test
+    public void testLoadSkipsAFileThatIsNotComplete() throws IOException {
+        fileRepositorySupport.save(user("one"), directory.resolve("one.user").toString());
+        // A file that was cut in the middle of the writing
+        final String complete = Files.readString(directory.resolve("one.user"));
+        Files.writeString(directory.resolve("cut.user"), complete.substring(0, complete.length() / 2));
+        Files.writeString(directory.resolve("empty.user"), "");
+
+        final Collection<UserFile> users = fileRepositorySupport.load(UserFile.class, directory.toString(), ".user");
+
+        Assertions.assertEquals(List.of("one"), users.stream().map(UserFile::getId).toList());
+        // The files stay where they are, somebody may want to look at them
+        Assertions.assertEquals(List.of("cut.user", "empty.user", "one.user"), fileNames());
+    }
+
+    @Test
+    public void testLoadRemovesHalfWrittenFiles() throws IOException {
+        fileRepositorySupport.save(user("one"), directory.resolve("one.user").toString());
+        Files.writeString(directory.resolve("two.user.0b4f6a52-1f0c-4c55-9a43-0d2b1c8e7f10.tmp"), "<user><id>tw");
+        // Not a file of this repository
+        Files.writeString(directory.resolve("notes.tmp"), "kept");
+
+        final Collection<UserFile> users = fileRepositorySupport.load(UserFile.class, directory.toString(), ".user");
+
+        Assertions.assertEquals(1, users.size());
+        Assertions.assertEquals(List.of("notes.tmp", "one.user"), fileNames());
+    }
+
+    private List<String> fileNames() throws IOException {
+        try (Stream<Path> files = Files.list(directory)) {
+            return files.map(file -> file.getFileName().toString()).sorted().toList();
+        }
+    }
+
+    private static UserFile user(final String id) {
+        return UserFile.builder()
+                .id(id)
+                .username(id)
+                .password("password")
+                .status(Status.ACTIVE)
+                .role(Role.READER)
+                .created(new Date())
+                .updated(new Date())
+                .build();
     }
 
 }

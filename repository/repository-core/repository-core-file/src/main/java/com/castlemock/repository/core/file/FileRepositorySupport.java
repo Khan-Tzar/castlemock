@@ -36,12 +36,15 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.toList;
@@ -54,6 +57,7 @@ import static java.util.stream.Collectors.toList;
 public class FileRepositorySupport {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FileRepositorySupport.class);
+    private static final String TEMPORARY_POSTFIX = ".tmp";
 
     public String load(String directory, String filename){
         final Path path = FileSystems.getDefault().getPath(directory);
@@ -74,22 +78,16 @@ public class FileRepositorySupport {
         this.createDirectory(path);
 
         final File file = new File(directory, filename);
-
-        BufferedWriter writer = null;
+        final File temporary = temporaryFile(file);
         try {
-            writer = new BufferedWriter(new FileWriter(file, StandardCharsets.UTF_8));
-            writer.write(data);
+            try (final BufferedWriter writer = new BufferedWriter(new FileWriter(temporary, StandardCharsets.UTF_8))) {
+                writer.write(data);
+            }
+            replace(temporary, file);
         } catch (Exception e) {
+            deleteQuietly(temporary);
             LOGGER.error("Unable to save the following file: " + filename, e);
             throw new IllegalStateException("Unable to save the following file: " + filename, e);
-        } finally {
-            try {
-                if(writer != null) {
-                    writer.close();
-                }
-            } catch (IOException e) {
-                LOGGER.error("Unable to close the writer", e);
-            }
         }
     }
 
@@ -103,6 +101,7 @@ public class FileRepositorySupport {
                 .map(Stream::of)
                 .map(files -> files
                         .filter(File::isFile)
+                        .filter(file -> !isLeftover(file, postfix))
                         .filter(file -> file.getName().endsWith(postfix))
                         .map(file -> load(file, entityClass))
                         .flatMap(Optional::stream)
@@ -120,33 +119,85 @@ public class FileRepositorySupport {
                 return Optional.ofNullable((T) jaxbUnmarshaller.unmarshal(reader));
             }
         } catch (JAXBException | IOException e) {
-            LOGGER.error("Unable to parse the following file: " + file.getAbsolutePath(), e);
+            // The file is skipped and the start goes on, so one line is enough. The stack trace
+            // says nothing more than the message of the parser
+            LOGGER.warn("Unable to parse the following file, it is skipped: {} ({}). "
+                    + "It is not complete or not valid, repair it or delete it", file.getAbsolutePath(), rootMessage(e));
+            LOGGER.debug("The file " + file.getAbsolutePath() + " could not be parsed", e);
         }
         return Optional.empty();
     }
 
+    /**
+     * A file that was being written when the application was stopped. It never got its real
+     * name, so nothing is lost when it is removed.
+     */
+    private boolean isLeftover(final File file, final String postfix){
+        final String name = file.getName();
+        if(!name.endsWith(TEMPORARY_POSTFIX) || !name.contains(postfix + ".")){
+            return false;
+        }
+        LOGGER.warn("Removing the following file, it was left half written by an earlier stop: " + file.getAbsolutePath());
+        deleteQuietly(file);
+        return true;
+    }
+
+    private static String rootMessage(final Throwable throwable){
+        String message = throwable.toString();
+        // A cause that points back to itself would never end
+        Throwable cause = throwable.getCause();
+        for(int depth = 0; cause != null && depth < 10; depth++){
+            if(cause.getMessage() != null){
+                message = cause.getMessage();
+            }
+            cause = cause.getCause() == cause ? null : cause.getCause();
+        }
+        return message.replaceAll("\\s+", " ").trim();
+    }
+
+    /**
+     * The file is written under another name and gets its own name when it is complete, so a
+     * stop in the middle of the writing cannot leave half a file under the real name.
+     */
+    private static File temporaryFile(final File file){
+        return new File(file.getParentFile(), file.getName() + "." + UUID.randomUUID() + TEMPORARY_POSTFIX);
+    }
+
+    private static void replace(final File temporary, final File file) throws IOException {
+        try {
+            Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private static void deleteQuietly(final File file){
+        try {
+            Files.deleteIfExists(file.toPath());
+        } catch (IOException e) {
+            LOGGER.warn("Unable to delete the following file: " + file + " (" + e.getMessage() + ")");
+        }
+    }
+
     public <T> void save(T type, String filename){
-        Writer writer = null;
+        final File file = new File(filename);
+        final File temporary = temporaryFile(file);
         try {
             final JAXBContext context = JAXBContext.newInstance(type.getClass());
             final Marshaller marshaller = context.createMarshaller();
             marshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, true);
-            writer = new FileWriter(filename, StandardCharsets.UTF_8);
-            marshaller.marshal(type, writer);
+            try (final Writer writer = new FileWriter(temporary, StandardCharsets.UTF_8)) {
+                marshaller.marshal(type, writer);
+            }
+            replace(temporary, file);
         } catch (JAXBException e) {
+            deleteQuietly(temporary);
             LOGGER.error("Unable to parse file: " + filename, e);
             throw new IllegalStateException("Unable to parse the following file: " + filename, e);
         } catch (IOException e) {
-            LOGGER.error("Unable to read file: " + filename, e);
-            throw new IllegalStateException("Unable to read the following file: " + filename, e);
-        } finally {
-            if (writer != null) {
-                try {
-                    writer.close();
-                } catch (IOException e) {
-                    LOGGER.error("Unable to close file writer for type " + type.getClass().getSimpleName(), e);
-                }
-            }
+            deleteQuietly(temporary);
+            LOGGER.error("Unable to write file: " + filename, e);
+            throw new IllegalStateException("Unable to write the following file: " + filename, e);
         }
     }
 
