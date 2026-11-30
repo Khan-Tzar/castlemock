@@ -24,6 +24,7 @@ import com.castlemock.service.core.user.input.UpdateUserInput;
 import com.castlemock.service.core.user.output.CreateUserOutput;
 import com.castlemock.service.core.user.output.ReadUserByUsernameOutput;
 import com.castlemock.service.core.user.output.UpdateUserOutput;
+import com.castlemock.web.core.security.LdapAccountLinker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ldap.core.DirContextOperations;
@@ -36,15 +37,19 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.ldap.authentication.LdapAuthenticator;
 import org.springframework.security.ldap.userdetails.LdapAuthoritiesPopulator;
 
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Logs a user in against LDAP: binds with the name and password that were given.
@@ -71,20 +76,27 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
     private static final String FULL_NAME_ATTRIBUTE = "cn";
     private static final String DISPLAY_NAME_ATTRIBUTE = "displayName";
     private static final String EMAIL_ATTRIBUTE = "mail";
+    private static final String NOT_CONNECTED = ". It is a local user that is not connected to LDAP";
 
     private final LdapAuthenticator authenticator;
     private final LdapAuthoritiesPopulator authoritiesPopulator;
     private final LdapRoleMapper roleMapper;
     private final ServiceProcessor serviceProcessor;
+    private final Set<String> localUsers = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
 
     public LdapUserAuthenticationProvider(final LdapAuthenticator authenticator,
                                           final LdapAuthoritiesPopulator authoritiesPopulator,
                                           final LdapRoleMapper roleMapper,
-                                          final ServiceProcessor serviceProcessor) {
+                                          final ServiceProcessor serviceProcessor,
+                                          final Collection<String> localUsers) {
         this.authenticator = Objects.requireNonNull(authenticator, "authenticator");
         this.authoritiesPopulator = Objects.requireNonNull(authoritiesPopulator, "authoritiesPopulator");
         this.roleMapper = Objects.requireNonNull(roleMapper, "roleMapper");
         this.serviceProcessor = Objects.requireNonNull(serviceProcessor, "serviceProcessor");
+        localUsers.stream()
+                .map(String::trim)
+                .filter(username -> !username.isEmpty())
+                .forEach(this.localUsers::add);
     }
 
     @Override
@@ -103,9 +115,21 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
             return null;
         }
 
+        // The login page tells when the user chose the local account. LDAP is not asked then,
+        // so a local password is never sent to the LDAP server as a failed login
+        if (LdapAccountLinker.LOCAL_ACCOUNT.equals(authentication.getDetails())) {
+            return null;
+        }
+        // These users keep their local login and are never connected to an LDAP account
+        if (localUsers.contains(username)) {
+            LOGGER.debug("The user {} has a local login, LDAP is not asked", username);
+            return null;
+        }
+
         final User existing = findUser(username);
-        if (existing != null && existing.getLdapLinked().isEmpty()) {
-            LOGGER.debug("The user {} is a local user that is not connected to LDAP", username);
+        final boolean notConnected = existing != null && existing.getLdapLinked().isEmpty();
+        if (notConnected && !Status.ACTIVE.equals(existing.getStatus())) {
+            LOGGER.warn("The local user {} is not connected to LDAP and is not active ({})", username, existing.getStatus());
             return null;
         }
 
@@ -121,9 +145,12 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
                         .toList();
                 role = roleMapper.toRole(groups).orElse(null);
             }
+        } catch (UsernameNotFoundException exception) {
+            LOGGER.warn("The user {} was not found in LDAP{}", username, notConnected ? NOT_CONNECTED : "");
+            return null;
         } catch (AuthenticationException exception) {
-            // Unknown in LDAP or a wrong password
-            LOGGER.debug("LDAP did not accept the user {}: {}", username, exception.getMessage());
+            LOGGER.warn("LDAP did not accept the password of the user {}{}", username, notConnected ? NOT_CONNECTED : "");
+            LOGGER.debug("The answer of LDAP for the user {}: {}", username, exception.getMessage());
             return null;
         } catch (RuntimeException exception) {
             LOGGER.warn("The LDAP login is not available: {}", exception.toString());
@@ -131,7 +158,20 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
         }
 
         final User user;
-        if (existing != null) {
+        if (notConnected) {
+            // LDAP confirmed who this is. The local user with the same name is connected without its
+            // old password, but only when the mailbox says that it is the same person
+            if (!sameMailbox(existing.getEmail().orElse(""), email(entry))) {
+                LOGGER.warn("The local user {} is not connected to LDAP and was not connected now: "
+                        + "the e-mail of the local user and of the LDAP account do not have the same name before the @. "
+                        + "The user can connect with the local password, or an administrator sets the e-mail", username);
+                return null;
+            }
+            user = connect(existing, entry);
+            if (user == null) {
+                return null;
+            }
+        } else if (existing != null) {
             user = synchronize(existing, entry);
         } else if (role != null) {
             user = create(username, role, entry);
@@ -177,6 +217,35 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
     }
 
     /**
+     * Connects a local user to the LDAP account with the same name. The id, the role and the
+     * status stay, the local password is replaced by one that nobody knows.
+     */
+    private User connect(final User existing, final DirContextOperations entry) {
+        try {
+            final UpdateUserOutput updateOutput = serviceProcessor.process(UpdateUserInput.builder()
+                    .id(existing.getId())
+                    .username(existing.getUsername())
+                    .password(randomPassword())
+                    .fullName(fullName(entry, existing.getUsername()))
+                    .email(Optional.of(email(entry))
+                            .filter(value -> !value.isBlank())
+                            .orElseGet(() -> existing.getEmail().orElse("")))
+                    .status(existing.getStatus())
+                    .role(existing.getRole())
+                    .ldapLinked(new Date())
+                    .build());
+            final User connected = updateOutput.getUpdatedUser().orElse(null);
+            if (connected != null) {
+                LOGGER.info("Connected the local user {} to the LDAP account with the same name and e-mail", existing.getUsername());
+            }
+            return connected;
+        } catch (IllegalArgumentException exception) {
+            LOGGER.warn("Unable to connect the local user {} to LDAP: {}", existing.getUsername(), exception.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Brings the name and e-mail of a connected user in line with LDAP. The role stays as it is.
      */
     private User synchronize(final User existing, final DirContextOperations entry) {
@@ -217,6 +286,21 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
     static String email(final DirContextOperations entry) {
         return Optional.ofNullable(entry.getStringAttribute(EMAIL_ATTRIBUTE))
                 .orElse("");
+    }
+
+    /**
+     * @return true when both addresses have the same name before the @. The domain is not compared,
+     * one mailbox often has addresses in several domains. An empty name never matches.
+     */
+    static boolean sameMailbox(final String first, final String second) {
+        final String name = mailboxName(first);
+        return !name.isEmpty() && name.equalsIgnoreCase(mailboxName(second));
+    }
+
+    private static String mailboxName(final String email) {
+        final String value = email == null ? "" : email.trim();
+        final int at = value.indexOf('@');
+        return at < 0 ? value : value.substring(0, at);
     }
 
     static String randomPassword() {

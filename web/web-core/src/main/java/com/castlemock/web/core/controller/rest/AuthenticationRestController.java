@@ -26,6 +26,7 @@ import com.castlemock.web.core.model.authentication.AuthenticationFailureRespons
 import com.castlemock.web.core.model.authentication.AuthenticationRequest;
 import com.castlemock.web.core.model.authentication.AuthenticationResponse;
 import com.castlemock.web.core.model.authentication.LinkLdapAccountRequest;
+import com.castlemock.web.core.model.authentication.LoginSettingsResponse;
 import com.castlemock.web.core.security.LdapAccountLinkException;
 import com.castlemock.web.core.security.LdapAccountLinker;
 import io.swagger.v3.oas.annotations.Operation;
@@ -83,7 +84,11 @@ public class AuthenticationRestController extends AbstractRestController {
     public @ResponseBody ResponseEntity<?> login(@RequestBody final AuthenticationRequest request, final HttpServletResponse httpServletResponse) {
         final Authentication authentication;
         try {
-            authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+            final UsernamePasswordAuthenticationToken token =
+                    new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword());
+            // The choice of the login page, "LOCAL" keeps the password away from the LDAP server
+            token.setDetails(request.getAccountType().orElse(null));
+            authentication = authenticationManager.authenticate(token);
         } catch (AuthenticationException exception) {
             final LdapAccountLinker linker = ldapAccountLinker.getIfAvailable();
             if (linker == null) {
@@ -94,7 +99,13 @@ public class AuthenticationRestController extends AbstractRestController {
             final boolean linkRequired = linker.isLinkRequired(request.getUsername(), request.getPassword());
             if (linkRequired) {
                 LOGGER.info("The local user {} has to connect an LDAP account before logging in", printable(request.getUsername()));
+            } else if (linker.isLocalUser(request.getUsername())) {
+                LOGGER.warn("Login refused for the user {}: it has a local login and the local password is wrong", printable(request.getUsername()));
+            } else if (LdapAccountLinker.LOCAL_ACCOUNT.equals(request.getAccountType().orElse(null))) {
+                LOGGER.warn("Login refused for the user {}: \"Local account\" was chosen, so LDAP was not asked, and the local password is wrong or the user does not exist",
+                        printable(request.getUsername()));
             } else {
+                // The LDAP login has written the reason in the line before this one
                 LOGGER.warn("Login refused for the user {}: {}", printable(request.getUsername()), printable(exception.getMessage()));
             }
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -115,6 +126,16 @@ public class AuthenticationRestController extends AbstractRestController {
 
         LOGGER.warn("Login refused for the user {}", printable(request.getUsername()));
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    }
+
+    /**
+     * What the login page has to know before anybody is logged in.
+     * @return Whether the users log in with their LDAP account.
+     */
+    @Operation(summary =  "Login settings", description = "Tells the login page whether the LDAP login is switched on")
+    @RequestMapping(method = RequestMethod.GET, value = "/login/settings")
+    public @ResponseBody ResponseEntity<LoginSettingsResponse> loginSettings() {
+        return ResponseEntity.ok(new LoginSettingsResponse(ldapAccountLinker.getIfAvailable() != null));
     }
 
     /**

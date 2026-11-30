@@ -70,6 +70,11 @@ public class LdapAccountLinkService implements LdapAccountLinker {
     }
 
     @Override
+    public boolean isLocalUser(final String username) {
+        return username != null && localUsers.contains(username.trim());
+    }
+
+    @Override
     public boolean isLinkRequired(final String username, final String password) {
         return findUserToLink(username, password).isPresent();
     }

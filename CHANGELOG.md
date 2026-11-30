@@ -3,6 +3,13 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Changed
+- With the LDAP login on, a local user is connected to the LDAP account with the same username at the first login with the domain password, without the old local password. This happens only when the e-mail of the local user and of the LDAP account have the same name before the `@`; otherwise the old local password is still needed once. Before, the old local password was always needed, which shut out everybody who had forgotten it. The users in `CASTLEMOCK_LDAP_LOCAL_USERS` are never connected. See the [README](README.md#moving-the-existing-local-users-to-ldap).
+- With the LDAP login on, the login page says so and offers the choice between *Domain account* (the default) and *Local account*. With *Local account* the password is not sent to the LDAP server.
+- A login refused by LDAP is logged as a warning with its reason (user not found in LDAP, password not accepted, local user not connected, no group that gives a role). Before, most of these were only visible at the level DEBUG.
+
 ## 1.73
 
 ### Fixed

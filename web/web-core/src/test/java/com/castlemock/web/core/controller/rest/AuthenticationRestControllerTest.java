@@ -41,6 +41,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -108,6 +109,15 @@ class AuthenticationRestControllerTest {
         verify(authenticationManager, times(1)).authenticate(any());
         verify(serviceProcessor, times(1)).process(any(ReadUserByUsernameInput.class));
         verify(jwtEncoderDecoder, times(1)).createToken(any());
+    }
+
+    @Test
+    @DisplayName("The login page is told whether the LDAP login is on")
+    void testLoginSettings(){
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(null);
+        assertFalse(authenticationRestController.loginSettings().getBody().isLdapLogin());
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(ldapAccountLinker);
+        assertTrue(authenticationRestController.loginSettings().getBody().isLdapLogin());
     }
 
     @Test

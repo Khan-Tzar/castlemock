@@ -87,6 +87,10 @@ public class SecurityConfig {
             authenticationManagerBuilder.userDetailsService(userDetailsService)
                     .passwordEncoder(passwordEncoder);
         }
+        // Without this line a refused login is tried a second time by the global manager of Spring
+        // Security, which has the same providers. For LDAP that is a second failed login on the
+        // server, and it counts twice towards the lock of the account there
+        authenticationManagerBuilder.parentAuthenticationManager(null);
         return authenticationManagerBuilder.build();
     }
 

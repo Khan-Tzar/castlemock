@@ -23,6 +23,7 @@ import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
 import javax.xml.bind.annotation.XmlRootElement;
 import java.util.Objects;
+import java.util.Optional;
 
 @XmlRootElement
 @XmlAccessorType(XmlAccessType.NONE)
@@ -31,10 +32,12 @@ public class AuthenticationRequest {
     
     private final String username;
     private final String password;
+    private final String accountType;
 
     private AuthenticationRequest(final Builder builder){
         this.username = Objects.requireNonNull(builder.username, "username");
         this.password = Objects.requireNonNull(builder.password, "password");
+        this.accountType = builder.accountType;
     }
 
     public String getUsername() {
@@ -45,18 +48,26 @@ public class AuthenticationRequest {
         return password;
     }
 
+    /**
+     * The choice of the login page while the LDAP login is on: DOMAIN or LOCAL. Without it both are tried.
+     */
+    public Optional<String> getAccountType() {
+        return Optional.ofNullable(accountType);
+    }
+
     @Override
     public boolean equals(final Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         final AuthenticationRequest that = (AuthenticationRequest) o;
         return Objects.equals(username, that.username) &&
-                Objects.equals(password, that.password);
+                Objects.equals(password, that.password) &&
+                Objects.equals(accountType, that.accountType);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(username, password);
+        return Objects.hash(username, password, accountType);
     }
 
     @Override
@@ -76,6 +87,7 @@ public class AuthenticationRequest {
     public static final class Builder {
         private String username;
         private String password;
+        private String accountType;
 
         private Builder() {
         }
@@ -87,6 +99,11 @@ public class AuthenticationRequest {
 
         public Builder password(final String password) {
             this.password = password;
+            return this;
+        }
+
+        public Builder accountType(final String accountType) {
+            this.accountType = accountType;
             return this;
         }
 

@@ -37,6 +37,7 @@ class LoginContainer extends PureComponent {
         this.onButtonConnectClick = this.onButtonConnectClick.bind(this);
         this.onConnectEnterClick = this.onConnectEnterClick.bind(this);
         this.onButtonBackClick = this.onButtonBackClick.bind(this);
+        this.setAccountType = this.setAccountType.bind(this);
 
         this.state = {
             username: "",
@@ -44,12 +45,30 @@ class LoginContainer extends PureComponent {
             authenticated: false,
             loginFailed: false,
             ldapLogin: false,
+            accountType: "DOMAIN",
+            failedAccountType: "",
             ldapLinkRequired: false,
             ldapUsername: "",
             ldapPassword: "",
             ldapLinkError: "",
             authentication: {}
         };
+    }
+
+    componentDidMount() {
+        // Tells whether the users of this installation sign in with a domain account
+        axios
+            .get(process.env.PUBLIC_URL + "/api/rest/core/login/settings")
+            .then(response => {
+                this.setState({ ldapLogin: response.data.ldapLogin === true });
+            })
+            .catch(() => {
+                // An older server or no answer: the page stays as it is without the domain login
+            });
+    }
+
+    setAccountType(accountType) {
+        this.setState({ accountType: accountType, loginFailed: false });
     }
 
     setUsername(username) {
@@ -61,11 +80,16 @@ class LoginContainer extends PureComponent {
     }
 
     onButtonLoginClick(context) {
+        const request = {
+            username: this.state.username,
+            password: this.state.password
+        };
+        const accountType = this.state.accountType;
+        if (this.state.ldapLogin) {
+            request.accountType = accountType;
+        }
         axios
-            .post(process.env.PUBLIC_URL + "/api/rest/core/login", {
-                username: this.state.username,
-                password: this.state.password
-            })
+            .post(process.env.PUBLIC_URL + "/api/rest/core/login", request)
             .then(response => {
                 context.updateAuthentication({
                     token: response.data.token,
@@ -92,7 +116,8 @@ class LoginContainer extends PureComponent {
                 }
                 this.setState({
                     loginFailed: true,
-                    ldapLogin: data.ldapLogin === true
+                    failedAccountType: accountType,
+                    ldapLogin: this.state.ldapLogin || data.ldapLogin === true
                 })
             });
     }
@@ -202,20 +227,40 @@ class LoginContainer extends PureComponent {
                                 {!this.state.ldapLinkRequired &&
                                 <div className="credentialsBox">
                                     <div className="login-title">Castle Mock</div>
+                                    {!this.state.ldapLogin &&
                                     <div className="login-sub-title">Login with your Castle Mock ID</div>
+                                    }
+                                    {this.state.ldapLogin &&
+                                    <div>
+                                        <div className="login-sub-title">This Castle Mock uses domain accounts</div>
+                                        <div className="btn-group btn-block login-account-type" role="group" aria-label="Account type">
+                                            <button type="button" id="buttonDomainAccount" aria-pressed={this.state.accountType === "DOMAIN"}
+                                                    className={"btn " + (this.state.accountType === "DOMAIN" ? "btn-light active" : "btn-outline-light")}
+                                                    onClick={() => this.setAccountType("DOMAIN")}>Domain account</button>
+                                            <button type="button" id="buttonLocalAccount" aria-pressed={this.state.accountType === "LOCAL"}
+                                                    className={"btn " + (this.state.accountType === "LOCAL" ? "btn-light active" : "btn-outline-light")}
+                                                    onClick={() => this.setAccountType("LOCAL")}>Local account</button>
+                                        </div>
+                                    </div>
+                                    }
 
                                     <div className="alert alert-danger" role="alert" hidden={this.state.loginFailed ? '' : 'hidden'}>
                                         Invalid credentials. Please try again.
-                                        {this.state.ldapLogin &&
-                                            <span> Sign in with your domain account. If you have not connected it yet, sign in with your Castle Mock username and password one more time.</span>
+                                        {this.state.ldapLogin && this.state.failedAccountType === "DOMAIN" &&
+                                            <span> Use the username and password of your domain account. If they are right and you had a Castle Mock user before,
+                                                it could not be matched to your domain account: choose <strong>Local account</strong> and sign in with your
+                                                old Castle Mock password once, or ask an administrator.</span>
+                                        }
+                                        {this.state.ldapLogin && this.state.failedAccountType === "LOCAL" &&
+                                            <span> A local account is a user created in Castle Mock itself. If you have a domain account, choose <strong>Domain account</strong>.</span>
                                         }
                                     </div>
 
                                     <div className="form-label-group">
-                                        <input type="text" id="inputUsername" className="form-control" placeholder="Username" onChange={event => this.setUsername(event.target.value)} onKeyDown={event => this.onEnterClick(event, context)} required autoFocus/>
+                                        <input type="text" id="inputUsername" className="form-control" placeholder={!this.state.ldapLogin ? "Username" : (this.state.accountType === "DOMAIN" ? "Domain username" : "Castle Mock username")} onChange={event => this.setUsername(event.target.value)} onKeyDown={event => this.onEnterClick(event, context)} required autoFocus/>
                                     </div>
                                     <div className="form-label-group">
-                                        <input type="password" id="inputPassword" className="form-control" placeholder="Password" onChange={event => this.setPassword(event.target.value)} onKeyDown={event => this.onEnterClick(event, context)} required />
+                                        <input type="password" id="inputPassword" className="form-control" placeholder={!this.state.ldapLogin ? "Password" : (this.state.accountType === "DOMAIN" ? "Domain password" : "Castle Mock password")} onChange={event => this.setPassword(event.target.value)} onKeyDown={event => this.onEnterClick(event, context)} required />
                                     </div>
                                     <button className="btn btn-lg btn-success btn-block text-uppercase" onClick={event => this.onButtonLoginClick(context)}>Sign in <FontAwesomeIcon icon={faSignInAlt} className="button-icon"/></button>
                                 </div>

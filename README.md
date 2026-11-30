@@ -112,14 +112,23 @@ Example for docker compose with Active Directory:
 
 ### Moving the existing local users to LDAP
 
-The local users that existed before LDAP was switched on are not shut out and are not taken over by an LDAP account that happens to have the same name. Each of them moves over on their own:
+The local users that existed before LDAP was switched on are not shut out. Each of them is connected to an LDAP account once, and stays the same user: the id, the role and the status are kept. The LDAP groups are not needed for this, LDAP only confirms who the user is.
 
-1. The user signs in with the local username and password one more time.
+While LDAP is on, the login page offers the choice between *Domain account* (the default) and *Local account*.
+
+**With the domain account, without the old password.** A user signs in with the username and password of the LDAP account. When a local user with the same username exists, it is connected at once, on one condition: the e-mail of the local user and the e-mail of the LDAP account (`mail`) have the same name before the `@`. The domain of the address is not compared, and capitals do not matter. This keeps an LDAP account that only happens to have the same name away from the user of somebody else. When the condition is not met the login is refused and the log says why; the user then takes the second way, or an administrator corrects the e-mail in the user page.
+
+**With the old local password.** This also works when the LDAP username differs from the local one:
+
+1. The user chooses *Local account* and signs in with the local username and password one more time.
 2. Instead of the application the login page asks for the username and password of the LDAP account.
-3. When LDAP accepts them, the local user is renamed to the LDAP username and marked as connected. It is the same user: the role and the status stay. The LDAP groups are not needed for this, LDAP only confirms who the user is.
-4. From then on the user signs in with the LDAP account. The local password does not work any more.
+3. When LDAP accepts them, the local user is renamed to the LDAP username and marked as connected.
 
-Until a local user is connected it cannot use the application or the REST API. The user page shows for every user whether and when it was connected (column *Domain account*), so the users that have not moved yet are easy to find. The users in `CASTLEMOCK_LDAP_LOCAL_USERS` are never asked to connect.
+After either way the user signs in with the LDAP account. The local password does not work any more.
+
+Until a local user is connected it cannot use the application or the REST API. The user page shows for every user whether and when it was connected (column *Domain account*), so the users that have not moved yet are easy to find. The users in `CASTLEMOCK_LDAP_LOCAL_USERS` are never connected: they keep their local password, also when an LDAP account has the same name.
+
+A refused login is written to the log as a warning with its reason: the user was not found in LDAP, LDAP did not accept the password, the local user is not connected and the e-mail does not match, the user is in no group that gives a role, or the local password of a user with a local login is wrong. With *Local account* the password is not sent to the LDAP server.
 
 An LDAP account can be connected to one user only. When its name is already the name of another user, the request is refused and an administrator has to rename or delete one of the two.
 

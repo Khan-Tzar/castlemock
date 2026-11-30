@@ -26,6 +26,7 @@ import com.castlemock.service.core.user.output.ReadUserByUsernameOutput;
 import com.castlemock.service.core.user.output.UpdateUserOutput;
 import com.castlemock.web.core.security.LdapAccountLinkException;
 import com.castlemock.web.core.security.LdapAccountLinkException.Reason;
+import com.castlemock.web.core.security.LdapAccountLinker;
 import com.unboundid.ldap.listener.InMemoryDirectoryServer;
 import com.unboundid.ldap.listener.InMemoryDirectoryServerConfig;
 import com.unboundid.ldap.listener.InMemoryListenerConfig;
@@ -304,6 +305,95 @@ public class LdapUserAuthenticationProviderTest {
     }
 
     @Test
+    public void testLocalUserWithTheSameMailboxIsConnected() {
+        // Another domain of the same mailbox, and other capitals
+        final User local = addLocalUser("bob", "local-secret", Role.ADMIN, "Bob@example.org");
+
+        Assertions.assertEquals("[ADMIN]", login("bob", "bob-secret").getAuthorities().toString());
+        final User connected = users.get("bob");
+        Assertions.assertTrue(connected.getLdapLinked().isPresent());
+        Assertions.assertEquals(local.getId(), connected.getId());
+        Assertions.assertEquals(Role.ADMIN, connected.getRole());
+        Assertions.assertEquals(Status.ACTIVE, connected.getStatus());
+        Assertions.assertEquals(Optional.of("Bob Builder"), connected.getFullName());
+        Assertions.assertEquals(Optional.of("bob@example.com"), connected.getEmail());
+        // The old local password is gone
+        Assertions.assertNotEquals(local.getPassword(), connected.getPassword());
+        Mockito.verify(serviceProcessor, Mockito.never()).process(any(CreateUserInput.class));
+
+        // The next login is the login of a connected user
+        Assertions.assertEquals("[ADMIN]", login("bob", "bob-secret").getAuthorities().toString());
+        Mockito.verify(serviceProcessor, Mockito.times(1)).process(any(UpdateUserInput.class));
+    }
+
+    @Test
+    public void testLocalUserIsNotConnectedWithoutTheSameMailbox() {
+        // Another mailbox
+        addLocalUser("bob", "local-secret", Role.ADMIN, "robert@example.com");
+        Assertions.assertNull(login("bob", "bob-secret"));
+        // The LDAP account has no e-mail
+        addLocalUser("carol", "local-secret", Role.ADMIN, "carol@example.com");
+        Assertions.assertNull(login("carol", "carol-secret"));
+        // The local user has no e-mail
+        addLocalUser("alice", "local-secret", Role.READER, "");
+        Assertions.assertNull(login("alice", "alice-secret"));
+
+        Assertions.assertTrue(users.values().stream().allMatch(user -> user.getLdapLinked().isEmpty()));
+        Mockito.verify(serviceProcessor, Mockito.never()).process(any(UpdateUserInput.class));
+    }
+
+    @Test
+    public void testLocalUserIsNotConnectedWithAWrongPassword() {
+        addLocalUser("bob", "local-secret", Role.ADMIN, "bob@example.com");
+        Assertions.assertNull(login("bob", "wrong"));
+        Assertions.assertNull(login("bob", "local-secret"));
+        Assertions.assertTrue(users.get("bob").getLdapLinked().isEmpty());
+    }
+
+    @Test
+    public void testLocalUserThatIsNotActiveIsNotConnected() {
+        final User local = addLocalUser("bob", "local-secret", Role.ADMIN, "bob@example.com");
+        users.put("bob", local.toBuilder().status(Status.LOCKED).build());
+        Assertions.assertNull(login("bob", "bob-secret"));
+        Assertions.assertTrue(users.get("bob").getLdapLinked().isEmpty());
+    }
+
+    @Test
+    public void testLocalAccountChosenOnTheLoginPageDoesNotAskLdap() {
+        addLocalUser("bob", "local-secret", Role.ADMIN, "bob@example.com");
+        final UsernamePasswordAuthenticationToken token =
+                UsernamePasswordAuthenticationToken.unauthenticated("bob", "bob-secret");
+        token.setDetails(LdapAccountLinker.LOCAL_ACCOUNT);
+        Assertions.assertNull(provider.authenticate(token));
+        Assertions.assertTrue(users.get("bob").getLdapLinked().isEmpty());
+
+        token.setDetails(LdapAccountLinker.DOMAIN_ACCOUNT);
+        Assertions.assertNotNull(provider.authenticate(token));
+        Assertions.assertTrue(users.get("bob").getLdapLinked().isPresent());
+    }
+
+    @Test
+    public void testUserWithALocalLoginIsNeverConnected() throws Exception {
+        // "admin" is in the list of the users that keep their local login
+        addPerson("admin", "Domain Admin", "admin@example.com");
+        addLocalUser("admin", "local-secret", Role.ADMIN, "admin@example.com");
+        Assertions.assertNull(login("admin", "admin-secret"));
+        Assertions.assertTrue(users.get("admin").getLdapLinked().isEmpty());
+        Assertions.assertTrue(linker.isLocalUser("Admin"));
+        Assertions.assertFalse(linker.isLocalUser("bob"));
+    }
+
+    @Test
+    public void testSameMailbox() {
+        Assertions.assertTrue(LdapUserAuthenticationProvider.sameMailbox("john.doe@example.com", "John.Doe@example.org"));
+        Assertions.assertTrue(LdapUserAuthenticationProvider.sameMailbox(" john@example.com ", "john"));
+        Assertions.assertFalse(LdapUserAuthenticationProvider.sameMailbox("john@example.com", "johnny@example.com"));
+        Assertions.assertFalse(LdapUserAuthenticationProvider.sameMailbox("", ""));
+        Assertions.assertFalse(LdapUserAuthenticationProvider.sameMailbox("@example.com", "@example.com"));
+        Assertions.assertFalse(LdapUserAuthenticationProvider.sameMailbox(null, "john@example.com"));
+    }
+
+    @Test
     public void testLockedLocalUserIsRejected() {
         login("bob", "bob-secret");
         users.put("bob", users.get("bob").toBuilder().status(Status.LOCKED).build());
@@ -324,7 +414,12 @@ public class LdapUserAuthenticationProviderTest {
     }
 
     private User addLocalUser(final String username, final String password, final Role role) {
+        return addLocalUser(username, password, role, null);
+    }
+
+    private User addLocalUser(final String username, final String password, final Role role, final String email) {
         final User user = User.builder()
+                .email(email)
                 .id("id-" + username)
                 .username(username)
                 .password(new BCryptPasswordEncoder(4).encode(password))

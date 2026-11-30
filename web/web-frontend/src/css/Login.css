@@ -152,3 +152,7 @@
 .form-label-group>label {
     padding: var(--input-padding-y) var(--input-padding-x);
 }
+
+.login-account-type {
+    margin-bottom: 15px;
+}

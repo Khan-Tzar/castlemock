@@ -80,7 +80,7 @@ public class LdapSecurityConfig {
         authoritiesPopulator.setConvertToUpperCase(false);
 
         return new LdapUserAuthenticationProvider(authenticator, authoritiesPopulator,
-                new LdapRoleMapper(properties.getRole()), serviceProcessor);
+                new LdapRoleMapper(properties.getRole()), serviceProcessor, properties.getLocal().getUsers());
     }
 
     @Bean
