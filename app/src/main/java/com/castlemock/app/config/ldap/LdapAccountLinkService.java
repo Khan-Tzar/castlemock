@@ -14,8 +14,6 @@
 
 package com.castlemock.app.config.ldap;
 
-package com.castlemock.app.config.ldap;
-
 import com.castlemock.model.core.ServiceProcessor;
 import com.castlemock.model.core.user.Status;
 import com.castlemock.model.core.user.User;
