@@ -32,6 +32,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -54,6 +56,8 @@ import java.util.Objects;
 @RequestMapping("/api/rest/core")
 @Tag(name="Core - Authentication", description="REST Operations for Castle Mock Core")
 public class AuthenticationRestController extends AbstractRestController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AuthenticationRestController.class);
 
     private final AuthenticationManager authenticationManager;
     private final JWTEncoderDecoder jwtEncoderDecoder;
@@ -83,12 +87,18 @@ public class AuthenticationRestController extends AbstractRestController {
         } catch (AuthenticationException exception) {
             final LdapAccountLinker linker = ldapAccountLinker.getIfAvailable();
             if (linker == null) {
+                LOGGER.warn("Login refused for the user {}: {}", printable(request.getUsername()), printable(exception.getMessage()));
                 throw exception;
             }
             // The login page asks a local user with the right password to connect an LDAP account
+            final boolean linkRequired = linker.isLinkRequired(request.getUsername(), request.getPassword());
+            if (linkRequired) {
+                LOGGER.info("The local user {} has to connect an LDAP account before logging in", printable(request.getUsername()));
+            } else {
+                LOGGER.warn("Login refused for the user {}: {}", printable(request.getUsername()), printable(exception.getMessage()));
+            }
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(new AuthenticationFailureResponse(true,
-                            linker.isLinkRequired(request.getUsername(), request.getPassword()), null));
+                    .body(new AuthenticationFailureResponse(true, linkRequired, null));
         }
         if(authentication.isAuthenticated()){
             final ReadUserByUsernameOutput output = serviceProcessor.process(ReadUserByUsernameInput.builder()
@@ -99,9 +109,11 @@ public class AuthenticationRestController extends AbstractRestController {
                 return ResponseEntity.notFound().build();
             }
 
+            LOGGER.info("The user {} logged in", output.getUser().get().getUsername());
             return ResponseEntity.ok(createSession(output.getUser().get(), httpServletResponse));
         }
 
+        LOGGER.warn("Login refused for the user {}", printable(request.getUsername()));
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 
@@ -123,6 +135,9 @@ public class AuthenticationRestController extends AbstractRestController {
                     request.getLdapUsername(), request.getLdapPassword());
             return ResponseEntity.ok(createSession(user, httpServletResponse));
         } catch (LdapAccountLinkException exception) {
+            LOGGER.warn("The local user {} was not connected to the LDAP account {}: {} ({})",
+                    printable(request.getUsername()), printable(request.getLdapUsername()),
+                    printable(exception.getMessage()), exception.getReason());
             final HttpStatus status = switch (exception.getReason()) {
                 case LOCAL_CREDENTIALS, LDAP_CREDENTIALS -> HttpStatus.UNAUTHORIZED;
                 case LDAP_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
@@ -131,6 +146,17 @@ public class AuthenticationRestController extends AbstractRestController {
             return ResponseEntity.status(status)
                     .body(new AuthenticationFailureResponse(true, false, exception.getReason().name()));
         }
+    }
+
+    /**
+     * Text that comes from the login page, made safe for a line of the log
+     */
+    private static String printable(final String value) {
+        if (value == null) {
+            return "";
+        }
+        final String cleaned = value.replaceAll("[\\p{Cntrl}]", "?");
+        return cleaned.length() > 200 ? cleaned.substring(0, 200) + "..." : cleaned;
     }
 
     private AuthenticationResponse createSession(final User user, final HttpServletResponse httpServletResponse) {
