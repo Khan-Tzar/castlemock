@@ -19,7 +19,7 @@ import axios from "axios";
 import validateErrorResponse from "../../utility/HttpResponseValidator";
 import DeleteUserModal from "./modal/DeleteUserModal";
 import UpdateUserModal from "./modal/UpdateUserModal";
-import {userStatusFormatter, userRoleFormatter} from "./utility/UserFormatter";
+import {userStatusFormatter, userRoleFormatter, userAccountFormatter} from "./utility/UserFormatter";
 import {faUserEdit, faUserMinus} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 
@@ -32,10 +32,23 @@ class User extends PureComponent {
 
         this.state = {
             userId: this.props.match.params.userId,
-            user: {}
+            user: {},
+            ldapLogin: false
         };
 
         this.getUser();
+    }
+
+    componentDidMount() {
+        // With the LDAP login on the page says what kind of account this is
+        axios
+            .get(process.env.PUBLIC_URL + "/api/rest/core/login/settings")
+            .then(response => {
+                this.setState({ ldapLogin: response.data.ldapLogin === true });
+            })
+            .catch(() => {
+                // An older server or no answer: the page stays as it is without the LDAP login
+            });
     }
 
     getUser() {
@@ -79,6 +92,12 @@ class User extends PureComponent {
                             <dt className="col-sm-2 content-title">Email</dt>
                             <dd className="col-sm-9">{this.state.user.email}</dd>
                         </dl>
+                        {this.state.ldapLogin &&
+                            <dl className="row" id="userAccount">
+                                <dt className="col-sm-2 content-title">Account</dt>
+                                <dd className="col-sm-9">{userAccountFormatter(this.state.user.ldapLinked)}</dd>
+                            </dl>
+                        }
                         <dl className="row">
                             <dt className="col-sm-2 content-title">Status</dt>
                             <dd className="col-sm-9">{userStatusFormatter(this.state.user.status)}</dd>
@@ -99,7 +118,7 @@ class User extends PureComponent {
                 </section>
 
                 <DeleteUserModal userId={this.state.userId} user={this.state.user}/>
-                <UpdateUserModal userId={this.state.userId} user={this.state.user} getUser={this.getUser}/>
+                <UpdateUserModal userId={this.state.userId} user={this.state.user} getUser={this.getUser} ldapLogin={this.state.ldapLogin}/>
             </div>
         )
     }

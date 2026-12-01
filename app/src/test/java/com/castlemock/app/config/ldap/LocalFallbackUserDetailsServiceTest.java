@@ -28,17 +28,27 @@ public class LocalFallbackUserDetailsServiceTest {
         final UserDetails bob = Mockito.mock(UserDetails.class);
         Mockito.when(delegate.loadUserByUsername("bob")).thenReturn(bob);
 
-        Assertions.assertSame(bob, new LocalFallbackUserDetailsService(delegate).loadUserByUsername("bob"));
+        Assertions.assertSame(bob, new LocalFallbackUserDetailsService(delegate, name -> false).loadUserByUsername("bob"));
     }
 
     @Test
     public void testANameThatIsNotAUserIsNotAnInternalError() {
         final UserDetailsService delegate = Mockito.mock(UserDetailsService.class);
         Mockito.when(delegate.loadUserByUsername("john")).thenThrow(new IllegalArgumentException("Unable to find the following user: john"));
-        final LocalFallbackUserDetailsService service = new LocalFallbackUserDetailsService(delegate);
+        final LocalFallbackUserDetailsService service = new LocalFallbackUserDetailsService(delegate, name -> false);
 
         Assertions.assertThrows(UsernameNotFoundException.class, () -> service.loadUserByUsername("john"));
         Assertions.assertThrows(UsernameNotFoundException.class, () -> service.loadUserByUsername(null));
+    }
+
+    @Test
+    public void testAConnectedUserIsNotALocalUser() {
+        final UserDetailsService delegate = Mockito.mock(UserDetailsService.class);
+        Mockito.when(delegate.loadUserByUsername("bob")).thenReturn(Mockito.mock(UserDetails.class));
+        final LocalFallbackUserDetailsService service = new LocalFallbackUserDetailsService(delegate, "bob"::equals);
+
+        Assertions.assertThrows(UsernameNotFoundException.class, () -> service.loadUserByUsername("bob"));
+        Mockito.verify(delegate, Mockito.never()).loadUserByUsername("bob");
     }
 
 }

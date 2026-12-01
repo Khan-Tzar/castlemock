@@ -38,7 +38,18 @@ const userRoleFormatter = (role) => {
     return role;
 };
 
+// The kind of the account while the LDAP login is on: the date since when the user is connected to
+// a domain account, or nothing for a local user
+const userAccountFormatter = (ldapLinked) => {
+    if(ldapLinked == null){
+        return "Local";
+    }
+
+    return "Domain (LDAP), connected " + new Date(ldapLinked).toLocaleString();
+};
+
 export {
     userStatusFormatter,
-    userRoleFormatter
+    userRoleFormatter,
+    userAccountFormatter
 };

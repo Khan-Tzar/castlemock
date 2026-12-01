@@ -29,6 +29,7 @@ import com.castlemock.service.core.user.output.ReadUserOutput;
 import com.castlemock.service.core.user.output.UpdateUserOutput;
 import com.castlemock.web.core.model.user.CreateUserRefusedResponse;
 import com.castlemock.web.core.model.user.CreateUserRequest;
+import com.castlemock.web.core.model.user.PasswordRefusedResponse;
 import com.castlemock.web.core.model.user.UpdateUserRequest;
 import com.castlemock.web.core.security.LdapAccountLinker;
 import io.swagger.v3.oas.annotations.Operation;
@@ -97,12 +98,30 @@ public class UserCoreRestController extends AbstractRestController {
     }
 
     @Operation(summary =  "Update user",
-            description = "Update user. Required authorization: Admin.")
+            description = "Update user. Required authorization: Admin. While the LDAP login is switched on, "
+                    + "a password for a user that is connected to a domain account is refused with 403.")
     @RequestMapping(method = RequestMethod.PUT, value = "/user/{userId}")
     @PreAuthorize("hasAuthority('ADMIN')")
     public @ResponseBody
-    ResponseEntity<User> updateUser(@PathVariable("userId") final String userId,
+    ResponseEntity<?> updateUser(@PathVariable("userId") final String userId,
                     @RequestBody final UpdateUserRequest request) {
+        // A connected user signs in with the domain account. A local password for it would be a second
+        // way in that the domain does not know about
+        if (ldapAccountLinker.getIfAvailable() != null
+                && request.getPassword().filter(password -> !password.isEmpty()).isPresent()) {
+            final boolean connected = serviceProcessor.<ReadUserInput, ReadUserOutput>process(ReadUserInput.builder()
+                            .userId(userId)
+                            .build())
+                    .getUser()
+                    .flatMap(User::getLdapLinked)
+                    .isPresent();
+            if (connected) {
+                LOGGER.warn("The user with the id {} was not updated: the request carries a password and the user is connected to a domain account",
+                        userId.replaceAll("[\\p{Cntrl}]", "?"));
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(new PasswordRefusedResponse(true, PasswordRefusedResponse.CONNECTED_MESSAGE));
+            }
+        }
         final UpdateUserOutput output = serviceProcessor.process(UpdateUserInput.builder()
                 .id(userId)
                 .email(request.getEmail().orElse(null))
@@ -112,12 +131,13 @@ public class UserCoreRestController extends AbstractRestController {
                 .username(request.getUsername())
                 .password(request.getPassword().orElse(null))
                 .build());
-        return output.getUpdatedUser()
+        final ResponseEntity<User> response = output.getUpdatedUser()
                 .map(user -> user.toBuilder()
                         .password(EMPTY)
                         .build())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
+        return response;
     }
 
     @Operation(summary =  "Get all users",

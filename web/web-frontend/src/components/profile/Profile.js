@@ -17,7 +17,7 @@
 import React, {PureComponent} from 'react';
 import axios from "axios";
 import validateErrorResponse from "../../utility/HttpResponseValidator";
-import {userStatusFormatter, userRoleFormatter} from "../user/utility/UserFormatter";
+import {userStatusFormatter, userRoleFormatter, userAccountFormatter} from "../user/utility/UserFormatter";
 import preventEnterEvent from "../../utility/KeyboardUtility";
 import {faUserEdit} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
@@ -41,10 +41,24 @@ class Profile extends PureComponent {
                 email: "",
                 fullName: "",
                 password: ""
-            }
+            },
+            ldapLogin: false,
+            updateError: null
         };
 
         this.getUser();
+    }
+
+    componentDidMount() {
+        // With the LDAP login on the page says what kind of account this is and has no password field
+        axios
+            .get(process.env.PUBLIC_URL + "/api/rest/core/login/settings")
+            .then(response => {
+                this.setState({ ldapLogin: response.data.ldapLogin === true });
+            })
+            .catch(() => {
+                // An older server or no answer: the page stays as it is without the LDAP login
+            });
     }
 
     setUpdateUserUserName(username) {
@@ -84,12 +98,21 @@ class Profile extends PureComponent {
     }
 
     onUpdateUserClick() {
+        const request = {...this.state.updateUser};
+        if (this.state.ldapLogin) {
+            // With the LDAP login on a password cannot be changed here
+            delete request.password;
+        }
         axios
-            .put(process.env.PUBLIC_URL + "/api/rest/core/profile", this.state.updateUser)
+            .put(process.env.PUBLIC_URL + "/api/rest/core/profile", request)
             .then(response => {
+                this.setState({ updateError: null });
                 this.getUser();
             })
             .catch(error => {
+                if (error.response && error.response.data && error.response.data.message) {
+                    this.setState({ updateError: error.response.data.message });
+                }
                 validateErrorResponse(error)
             });
     }
@@ -124,6 +147,9 @@ class Profile extends PureComponent {
                             <button className="btn btn-success demo-button-disabled menu-button" data-toggle="modal" data-target="#updateUserModal"><FontAwesomeIcon icon={faUserEdit} className="button-icon"/><span>Update profile</span></button>
                         </div>
                     </div>
+                    {this.state.updateError != null &&
+                        <div className="alert alert-danger" id="profileUpdateError">{this.state.updateError}</div>
+                    }
                     <div className="content-summary">
                         <dl className="row">
                             <dt className="col-sm-2 content-title">Username</dt>
@@ -137,6 +163,12 @@ class Profile extends PureComponent {
                             <dt className="col-sm-2 content-title">Email</dt>
                             <dd className="col-sm-9">{this.state.user.email}</dd>
                         </dl>
+                        {this.state.ldapLogin &&
+                            <dl className="row" id="profileAccount">
+                                <dt className="col-sm-2 content-title">Account</dt>
+                                <dd className="col-sm-9">{userAccountFormatter(this.state.user.ldapLinked)}</dd>
+                            </dl>
+                        }
                         <dl className="row">
                             <dt className="col-sm-2 content-title">Status</dt>
                             <dd className="col-sm-9">{userStatusFormatter(this.state.user.status)}</dd>
@@ -186,12 +218,24 @@ class Profile extends PureComponent {
                                             <input className="form-control" type="text" defaultValue={this.state.user.email} onChange={event => this.setUpdateUserEmail(event.target.value)} onKeyDown={preventEnterEvent}/>
                                         </div>
                                     </div>
-                                    <div className="form-group row">
-                                        <label htmlFor="newUserPassword" className="col-sm-2 col-form-label">Password</label>
-                                        <div className="col-sm-10">
-                                            <input className="form-control" type="password" defaultValue={this.state.user.password} onChange={event => this.setUpdateUserPassword(event.target.value)} onKeyDown={preventEnterEvent}/>
+                                    {!this.state.ldapLogin &&
+                                        <div className="form-group row">
+                                            <label htmlFor="newUserPassword" className="col-sm-2 col-form-label">Password</label>
+                                            <div className="col-sm-10">
+                                                <input className="form-control" type="password" defaultValue={this.state.user.password} onChange={event => this.setUpdateUserPassword(event.target.value)} onKeyDown={preventEnterEvent}/>
+                                            </div>
                                         </div>
-                                    </div>
+                                    }
+                                    {this.state.ldapLogin &&
+                                        <div className="form-group row" id="profilePasswordNote">
+                                            <label className="col-sm-2 col-form-label">Password</label>
+                                            <div className="col-sm-10 col-form-label">
+                                                {this.state.user.ldapLinked != null
+                                                    ? "This is a domain account, its password is changed in the domain."
+                                                    : "This is a local account. While the LDAP login is on, its password is set by an administrator."}
+                                            </div>
+                                        </div>
+                                    }
                                 </form>
                             </div>
                             <div className="modal-footer">

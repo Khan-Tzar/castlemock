@@ -32,6 +32,7 @@ class UpdateUserModal extends PureComponent {
         this.setUpdateUserRole = this.setUpdateUserRole.bind(this);
         this.setUpdateUserStatus = this.setUpdateUserStatus.bind(this);
         this.onUpdateUserClick = this.onUpdateUserClick.bind(this);
+        this.isPasswordHidden = this.isPasswordHidden.bind(this);
         this.getUser = this.getUser.bind(this);
 
         this.state = {
@@ -116,9 +117,18 @@ class UpdateUserModal extends PureComponent {
         });
     }
 
+    // With the LDAP login on a user that is connected to a domain account has no local password
+    isPasswordHidden() {
+        return this.props.ldapLogin === true && this.props.user.ldapLinked != null;
+    }
+
     onUpdateUserClick() {
+        const request = {...this.state.updateUser};
+        if (this.isPasswordHidden()) {
+            delete request.password;
+        }
         axios
-            .put(process.env.PUBLIC_URL + "/api/rest/core/user/" + this.props.userId, this.state.updateUser)
+            .put(process.env.PUBLIC_URL + "/api/rest/core/user/" + this.props.userId, request)
             .then(response => {
                 this.props.getUser();
             })
@@ -160,12 +170,22 @@ class UpdateUserModal extends PureComponent {
                                         <input className="form-control" type="text" name="updateUserEmail" id="updateUserEmail" onChange={event => this.setUpdateUserEmail(event.target.value)} onKeyDown={preventEnterEvent}/>
                                     </div>
                                 </div>
-                                <div className="form-group row">
-                                    <label htmlFor="newUserPassword" className="col-sm-2 col-form-label">Password</label>
-                                    <div className="col-sm-10">
-                                        <input className="form-control" type="text" name="updateUserPassword" id="updateUserPassword"  defaultValue={this.props.user.password} onChange={event => this.setUpdateUserPassword(event.target.value)} onKeyDown={preventEnterEvent}/>
+                                {!this.isPasswordHidden() &&
+                                    <div className="form-group row">
+                                        <label htmlFor="newUserPassword" className="col-sm-2 col-form-label">Password</label>
+                                        <div className="col-sm-10">
+                                            <input className="form-control" type="text" name="updateUserPassword" id="updateUserPassword"  defaultValue={this.props.user.password} onChange={event => this.setUpdateUserPassword(event.target.value)} onKeyDown={preventEnterEvent}/>
+                                        </div>
                                     </div>
-                                </div>
+                                }
+                                {this.isPasswordHidden() &&
+                                    <div className="form-group row" id="updateUserPasswordNote">
+                                        <label className="col-sm-2 col-form-label">Password</label>
+                                        <div className="col-sm-10 col-form-label">
+                                            The user is connected to a domain account, the password is changed in the domain.
+                                        </div>
+                                    </div>
+                                }
                                 <div className="form-group row">
                                     <label htmlFor="inputState" className="col-sm-2 col-form-label">Role</label>
                                     <div className="col-sm-10">

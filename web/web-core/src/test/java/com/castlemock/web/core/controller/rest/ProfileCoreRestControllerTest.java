@@ -18,25 +18,50 @@ package com.castlemock.web.core.controller.rest;
 
 import com.castlemock.model.core.ServiceProcessor;
 import com.castlemock.model.core.user.User;
+import com.castlemock.model.core.user.UserTestBuilder;
+import com.castlemock.service.core.user.output.UpdateCurrentUserOutput;
+import com.castlemock.web.core.model.user.PasswordRefusedResponse;
+import com.castlemock.web.core.security.LdapAccountLinker;
 import com.castlemock.web.core.model.UpdateProfileRequestTestBuilder;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class ProfileCoreRestControllerTest {
 
+    private ServiceProcessor serviceProcessor;
+    private ObjectProvider<LdapAccountLinker> ldapAccountLinkerProvider;
     private ProfileCoreRestController profileCoreRestController;
 
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void setup(){
-        final ServiceProcessor serviceProcessor = mock(ServiceProcessor.class);
-        this.profileCoreRestController = new ProfileCoreRestController(serviceProcessor);
+        this.serviceProcessor = mock(ServiceProcessor.class);
+        this.ldapAccountLinkerProvider = mock(ObjectProvider.class);
+        this.profileCoreRestController = new ProfileCoreRestController(serviceProcessor, ldapAccountLinkerProvider);
+    }
+
+    @AfterEach
+    void clear(){
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -50,10 +75,65 @@ class ProfileCoreRestControllerTest {
     @Test
     @DisplayName("Update profile - Unauthorized")
     void testUpdateProfile(){
-        final ResponseEntity<User> responseEntity = profileCoreRestController.updateProfile(UpdateProfileRequestTestBuilder.builder()
+        final ResponseEntity<?> responseEntity = profileCoreRestController.updateProfile(UpdateProfileRequestTestBuilder.builder()
                 .build());
         assertNotNull(responseEntity);
         assertEquals(HttpStatus.UNAUTHORIZED, responseEntity.getStatusCode());
+    }
+
+    @Test
+    @DisplayName("Update profile with a password, LDAP off")
+    void testUpdateProfileWithPassword(){
+        login();
+        when(serviceProcessor.process(any())).thenReturn(UpdateCurrentUserOutput.builder()
+                .updatedUser(UserTestBuilder.build())
+                .build());
+
+        final ResponseEntity<?> responseEntity = profileCoreRestController.updateProfile(UpdateProfileRequestTestBuilder.builder()
+                .password("new-password")
+                .build());
+
+        assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+        verify(serviceProcessor, times(1)).process(any());
+    }
+
+    @Test
+    @DisplayName("Update profile with a password is refused while the LDAP login is on")
+    void testUpdateProfileWithPasswordAndLdap(){
+        login();
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(mock(LdapAccountLinker.class));
+
+        final ResponseEntity<?> responseEntity = profileCoreRestController.updateProfile(UpdateProfileRequestTestBuilder.builder()
+                .password("new-password")
+                .build());
+
+        assertEquals(HttpStatus.FORBIDDEN, responseEntity.getStatusCode());
+        final PasswordRefusedResponse body = assertInstanceOf(PasswordRefusedResponse.class, responseEntity.getBody());
+        assertEquals(PasswordRefusedResponse.PROFILE_MESSAGE, body.getMessage());
+        verify(serviceProcessor, never()).process(any());
+    }
+
+    @Test
+    @DisplayName("Update profile without a password still works while the LDAP login is on")
+    void testUpdateProfileWithoutPasswordAndLdap(){
+        login();
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(mock(LdapAccountLinker.class));
+        when(serviceProcessor.process(any())).thenReturn(UpdateCurrentUserOutput.builder()
+                .updatedUser(UserTestBuilder.build())
+                .build());
+
+        for (final String password : new String[]{null, ""}) {
+            final ResponseEntity<?> responseEntity = profileCoreRestController.updateProfile(UpdateProfileRequestTestBuilder.builder()
+                    .password(password)
+                    .build());
+            assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+        }
+        verify(serviceProcessor, times(2)).process(any());
+    }
+
+    private static void login() {
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated("username", null, List.of()));
     }
 
 }

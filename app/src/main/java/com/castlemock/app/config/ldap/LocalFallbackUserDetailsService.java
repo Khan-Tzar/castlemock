@@ -19,14 +19,16 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.util.Objects;
+import java.util.function.Predicate;
 
 /**
  * The local login while the LDAP login is switched on. Every local user signs in with the local
  * password, whether or not LDAP has an account with the same name: the same name does not prove
  * the same person, and some local users (shared, technical) have nobody to be connected to.
  * <p>
- * A user that is connected to LDAP has a local password that nobody knows, so this login never
- * succeeds for it.
+ * A user that is connected to LDAP is not a local user here and goes on to LDAP. Its local password
+ * is normally one that nobody knows, but an administrator can have set one while LDAP was switched
+ * off, and that one must not be a second way in.
  * <p>
  * A name that is not a user is answered with {@link UsernameNotFoundException}, so that the login
  * goes on to LDAP instead of ending as an internal error.
@@ -34,15 +36,23 @@ import java.util.Objects;
 public class LocalFallbackUserDetailsService implements UserDetailsService {
 
     private final UserDetailsService delegate;
+    private final Predicate<String> connected;
 
-    public LocalFallbackUserDetailsService(final UserDetailsService delegate) {
+    /**
+     * @param connected Says whether the user with this name is connected to an LDAP account
+     */
+    public LocalFallbackUserDetailsService(final UserDetailsService delegate, final Predicate<String> connected) {
         this.delegate = Objects.requireNonNull(delegate, "delegate");
+        this.connected = Objects.requireNonNull(connected, "connected");
     }
 
     @Override
     public UserDetails loadUserByUsername(final String username) {
         if (username == null) {
             throw new UsernameNotFoundException("No username");
+        }
+        if (connected.test(username)) {
+            throw new UsernameNotFoundException("Connected to a domain account: " + username);
         }
         try {
             return delegate.loadUserByUsername(username);

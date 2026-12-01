@@ -23,6 +23,7 @@ import com.castlemock.model.core.utility.IdUtility;
 import com.castlemock.service.core.user.input.DeleteUserInput;
 import com.castlemock.service.core.user.input.ReadAllUsersInput;
 import com.castlemock.service.core.user.input.ReadUserInput;
+import com.castlemock.service.core.user.input.UpdateUserInput;
 import com.castlemock.service.core.user.output.CreateUserOutput;
 import com.castlemock.service.core.user.output.DeleteUserOutput;
 import com.castlemock.service.core.user.output.ReadAllUsersOutput;
@@ -31,6 +32,7 @@ import com.castlemock.service.core.user.output.UpdateUserOutput;
 import com.castlemock.web.core.model.user.CreateUserRefusedResponse;
 import com.castlemock.web.core.model.user.CreateUserRequest;
 import com.castlemock.web.core.model.user.CreateUserRequestTestBuilder;
+import com.castlemock.web.core.model.user.PasswordRefusedResponse;
 import com.castlemock.web.core.model.user.UpdateUserRequest;
 import com.castlemock.web.core.model.user.UpdateUserRequestTestBuilder;
 import com.castlemock.web.core.security.LdapAccountLinker;
@@ -41,6 +43,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import java.util.Date;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -103,7 +106,7 @@ class UserCoreRestControllerTest {
     }
 
     @Test
-    @DisplayName("Update user still works while the LDAP login is on")
+    @DisplayName("Update user without a password still works while the LDAP login is on")
     void testUpdateUserWithLdap(){
         when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(mock(LdapAccountLinker.class));
         final User updatedUser = UserTestBuilder.build();
@@ -111,11 +114,48 @@ class UserCoreRestControllerTest {
                 .updatedUser(updatedUser)
                 .build());
 
-        final ResponseEntity<User> responseEntity =
-                this.userCoreRestController.updateUser(updatedUser.getId(), UpdateUserRequestTestBuilder.build());
+        final ResponseEntity<?> responseEntity = this.userCoreRestController.updateUser(updatedUser.getId(),
+                UpdateUserRequestTestBuilder.builder().password(null).build());
 
         assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
         verify(serviceProcessor, times(1)).process(any());
+    }
+
+    @Test
+    @DisplayName("With the LDAP login on an administrator sets the password of a local user")
+    void testUpdateUserPasswordOfLocalUserWithLdap(){
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(mock(LdapAccountLinker.class));
+        final User local = UserTestBuilder.builder().ldapLinked(null).build();
+        when(serviceProcessor.process(any(ReadUserInput.class))).thenReturn(ReadUserOutput.builder()
+                .user(local)
+                .build());
+        when(serviceProcessor.process(any(UpdateUserInput.class))).thenReturn(UpdateUserOutput.builder()
+                .updatedUser(local)
+                .build());
+
+        final ResponseEntity<?> responseEntity =
+                this.userCoreRestController.updateUser(local.getId(), UpdateUserRequestTestBuilder.build());
+
+        assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+        verify(serviceProcessor, times(1)).process(any(UpdateUserInput.class));
+    }
+
+    @Test
+    @DisplayName("With the LDAP login on nobody sets the password of a user connected to a domain account")
+    void testUpdateUserPasswordOfConnectedUserWithLdap(){
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(mock(LdapAccountLinker.class));
+        final User connected = UserTestBuilder.builder().ldapLinked(new Date()).build();
+        when(serviceProcessor.process(any(ReadUserInput.class))).thenReturn(ReadUserOutput.builder()
+                .user(connected)
+                .build());
+
+        final ResponseEntity<?> responseEntity =
+                this.userCoreRestController.updateUser(connected.getId(), UpdateUserRequestTestBuilder.build());
+
+        assertEquals(HttpStatus.FORBIDDEN, responseEntity.getStatusCode());
+        final PasswordRefusedResponse body = assertInstanceOf(PasswordRefusedResponse.class, responseEntity.getBody());
+        assertEquals(PasswordRefusedResponse.CONNECTED_MESSAGE, body.getMessage());
+        verify(serviceProcessor, never()).process(any(UpdateUserInput.class));
     }
 
     @Test
@@ -129,7 +169,7 @@ class UserCoreRestControllerTest {
                 .updatedUser(updatedUser)
                 .build());
 
-        final ResponseEntity<User> responseEntity = this.userCoreRestController.updateUser(userId, request);
+        final ResponseEntity<?> responseEntity = this.userCoreRestController.updateUser(userId, request);
 
         assertNotNull(responseEntity);
         assertEquals(HttpStatus.OK, responseEntity.getStatusCode());

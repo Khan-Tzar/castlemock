@@ -19,6 +19,10 @@ package com.castlemock.app.config;
 import com.castlemock.app.config.ldap.LdapEnabledCondition;
 import com.castlemock.app.config.ldap.LdapUserAuthenticationProvider;
 import com.castlemock.app.config.ldap.LocalFallbackUserDetailsService;
+import com.castlemock.model.core.ServiceProcessor;
+import com.castlemock.model.core.user.User;
+import com.castlemock.service.core.user.input.ReadUserByUsernameInput;
+import com.castlemock.service.core.user.output.ReadUserByUsernameOutput;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -57,6 +61,10 @@ public class SecurityConfig {
     private Environment environment;
 
     @Autowired
+    @Lazy
+    private ServiceProcessor serviceProcessor;
+
+    @Autowired
     @Order(1)
     @Qualifier("userDetailsService")
     private UserDetailsService userDetailsService;
@@ -88,9 +96,10 @@ public class SecurityConfig {
                     environment.getProperty("castlemock.ldap.base", "").trim());
             // The local password is tried first: a local user with the right local password is let
             // in without LDAP being asked, so a local password is never sent to the LDAP server as a
-            // failed login. Anything else goes on to LDAP
+            // failed login. Anything else goes on to LDAP, and so does a user that is connected to a
+            // domain account
             final DaoAuthenticationProvider localAuthenticationProvider =
-                    new DaoAuthenticationProvider(new LocalFallbackUserDetailsService(userDetailsService));
+                    new DaoAuthenticationProvider(new LocalFallbackUserDetailsService(userDetailsService, this::isConnected));
             localAuthenticationProvider.setPasswordEncoder(passwordEncoder);
             authenticationManagerBuilder.authenticationProvider(localAuthenticationProvider);
             authenticationManagerBuilder.authenticationProvider(ldapAuthenticationProvider);
@@ -106,6 +115,13 @@ public class SecurityConfig {
         // server, and it counts twice towards the lock of the account there
         authenticationManagerBuilder.parentAuthenticationManager(null);
         return authenticationManagerBuilder.build();
+    }
+
+    private boolean isConnected(final String username) {
+        final ReadUserByUsernameOutput output = serviceProcessor.process(ReadUserByUsernameInput.builder()
+                .username(username)
+                .build());
+        return output.getUser().flatMap(User::getLdapLinked).isPresent();
     }
 
 }
