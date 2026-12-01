@@ -64,11 +64,11 @@ The level can be changed with an environment variable, for example `LOGGING_LEVE
 
 ## Login with LDAP or Active Directory
 
-By default the users are local: they are created in **Castle Mock** and log in with a local password. The login can be handed over to an LDAP server or Active Directory. It is switched on by setting `CASTLEMOCK_LDAP_URL`; without it nothing changes.
+By default the users are local: they are created in **Castle Mock** and log in with a local password. The login can be handed over to an LDAP server or Active Directory. It is switched on by setting `CASTLEMOCK_LDAP_URL`; without it, or with an empty value, nothing changes. One line of the log at the start says which of the two it is: `The LDAP login is on, the server is ...` or `The LDAP login is off`.
 
 | Environment variable | Meaning | Default |
 |---|---|---|
-| `CASTLEMOCK_LDAP_URL` | Address of the server, for example `ldaps://ldap.example.com:636`. Switches the LDAP login on. | not set |
+| `CASTLEMOCK_LDAP_URL` | Address of the server, for example `ldaps://ldap.example.com:636`. Switches the LDAP login on. An empty value is the same as no value. | not set |
 | `CASTLEMOCK_LDAP_BASE` | Base DN that all searches start from, for example `dc=example,dc=com` | empty |
 | `CASTLEMOCK_LDAP_BIND_DN` | Account used to search for users and groups. Without it the searches are anonymous. | not set |
 | `CASTLEMOCK_LDAP_BIND_PASSWORD` | Password of that account | not set |
@@ -133,6 +133,10 @@ After a user is connected it signs in with the LDAP account, and the local passw
 A refused login is written to the log as a warning with its reason: the user was not found in LDAP, LDAP did not accept the password, the local user is not connected and the e-mail does not match, the user is in no group that gives a role, or the local password of a user with a local login is wrong. With *Local account* the password is not sent to the LDAP server.
 
 An LDAP account can be connected to one user only. When its name is already the name of another user, the request is refused and an administrator has to rename or delete one of the two.
+
+### Switching LDAP off again
+
+Remove `CASTLEMOCK_LDAP_URL` or leave it empty and start again. The users that are not connected sign in with their local password as before, and users can be created again. A connected user has no local password that anybody knows: it was replaced when the user was connected, and the users that LDAP created never had one. Such a user cannot sign in while LDAP is off until an administrator sets a new password for it in the user page. The mark that a user is connected stays, so the user signs in with the domain account again when LDAP is switched back on.
 
 For nested groups in Active Directory use `(member:1.2.840.113556.1.4.1941:={0})` as the group filter. With `ldaps://` the certificate of the server must be trusted by the Java runtime of the container.
 

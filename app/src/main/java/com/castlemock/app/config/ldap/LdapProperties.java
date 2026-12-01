@@ -21,7 +21,7 @@ import java.util.List;
 
 /**
  * The settings for the login against LDAP or Active Directory. The login is switched on
- * by setting <code>castlemock.ldap.url</code>. Every setting can be given as an environment
+ * by setting <code>castlemock.ldap.url</code>, an empty value leaves it off. Every setting can be given as an environment
  * variable: <code>castlemock.ldap.user.filter</code> is <code>CASTLEMOCK_LDAP_USER_FILTER</code>.
  */
 @ConfigurationProperties(prefix = "castlemock.ldap")
