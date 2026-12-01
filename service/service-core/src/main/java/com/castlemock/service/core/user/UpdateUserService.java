@@ -67,6 +67,10 @@ public class UpdateUserService extends AbstractUserService implements Service<Up
         input.getLdapLinked()
                 .ifPresent(builder::ldapLinked);
 
+        // An empty team takes the stored one away, no team in the input leaves it as it is
+        input.getTeam()
+                .ifPresent(team -> builder.team(team.isBlank() ? null : team));
+
         return update(user.getId(), builder.build());
     }
 }

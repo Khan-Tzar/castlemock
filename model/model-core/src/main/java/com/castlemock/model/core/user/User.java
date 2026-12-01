@@ -74,6 +74,14 @@ public class User {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private final Date ldapLinked;
 
+    /**
+     * The team of the user, read from the directory at the login. Empty for a local user and for a
+     * user without a team.
+     */
+    @XmlElement
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private final String team;
+
     private User(final Builder builder){
         this.id = Objects.requireNonNull(builder.id, "id");
         this.username = Objects.requireNonNull(builder.username, "username");
@@ -85,6 +93,7 @@ public class User {
         this.status = Objects.requireNonNull(builder.status, "status");
         this.role = Objects.requireNonNull(builder.role, "role");
         this.ldapLinked = builder.ldapLinked;
+        this.team = builder.team;
     }
 
     /**
@@ -143,6 +152,10 @@ public class User {
         return Optional.ofNullable(ldapLinked);
     }
 
+    public Optional<String> getTeam() {
+        return Optional.ofNullable(team);
+    }
+
     /**
      * Get the current status of user
      * @return User status
@@ -168,12 +181,12 @@ public class User {
                 && Objects.equals(password, user.password) && Objects.equals(email, user.email)
                 && Objects.equals(fullName, user.fullName) && Objects.equals(updated, user.updated)
                 && Objects.equals(created, user.created) && status == user.status && role == user.role
-                && Objects.equals(ldapLinked, user.ldapLinked);
+                && Objects.equals(ldapLinked, user.ldapLinked) && Objects.equals(team, user.team);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, username, password, email, fullName, updated, created, status, role, ldapLinked);
+        return Objects.hash(id, username, password, email, fullName, updated, created, status, role, ldapLinked, team);
     }
 
     public static Builder builder() {
@@ -191,7 +204,8 @@ public class User {
                 .status(this.status)
                 .fullName(this.fullName)
                 .role(this.role)
-                .ldapLinked(this.ldapLinked);
+                .ldapLinked(this.ldapLinked)
+                .team(this.team);
     }
 
     @Override
@@ -221,6 +235,7 @@ public class User {
         private Status status;
         private Role role;
         private Date ldapLinked;
+        private String team;
 
         private Builder() {
         }
@@ -273,6 +288,11 @@ public class User {
 
         public Builder ldapLinked(final Date ldapLinked) {
             this.ldapLinked = ldapLinked;
+            return this;
+        }
+
+        public Builder team(final String team) {
+            this.team = team;
             return this;
         }
 

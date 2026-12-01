@@ -78,6 +78,11 @@ class UserOverview extends PureComponent {
             sort: true,
             formatter: this.userStatusFormat
         },{
+            // Only shown while the team is read from the directory, see the render method
+            dataField: 'team',
+            text: 'Team',
+            sort: true
+        },{
             dataField: 'ldapLinked',
             text: 'Account',
             sort: true,
@@ -123,7 +128,9 @@ class UserOverview extends PureComponent {
             users: [],
             selectedUsers: [],
             deleteUsersDisabled: true,
-            ldapLogin: false
+            ldapLogin: false,
+            ldapPhoto: false,
+            ldapTeam: false
         };
 
         this.getUsers()
@@ -134,7 +141,11 @@ class UserOverview extends PureComponent {
         axios
             .get(process.env.PUBLIC_URL + "/api/rest/core/login/settings")
             .then(response => {
-                this.setState({ ldapLogin: response.data.ldapLogin === true });
+                this.setState({
+                    ldapLogin: response.data.ldapLogin === true,
+                    ldapPhoto: response.data.ldapPhoto === true,
+                    ldapTeam: response.data.ldapTeam === true
+                });
             })
             .catch(() => {
                 // An older server or no answer: the page stays as it is without the LDAP login
@@ -269,7 +280,8 @@ class UserOverview extends PureComponent {
                     <div className="panel panel-primary table-panel">
                         <div className="table-result">
                             <ToolkitProvider bootstrap4
-                                             columns={ this.columns}
+                                             key={"users-team-" + this.state.ldapTeam}
+                                             columns={ this.columns.filter(column => column.dataField !== 'team' || this.state.ldapTeam)}
                                              data={ this.state.users }
                                              keyField="id"
                                              search>
@@ -280,7 +292,7 @@ class UserOverview extends PureComponent {
                                                 <SearchBar { ...props.searchProps } className={"table-filter-field"} />
                                             </div>
                                             <div>
-                                                <BootstrapTable { ...props.baseProps } bootstrap4 data={this.state.users} columns={this.columns}
+                                                <BootstrapTable { ...props.baseProps } bootstrap4 data={this.state.users} columns={this.columns.filter(column => column.dataField !== 'team' || this.state.ldapTeam)}
                                                                 defaultSorted={ this.defaultSort } keyField='id' hover
                                                                 selectRow={ this.selectRow }
                                                                 striped

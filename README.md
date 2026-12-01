@@ -79,6 +79,8 @@ By default the users are local: they are created in **Castle Mock** and log in w
 | `CASTLEMOCK_LDAP_ROLE_ADMIN` | Names (`cn`) of the groups that give the role ADMIN, separated by commas | empty |
 | `CASTLEMOCK_LDAP_ROLE_MODIFIER` | Groups that give the role MODIFIER | empty |
 | `CASTLEMOCK_LDAP_ROLE_READER` | Groups that give the role READER | empty |
+| `CASTLEMOCK_LDAP_PHOTO_ATTRIBUTE` | Attribute with the photo of a user, for example `thumbnailPhoto` (Active Directory) or `jpegPhoto`. Empty: no photos. | empty |
+| `CASTLEMOCK_LDAP_TEAM_ATTRIBUTE` | Attribute with the team of a user, for example `department`. Empty: no teams. | empty |
 | `CASTLEMOCK_LDAP_LOCAL_USERS` | Local users that always log in with their local password, also when LDAP has an account with the same name or cannot be reached | `admin` |
 
 How it works:
@@ -90,6 +92,9 @@ How it works:
 - While LDAP is on, no local user can be created, neither in the user page nor with the REST API (`POST /api/rest/core/user` answers 403). A new user appears at the first login with the domain account. The existing users can still be edited and deleted, and the user page shows for each of them whether it is local or connected to a domain account (column *Account*).
 - While LDAP is on, nobody changes the own password: the profile page has no password field and `PUT /api/rest/core/profile` with a password answers 403 with the reason, nothing is saved. Without a password the name and the e-mail are saved as before. The password of a domain account is changed in the domain. The password of a local user that is not connected is set by an administrator in the user page; for a connected user nobody can set one (`PUT /api/rest/core/user/{id}` with a password answers 403).
 - The profile page and the page of a user say what kind of account it is: *Local* or *Domain (LDAP)* with the date since when it is connected.
+- With `CASTLEMOCK_LDAP_PHOTO_ATTRIBUTE` set, the photo of a user is read from LDAP at every login. It is shown on the profile page, on the page of the user and in the header instead of the user icon. The picture is scaled down to at most 128 pixels and stored as a small JPEG file in `user-photo` of the data directory, so a large photo in LDAP costs nothing later. The pages get it with `GET /api/rest/core/profile/photo` (the own photo) and `GET /api/rest/core/user/{id}/photo` (administrators); both answer 204 when there is no photo.
+- With `CASTLEMOCK_LDAP_TEAM_ATTRIBUTE` set, the team of a user is read from LDAP at every login and shown on the profile page, on the page of the user and as a column of the user page. In the REST API it is the field `team` of a user.
+- A user without a photo or without a team gets the neutral picture and an empty team, never an error. When the photo or the team is removed in LDAP, it is removed here at the next login of the user. Local users have neither: there is no upload and no field to fill in.
 - When the LDAP server cannot be reached, the local users sign in as always; the connected ones cannot sign in until the server is back.
 - A session stays valid for up to seven days after the login. A user who is removed from LDAP is refused at the next login; to end a running session at once, lock or delete the user in the user page.
 

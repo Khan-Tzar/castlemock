@@ -9,6 +9,7 @@ Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of
 - An empty or blank `CASTLEMOCK_LDAP_URL` left the LDAP login half on: no server was asked, but a wrong login was answered as an LDAP login, no local user could be created, and every wrong login wrote two warnings about a server that cannot be reached. An empty value is now the same as no value, the LDAP login is off. `${CASTLEMOCK_LDAP_URL:-}` in a compose file gives such an empty value.
 
 ### Added
+- The photo and the team of a user can be read from LDAP. `CASTLEMOCK_LDAP_PHOTO_ATTRIBUTE` (for example `thumbnailPhoto`) and `CASTLEMOCK_LDAP_TEAM_ATTRIBUTE` (for example `department`) name the attributes; each one is off while its setting is empty. Both follow LDAP at every login of the user. The photo is shown on the profile page, on the page of a user and in the header, the team on the profile page, on the page of a user and as a column of the user page. The photo is scaled down to at most 128 pixels when it is read and served by its own request (`GET /api/rest/core/profile/photo`, `GET /api/rest/core/user/{id}/photo`), so the list of users does not carry pictures. Local users are not changed.
 - With the LDAP login on, the profile page and the page of a user say what kind of account it is: *Local* or *Domain (LDAP)* with the date since when it is connected. The user page uses the same words in the column *Account*.
 
 ### Changed

@@ -87,6 +87,7 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
     private final LdapAuthoritiesPopulator authoritiesPopulator;
     private final LdapRoleMapper roleMapper;
     private final ServiceProcessor serviceProcessor;
+    private final LdapDirectoryDetails directoryDetails;
     private final LdapUserLookup userLookup;
     private final Set<String> localUsers = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
 
@@ -95,12 +96,14 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
                                           final LdapRoleMapper roleMapper,
                                           final ServiceProcessor serviceProcessor,
                                           final LdapUserLookup userLookup,
+                                          final LdapDirectoryDetails directoryDetails,
                                           final Collection<String> localUsers) {
         this.authenticator = Objects.requireNonNull(authenticator, "authenticator");
         this.authoritiesPopulator = Objects.requireNonNull(authoritiesPopulator, "authoritiesPopulator");
         this.roleMapper = Objects.requireNonNull(roleMapper, "roleMapper");
         this.serviceProcessor = Objects.requireNonNull(serviceProcessor, "serviceProcessor");
         this.userLookup = Objects.requireNonNull(userLookup, "userLookup");
+        this.directoryDetails = Objects.requireNonNull(directoryDetails, "directoryDetails");
         localUsers.stream()
                 .map(String::trim)
                 .filter(username -> !username.isEmpty())
@@ -194,6 +197,9 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
             throw new BadCredentialsException("The user has no role in Castle Mock");
         }
 
+        // The photo follows the directory at every login, like the name, the e-mail and the team
+        directoryDetails.refreshPhoto(user.getId(), entry);
+
         if (Status.LOCKED.equals(user.getStatus())) {
             throw new LockedException("The user is locked");
         } else if (!Status.ACTIVE.equals(user.getStatus())) {
@@ -225,6 +231,7 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
                 .status(Status.ACTIVE)
                 .role(role)
                 .ldapLinked(new Date())
+                .team(directoryDetails.team(entry).orElse(null))
                 .build());
         LOGGER.info("Created the user {} from LDAP with the role {}", username, role);
         return createOutput.getSavedUser();
@@ -247,6 +254,7 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
                     .status(existing.getStatus())
                     .role(existing.getRole())
                     .ldapLinked(new Date())
+                    .team(directoryDetails.team(entry).orElse(null))
                     .build());
             final User connected = updateOutput.getUpdatedUser().orElse(null);
             if (connected != null) {
@@ -260,7 +268,7 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
     }
 
     /**
-     * Brings the name and e-mail of a connected user in line with LDAP. The role stays as it is.
+     * Brings the name, the e-mail and the team of a connected user in line with LDAP. The role stays as it is.
      */
     private User synchronize(final User existing, final DirContextOperations entry) {
         final String fullName = fullName(entry, existing.getUsername());
@@ -268,8 +276,11 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
         final String email = Optional.of(email(entry))
                 .filter(value -> !value.isBlank())
                 .orElseGet(() -> existing.getEmail().orElse(""));
+        // No value when the team is not read from the directory: the stored one is left alone
+        final Optional<String> team = directoryDetails.team(entry);
         final boolean upToDate = fullName.equals(existing.getFullName().orElse(""))
-                && email.equals(existing.getEmail().orElse(""));
+                && email.equals(existing.getEmail().orElse(""))
+                && team.map(value -> value.equals(existing.getTeam().orElse(""))).orElse(true);
         if (upToDate) {
             return existing;
         }
@@ -282,6 +293,7 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
                     .email(email)
                     .status(existing.getStatus())
                     .role(existing.getRole())
+                    .team(team.orElse(null))
                     .build());
             return updateOutput.getUpdatedUser().orElse(existing);
         } catch (IllegalArgumentException exception) {

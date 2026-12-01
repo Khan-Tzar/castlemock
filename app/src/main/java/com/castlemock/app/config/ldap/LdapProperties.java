@@ -36,6 +36,8 @@ public class LdapProperties {
     private final Group group = new Group();
     private final RoleMapping role = new RoleMapping();
     private final Local local = new Local();
+    private final Photo photo = new Photo();
+    private final Team team = new Team();
 
     /** The account used to search for users and groups. Without it the searches are anonymous. */
     public static class Bind {
@@ -136,6 +138,34 @@ public class LdapProperties {
         }
     }
 
+    /** The photo of a user. It is read at the login when the name of the attribute is set. */
+    public static class Photo {
+        /** The attribute with the picture, for example thumbnailPhoto or jpegPhoto. Empty: no photos */
+        private String attribute = "";
+
+        public String getAttribute() {
+            return attribute;
+        }
+
+        public void setAttribute(final String attribute) {
+            this.attribute = attribute;
+        }
+    }
+
+    /** The team of a user. It is read at the login when the name of the attribute is set. */
+    public static class Team {
+        /** The attribute with the name of the team, for example department. Empty: no teams */
+        private String attribute = "";
+
+        public String getAttribute() {
+            return attribute;
+        }
+
+        public void setAttribute(final String attribute) {
+            this.attribute = attribute;
+        }
+    }
+
     public static class Local {
         /**
          * The local users that can still log in with their local password while LDAP is switched on.
@@ -182,6 +212,14 @@ public class LdapProperties {
 
     public RoleMapping getRole() {
         return role;
+    }
+
+    public Photo getPhoto() {
+        return photo;
+    }
+
+    public Team getTeam() {
+        return team;
     }
 
     public Local getLocal() {

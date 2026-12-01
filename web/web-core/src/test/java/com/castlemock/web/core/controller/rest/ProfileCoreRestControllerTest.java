@@ -22,6 +22,8 @@ import com.castlemock.model.core.user.UserTestBuilder;
 import com.castlemock.service.core.user.output.UpdateCurrentUserOutput;
 import com.castlemock.web.core.model.user.PasswordRefusedResponse;
 import com.castlemock.web.core.security.LdapAccountLinker;
+import com.castlemock.web.core.security.UserDirectoryDetails;
+import com.castlemock.service.core.user.output.ReadUserByUsernameOutput;
 import com.castlemock.web.core.model.UpdateProfileRequestTestBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +35,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -49,6 +53,7 @@ class ProfileCoreRestControllerTest {
 
     private ServiceProcessor serviceProcessor;
     private ObjectProvider<LdapAccountLinker> ldapAccountLinkerProvider;
+    private ObjectProvider<UserDirectoryDetails> userDirectoryDetailsProvider;
     private ProfileCoreRestController profileCoreRestController;
 
     @BeforeEach
@@ -56,7 +61,8 @@ class ProfileCoreRestControllerTest {
     void setup(){
         this.serviceProcessor = mock(ServiceProcessor.class);
         this.ldapAccountLinkerProvider = mock(ObjectProvider.class);
-        this.profileCoreRestController = new ProfileCoreRestController(serviceProcessor, ldapAccountLinkerProvider);
+        this.userDirectoryDetailsProvider = mock(ObjectProvider.class);
+        this.profileCoreRestController = new ProfileCoreRestController(serviceProcessor, ldapAccountLinkerProvider, userDirectoryDetailsProvider);
     }
 
     @AfterEach
@@ -129,6 +135,39 @@ class ProfileCoreRestControllerTest {
             assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
         }
         verify(serviceProcessor, times(2)).process(any());
+    }
+
+    @Test
+    @DisplayName("The own photo from the directory")
+    void testGetProfilePhoto(){
+        login();
+        final User user = UserTestBuilder.builder().ldapLinked(new Date()).build();
+        when(serviceProcessor.process(any())).thenReturn(ReadUserByUsernameOutput.builder().user(user).build());
+        final UserDirectoryDetails details = mock(UserDirectoryDetails.class);
+        when(userDirectoryDetailsProvider.getIfAvailable()).thenReturn(details);
+        when(details.isPhotoEnabled()).thenReturn(true);
+        when(details.findPhoto(user.getId())).thenReturn(Optional.of(new byte[]{1, 2, 3}));
+
+        final ResponseEntity<byte[]> responseEntity = profileCoreRestController.getProfilePhoto();
+
+        assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+        assertEquals(3, responseEntity.getBody().length);
+    }
+
+    @Test
+    @DisplayName("No photo for a local user and while the photos are not read from the directory")
+    void testGetProfilePhotoWithoutPhoto(){
+        login();
+        assertEquals(HttpStatus.NO_CONTENT, profileCoreRestController.getProfilePhoto().getStatusCode());
+
+        final User local = UserTestBuilder.builder().ldapLinked(null).build();
+        when(serviceProcessor.process(any())).thenReturn(ReadUserByUsernameOutput.builder().user(local).build());
+        final UserDirectoryDetails details = mock(UserDirectoryDetails.class);
+        when(userDirectoryDetailsProvider.getIfAvailable()).thenReturn(details);
+        when(details.isPhotoEnabled()).thenReturn(true);
+
+        assertEquals(HttpStatus.NO_CONTENT, profileCoreRestController.getProfilePhoto().getStatusCode());
+        verify(details, never()).findPhoto(any());
     }
 
     private static void login() {

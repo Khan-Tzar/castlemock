@@ -41,6 +41,7 @@ public final class UpdateUserInput implements Input {
     private final Status status;
     private final Role role;
     private final Date ldapLinked;
+    private final String team;
 
     public UpdateUserInput(final Builder builder) {
         this.id = Objects.requireNonNull(builder.id, "id");
@@ -51,6 +52,7 @@ public final class UpdateUserInput implements Input {
         this.status = Objects.requireNonNull(builder.status, "status");
         this.role = Objects.requireNonNull(builder.role, "role");
         this.ldapLinked = builder.ldapLinked;
+        this.team = builder.team;
     }
 
     public String getId() {
@@ -88,6 +90,10 @@ public final class UpdateUserInput implements Input {
         return Optional.ofNullable(ldapLinked);
     }
 
+    public Optional<String> getTeam() {
+        return Optional.ofNullable(team);
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -102,6 +108,7 @@ public final class UpdateUserInput implements Input {
         private Status status;
         private Role role;
         private Date ldapLinked;
+        private String team;
 
         private Builder() {
         }
@@ -143,6 +150,11 @@ public final class UpdateUserInput implements Input {
 
         public Builder ldapLinked(final Date ldapLinked) {
             this.ldapLinked = ldapLinked;
+            return this;
+        }
+
+        public Builder team(final String team) {
+            this.team = team;
             return this;
         }
 

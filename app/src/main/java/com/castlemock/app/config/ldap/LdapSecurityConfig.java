@@ -16,6 +16,7 @@ package com.castlemock.app.config.ldap;
 
 import com.castlemock.model.core.ServiceProcessor;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
@@ -28,6 +29,7 @@ import org.springframework.security.ldap.authentication.BindAuthenticator;
 import org.springframework.security.ldap.search.FilterBasedLdapUserSearch;
 import org.springframework.security.ldap.userdetails.DefaultLdapAuthoritiesPopulator;
 
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -58,6 +60,11 @@ public class LdapSecurityConfig {
         final Map<String, Object> environment = new HashMap<>();
         environment.put("com.sun.jndi.ldap.connect.timeout", CONNECT_TIMEOUT);
         environment.put("com.sun.jndi.ldap.read.timeout", READ_TIMEOUT);
+        // Without this the bytes of a photo arrive as text, unless the attribute is one of the few
+        // that Java knows as binary
+        if (hasText(properties.getPhoto().getAttribute())) {
+            environment.put("java.naming.ldap.attributes.binary", properties.getPhoto().getAttribute().trim());
+        }
         contextSource.setBaseEnvironmentProperties(environment);
         // Active Directory answers a search from the root of the domain with referrals
         contextSource.setReferral("ignore");
@@ -71,10 +78,19 @@ public class LdapSecurityConfig {
     }
 
     @Bean
+    public LdapDirectoryDetails ldapDirectoryDetails(final LdapProperties properties,
+                                                     @Value("${base.file.directory}") final String baseFileDirectory) {
+        // Not inside the directory of the users: every file there is read as a user
+        return new LdapDirectoryDetails(properties.getPhoto().getAttribute(), properties.getTeam().getAttribute(),
+                new UserPhotoStore(Path.of(baseFileDirectory, "user-photo")));
+    }
+
+    @Bean
     public LdapUserAuthenticationProvider ldapUserAuthenticationProvider(@Qualifier("castleMockLdapContextSource") final BaseLdapPathContextSource ldapContextSource,
                                                                          final LdapProperties properties,
                                                                          @Lazy final ServiceProcessor serviceProcessor,
-                                                                         final LdapUserLookup ldapUserLookup) {
+                                                                         final LdapUserLookup ldapUserLookup,
+                                                                         final LdapDirectoryDetails ldapDirectoryDetails) {
         final BindAuthenticator authenticator = authenticator(ldapContextSource, properties);
 
         final DefaultLdapAuthoritiesPopulator authoritiesPopulator =
@@ -88,16 +104,17 @@ public class LdapSecurityConfig {
         authoritiesPopulator.setConvertToUpperCase(false);
 
         return new LdapUserAuthenticationProvider(authenticator, authoritiesPopulator,
-                new LdapRoleMapper(properties.getRole()), serviceProcessor, ldapUserLookup, properties.getLocal().getUsers());
+                new LdapRoleMapper(properties.getRole()), serviceProcessor, ldapUserLookup, ldapDirectoryDetails, properties.getLocal().getUsers());
     }
 
     @Bean
     public LdapAccountLinkService ldapAccountLinkService(@Qualifier("castleMockLdapContextSource") final BaseLdapPathContextSource ldapContextSource,
                                                          final LdapProperties properties,
                                                          @Lazy final ServiceProcessor serviceProcessor,
-                                                         final LdapUserLookup ldapUserLookup) {
+                                                         final LdapUserLookup ldapUserLookup,
+                                                         final LdapDirectoryDetails ldapDirectoryDetails) {
         return new LdapAccountLinkService(authenticator(ldapContextSource, properties), serviceProcessor,
-                new BCryptPasswordEncoder(), ldapUserLookup, properties.getLocal().getUsers());
+                new BCryptPasswordEncoder(), ldapUserLookup, ldapDirectoryDetails, properties.getLocal().getUsers());
     }
 
     private static BindAuthenticator authenticator(final BaseLdapPathContextSource ldapContextSource,

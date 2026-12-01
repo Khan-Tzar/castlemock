@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import axios from "axios";
 import validateErrorResponse from "../../utility/HttpResponseValidator";
+import UserPhoto from "./utility/UserPhoto";
 import DeleteUserModal from "./modal/DeleteUserModal";
 import UpdateUserModal from "./modal/UpdateUserModal";
 import {userStatusFormatter, userRoleFormatter, userAccountFormatter} from "./utility/UserFormatter";
@@ -33,7 +34,9 @@ class User extends PureComponent {
         this.state = {
             userId: this.props.match.params.userId,
             user: {},
-            ldapLogin: false
+            ldapLogin: false,
+            ldapPhoto: false,
+            ldapTeam: false
         };
 
         this.getUser();
@@ -44,7 +47,11 @@ class User extends PureComponent {
         axios
             .get(process.env.PUBLIC_URL + "/api/rest/core/login/settings")
             .then(response => {
-                this.setState({ ldapLogin: response.data.ldapLogin === true });
+                this.setState({
+                    ldapLogin: response.data.ldapLogin === true,
+                    ldapPhoto: response.data.ldapPhoto === true,
+                    ldapTeam: response.data.ldapTeam === true
+                });
             })
             .catch(() => {
                 // An older server or no answer: the page stays as it is without the LDAP login
@@ -80,6 +87,12 @@ class User extends PureComponent {
                         </div>
                     </div>
                     <div className="content-summary">
+                        {this.state.ldapPhoto && this.state.user.ldapLinked != null &&
+                            <dl className="row" id="userPhoto">
+                                <dt className="col-sm-2 content-title">Photo</dt>
+                                <dd className="col-sm-9"><UserPhoto url={process.env.PUBLIC_URL + "/api/rest/core/user/" + this.state.userId + "/photo"} size={96}/></dd>
+                            </dl>
+                        }
                         <dl className="row">
                             <dt className="col-sm-2 content-title">Username</dt>
                             <dd className="col-sm-9">{this.state.user.username}</dd>
@@ -92,6 +105,12 @@ class User extends PureComponent {
                             <dt className="col-sm-2 content-title">Email</dt>
                             <dd className="col-sm-9">{this.state.user.email}</dd>
                         </dl>
+                        {this.state.ldapTeam && this.state.user.ldapLinked != null &&
+                            <dl className="row" id="userTeam">
+                                <dt className="col-sm-2 content-title">Team</dt>
+                                <dd className="col-sm-9">{this.state.user.team}</dd>
+                            </dl>
+                        }
                         {this.state.ldapLogin &&
                             <dl className="row" id="userAccount">
                                 <dt className="col-sm-2 content-title">Account</dt>

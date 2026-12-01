@@ -52,6 +52,8 @@ public class UserFile implements Saveable<String> {
     private Role role;
     @XmlElement
     private Date ldapLinked;
+    @XmlElement
+    private String team;
 
     /**
      * Default constructor for the User class. The constructor will set the current time to both the created
@@ -71,6 +73,7 @@ public class UserFile implements Saveable<String> {
         this.status = Objects.requireNonNull(builder.status, "status");
         this.role = Objects.requireNonNull(builder.role, "role");
         this.ldapLinked = builder.ldapLinked;
+        this.team = builder.team;
     }
 
     /**
@@ -150,6 +153,14 @@ public class UserFile implements Saveable<String> {
         return ldapLinked;
     }
 
+    /**
+     * Returns the team of the user from the directory, null when there is none
+     * @return The team or null
+     */
+    public String getTeam() {
+        return team;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -165,6 +176,7 @@ public class UserFile implements Saveable<String> {
         private Status status;
         private Role role;
         private Date ldapLinked;
+        private String team;
 
         private Builder() {
         }
@@ -216,6 +228,11 @@ public class UserFile implements Saveable<String> {
 
         public Builder ldapLinked(final Date ldapLinked) {
             this.ldapLinked = ldapLinked;
+            return this;
+        }
+
+        public Builder team(final String team) {
+            this.team = team;
             return this;
         }
 
