@@ -16,8 +16,11 @@
 
 package com.castlemock.app.config;
 
+import com.castlemock.app.config.ldap.LdapEnabledCondition;
 import com.castlemock.app.config.ldap.LdapUserAuthenticationProvider;
 import com.castlemock.app.config.ldap.LocalFallbackUserDetailsService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -25,6 +28,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.env.Environment;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
@@ -46,6 +50,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @EnableWebSecurity
 @EnableMethodSecurity(securedEnabled = true)
 public class SecurityConfig {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(SecurityConfig.class);
+
+    @Autowired
+    private Environment environment;
 
     @Autowired
     @Order(1)
@@ -74,6 +83,9 @@ public class SecurityConfig {
                 http.getSharedObject(AuthenticationManagerBuilder.class);
         final LdapUserAuthenticationProvider ldapAuthenticationProvider = this.ldapAuthenticationProvider.getIfAvailable();
         if (ldapAuthenticationProvider != null) {
+            LOGGER.info("The LDAP login is on, the server is {}, the base DN is \"{}\"",
+                    environment.getProperty(LdapEnabledCondition.URL_PROPERTY, "").trim(),
+                    environment.getProperty("castlemock.ldap.base", "").trim());
             // The local password is tried first: a local user with the right local password is let
             // in without LDAP being asked, so a local password is never sent to the LDAP server as a
             // failed login. Anything else goes on to LDAP
@@ -83,6 +95,9 @@ public class SecurityConfig {
             authenticationManagerBuilder.authenticationProvider(localAuthenticationProvider);
             authenticationManagerBuilder.authenticationProvider(ldapAuthenticationProvider);
         } else {
+            LOGGER.info("The LDAP login is off, the users sign in with their local password{}",
+                    LdapEnabledCondition.isSetButEmpty(environment)
+                            ? " (CASTLEMOCK_LDAP_URL is set, but it is empty)" : "");
             authenticationManagerBuilder.userDetailsService(userDetailsService)
                     .passwordEncoder(passwordEncoder);
         }

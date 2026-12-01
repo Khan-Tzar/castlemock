@@ -16,9 +16,9 @@ package com.castlemock.app.config.ldap;
 
 import com.castlemock.model.core.ServiceProcessor;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.ldap.core.support.BaseLdapPathContextSource;
@@ -33,10 +33,11 @@ import java.util.Map;
 
 /**
  * The login against LDAP or Active Directory. It only exists when
- * <code>castlemock.ldap.url</code> (<code>CASTLEMOCK_LDAP_URL</code>) is set.
+ * <code>castlemock.ldap.url</code> (<code>CASTLEMOCK_LDAP_URL</code>) has a value,
+ * see {@link LdapEnabledCondition}.
  */
 @Configuration
-@ConditionalOnProperty(prefix = "castlemock.ldap", name = "url")
+@Conditional(LdapEnabledCondition.class)
 @EnableConfigurationProperties(LdapProperties.class)
 public class LdapSecurityConfig {
 
