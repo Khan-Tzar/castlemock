@@ -43,6 +43,7 @@ import org.springframework.security.core.Authentication;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -132,12 +133,11 @@ class AuthenticationRestControllerTest {
     }
 
     @Test
-    @DisplayName("Refused login with LDAP tells a local user to connect an LDAP account")
+    @DisplayName("Refused login with LDAP tells the login page that LDAP is on")
     void testLoginRefusedWithLdap(){
         final AuthenticationRequest request = AuthenticationRequestTestBuilder.builder().build();
         when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("Bad credentials"));
         when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(ldapAccountLinker);
-        when(ldapAccountLinker.isLinkRequired(request.getUsername(), request.getPassword())).thenReturn(true);
 
         final ResponseEntity<?> responseEntity = authenticationRestController.login(request, mock(HttpServletResponse.class));
 
@@ -145,8 +145,31 @@ class AuthenticationRestControllerTest {
         final AuthenticationFailureResponse response = (AuthenticationFailureResponse) responseEntity.getBody();
         assertNotNull(response);
         assertTrue(response.isLdapLogin());
-        assertTrue(response.isLdapLinkRequired());
         verify(jwtEncoderDecoder, never()).createToken(any());
+    }
+
+    @Test
+    @DisplayName("Login of a local user whose name is in LDAP: logged in, connecting is offered")
+    void testLoginOffersToConnect(){
+        final AuthenticationRequest request = AuthenticationRequestTestBuilder.builder().build();
+        final User user = UserTestBuilder.builder().username(request.getUsername()).build();
+        final Authentication authentication = mock(Authentication.class);
+        when(authentication.isAuthenticated()).thenReturn(true);
+        when(authenticationManager.authenticate(any())).thenReturn(authentication);
+        when(serviceProcessor.process(any())).thenReturn(ReadUserByUsernameOutput.builder().user(user).build());
+        when(jwtEncoderDecoder.createToken(any())).thenReturn("token");
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(ldapAccountLinker);
+        when(ldapAccountLinker.isLinkOffered(user.getUsername())).thenReturn(true);
+
+        final ResponseEntity<?> offered = authenticationRestController.login(request, mock(HttpServletResponse.class));
+        assertEquals(HttpStatus.OK, offered.getStatusCode());
+        assertEquals("token", ((AuthenticationResponse) offered.getBody()).getToken());
+        assertEquals(Boolean.TRUE, ((AuthenticationResponse) offered.getBody()).getLdapLinkOffered());
+
+        when(ldapAccountLinker.isLinkOffered(user.getUsername())).thenReturn(false);
+        final ResponseEntity<?> notOffered = authenticationRestController.login(request, mock(HttpServletResponse.class));
+        assertEquals(HttpStatus.OK, notOffered.getStatusCode());
+        assertNull(((AuthenticationResponse) notOffered.getBody()).getLdapLinkOffered());
     }
 
     @Test

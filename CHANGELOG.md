@@ -3,6 +3,14 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Changed
+- With the LDAP login on, a local user always signs in with the right local password, on the login page and with HTTP Basic, also when LDAP has an account with the same username. In 1.75 such a user was refused and had to connect a domain account first. The same name does not prove the same person, and shared or technical accounts cannot be connected at all.
+- Connecting a local user to a domain account is an offer: after the sign in with the local account the login page asks, and *Continue with the local account* goes on. The login answers 200 with the token and `"ldapLinkOffered": true`; the answer 401 with `ldapLinkRequired` is gone.
+- The local password is tried before LDAP, so a right local password is never sent to the LDAP server as a failed login.
+- Not changed: a login with the domain account connects the local user with the same username and e-mail name, a connected user cannot use the local password any more, and no local user can be created while LDAP is on.
+
 ## 1.75
 
 ### Changed

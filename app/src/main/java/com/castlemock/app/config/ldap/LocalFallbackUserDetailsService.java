@@ -18,39 +18,25 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
-import java.util.Collection;
 import java.util.Objects;
-import java.util.Set;
-import java.util.TreeSet;
 
 /**
- * The local login while the LDAP login is switched on. A local password is accepted for:
- * <ul>
- * <li>the listed local users (<code>castlemock.ldap.local.users</code>), whatever LDAP says. They are
- * the way in when the LDAP server cannot be reached;</li>
- * <li>the other local users, as long as LDAP has no account with their name. They existed before
- * LDAP was switched on and have nothing to move to.</li>
- * </ul>
- * A local user whose name is in LDAP signs in with the domain account instead. When the LDAP server
- * does not answer it is not known whether the name is there, and the local password is accepted.
+ * The local login while the LDAP login is switched on. Every local user signs in with the local
+ * password, whether or not LDAP has an account with the same name: the same name does not prove
+ * the same person, and some local users (shared, technical) have nobody to be connected to.
  * <p>
  * A user that is connected to LDAP has a local password that nobody knows, so this login never
  * succeeds for it.
+ * <p>
+ * A name that is not a user is answered with {@link UsernameNotFoundException}, so that the login
+ * goes on to LDAP instead of ending as an internal error.
  */
 public class LocalFallbackUserDetailsService implements UserDetailsService {
 
     private final UserDetailsService delegate;
-    private final LdapUserLookup userLookup;
-    private final Set<String> localUsers = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
 
-    public LocalFallbackUserDetailsService(final UserDetailsService delegate, final Collection<String> localUsers,
-                                           final LdapUserLookup userLookup) {
+    public LocalFallbackUserDetailsService(final UserDetailsService delegate) {
         this.delegate = Objects.requireNonNull(delegate, "delegate");
-        this.userLookup = Objects.requireNonNull(userLookup, "userLookup");
-        localUsers.stream()
-                .map(String::trim)
-                .filter(username -> !username.isEmpty())
-                .forEach(this.localUsers::add);
     }
 
     @Override
@@ -58,20 +44,11 @@ public class LocalFallbackUserDetailsService implements UserDetailsService {
         if (username == null) {
             throw new UsernameNotFoundException("No username");
         }
-        if (localUsers.contains(username.trim())) {
-            return delegate.loadUserByUsername(username);
-        }
-        // First the local user: LDAP is not asked about names that are not users here
-        final UserDetails user;
         try {
-            user = delegate.loadUserByUsername(username);
+            return delegate.loadUserByUsername(username);
         } catch (IllegalArgumentException exception) {
             throw new UsernameNotFoundException("Not a local user: " + username);
         }
-        if (userLookup.find(username) == LdapUserLookup.Result.FOUND) {
-            throw new UsernameNotFoundException("The user has an account in LDAP and signs in with it: " + username);
-        }
-        return user;
     }
 
 }
