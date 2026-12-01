@@ -38,6 +38,20 @@ public class LdapRoleMapperTest {
     }
 
     @Test
+    public void testDefaultRole() {
+        final LdapProperties.RoleMapping none = new LdapProperties.RoleMapping();
+        Assertions.assertEquals(Optional.empty(), new LdapRoleMapper(none).getDefaultRole());
+        Assertions.assertEquals(Optional.empty(), new LdapRoleMapper(none, null).getDefaultRole());
+        Assertions.assertEquals(Optional.empty(), new LdapRoleMapper(none, "  ").getDefaultRole());
+        Assertions.assertEquals(Optional.of(Role.READER), new LdapRoleMapper(none, " reader ").getDefaultRole());
+        Assertions.assertEquals(Optional.of(Role.ADMIN), new LdapRoleMapper(none, "ADMIN").getDefaultRole());
+        Assertions.assertThrows(IllegalArgumentException.class, () -> new LdapRoleMapper(none, "SUPERUSER"));
+        // The default is not a role that the groups give
+        Assertions.assertEquals(Optional.empty(), new LdapRoleMapper(none, "READER").toRole(List.of("other")));
+        Assertions.assertFalse(new LdapRoleMapper(none, "READER").hasGroups());
+    }
+
+    @Test
     public void testNoRole() {
         Assertions.assertEquals(Optional.empty(), mapper().toRole(List.of("other")));
         Assertions.assertEquals(Optional.empty(), mapper().toRole(List.of()));

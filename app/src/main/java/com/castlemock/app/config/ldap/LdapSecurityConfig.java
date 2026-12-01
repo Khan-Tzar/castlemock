@@ -15,6 +15,8 @@
 package com.castlemock.app.config.ldap;
 
 import com.castlemock.model.core.ServiceProcessor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -42,6 +44,8 @@ import java.util.Map;
 @Conditional(LdapEnabledCondition.class)
 @EnableConfigurationProperties(LdapProperties.class)
 public class LdapSecurityConfig {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(LdapSecurityConfig.class);
 
     private static final String CONNECT_TIMEOUT = "5000";
     private static final String READ_TIMEOUT = "10000";
@@ -103,8 +107,15 @@ public class LdapSecurityConfig {
         authoritiesPopulator.setRolePrefix("");
         authoritiesPopulator.setConvertToUpperCase(false);
 
+        final LdapRoleMapper roleMapper = new LdapRoleMapper(properties.getRole(), properties.getDefault().getRole());
+        if (roleMapper.getDefaultRole().isPresent()) {
+            LOGGER.info("The default role of a new LDAP user is {}: a user that LDAP accepts and that is in no group that gives a role "
+                    + "gets it at the first login", roleMapper.getDefaultRole().get());
+        } else {
+            LOGGER.info("No default role is set for a new LDAP user: a user in no group that gives a role is refused");
+        }
         return new LdapUserAuthenticationProvider(authenticator, authoritiesPopulator,
-                new LdapRoleMapper(properties.getRole()), serviceProcessor, ldapUserLookup, ldapDirectoryDetails, properties.getLocal().getUsers());
+                roleMapper, serviceProcessor, ldapUserLookup, ldapDirectoryDetails, properties.getLocal().getUsers());
     }
 
     @Bean

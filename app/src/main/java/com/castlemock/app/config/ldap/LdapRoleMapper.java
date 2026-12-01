@@ -16,25 +16,52 @@ package com.castlemock.app.config.ldap;
 
 import com.castlemock.model.core.user.Role;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Turns the LDAP groups of a user into a Castle Mock role.
+ * Turns the LDAP groups of a user into a Castle Mock role. A default role, when one is set, is
+ * the role of a user that the groups give none.
  */
 public class LdapRoleMapper {
 
     private final Set<String> adminGroups;
     private final Set<String> modifierGroups;
     private final Set<String> readerGroups;
+    private final Role defaultRole;
 
     public LdapRoleMapper(final LdapProperties.RoleMapping mapping) {
+        this(mapping, "");
+    }
+
+    /**
+     * @param defaultRole READER, MODIFIER or ADMIN, in any case, or empty for no default role
+     * @throws IllegalArgumentException When the default role is none of them
+     */
+    public LdapRoleMapper(final LdapProperties.RoleMapping mapping, final String defaultRole) {
         this.adminGroups = toSet(mapping.getAdmin());
         this.modifierGroups = toSet(mapping.getModifier());
         this.readerGroups = toSet(mapping.getReader());
+        this.defaultRole = toDefaultRole(defaultRole);
+    }
+
+    /**
+     * @return The role of a user that the groups give none, or empty when such a user is refused
+     */
+    public Optional<Role> getDefaultRole() {
+        return Optional.ofNullable(defaultRole);
+    }
+
+    /**
+     * @return False when no group gives a role, the groups of a user do not have to be read then
+     */
+    public boolean hasGroups() {
+        return !adminGroups.isEmpty() || !modifierGroups.isEmpty() || !readerGroups.isEmpty();
     }
 
     /**
@@ -50,6 +77,18 @@ public class LdapRoleMapper {
             return Optional.of(Role.READER);
         }
         return Optional.empty();
+    }
+
+    private static Role toDefaultRole(final String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        final String name = value.trim().toUpperCase(Locale.ROOT);
+        return Arrays.stream(Role.values())
+                .filter(role -> role.name().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("The default role of the LDAP users (CASTLEMOCK_LDAP_DEFAULT_ROLE) is \""
+                        + value.trim() + "\". It can be " + Arrays.toString(Role.values()) + " or empty"));
     }
 
     private static boolean containsAny(final Set<String> mapped, final Collection<String> groups) {
