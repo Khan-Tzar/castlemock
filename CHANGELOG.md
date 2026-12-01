@@ -3,6 +3,14 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Changed
+- With the LDAP login on, a local user whose username is not in LDAP keeps the local password, on the login page and with HTTP Basic. Before, such a user was refused unless the name was listed in `CASTLEMOCK_LDAP_LOCAL_USERS`. A local user whose username is in LDAP still signs in with the domain account and is connected to it. When the LDAP server cannot be reached, the local users that are not connected sign in with their local password meanwhile.
+- With the LDAP login on, no local user can be created: the user page has no *New user* button and `POST /api/rest/core/user` answers 403 with the reason. A new user appears at the first login with the domain account. Editing and deleting users is not changed.
+- The user page says for every user whether it is local or connected to a domain account (column *Account*, before *Domain account*), and with the LDAP login on it counts both.
+- A login of a local user without an account in LDAP no longer writes a warning to the log. Whether a username is in LDAP is remembered for a minute, so a script that calls the REST API with HTTP Basic does not cause a search on the LDAP server with every request.
+
 ## 1.74
 
 ### Fixed

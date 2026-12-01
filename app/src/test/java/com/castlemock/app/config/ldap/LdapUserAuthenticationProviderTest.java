@@ -61,6 +61,7 @@ public class LdapUserAuthenticationProviderTest {
     private InMemoryDirectoryServer server;
     private ServiceProcessor serviceProcessor;
     private LdapUserAuthenticationProvider provider;
+    private LdapUserLookup lookup;
     private LdapAccountLinkService linker;
     private final Map<String, User> users = new HashMap<>();
 
@@ -142,7 +143,8 @@ public class LdapUserAuthenticationProviderTest {
         final LdapSecurityConfig config1 = new LdapSecurityConfig();
         final BaseLdapPathContextSource contextSource = config1.castleMockLdapContextSource(properties);
         ((org.springframework.beans.factory.InitializingBean) contextSource).afterPropertiesSet();
-        provider = config1.ldapUserAuthenticationProvider(contextSource, properties, serviceProcessor);
+        lookup = config1.ldapUserLookup(contextSource, properties);
+        provider = config1.ldapUserAuthenticationProvider(contextSource, properties, serviceProcessor, lookup);
         linker = config1.ldapAccountLinkService(contextSource, properties, serviceProcessor);
     }
 
@@ -381,6 +383,41 @@ public class LdapUserAuthenticationProviderTest {
         Assertions.assertTrue(users.get("admin").getLdapLinked().isEmpty());
         Assertions.assertTrue(linker.isLocalUser("Admin"));
         Assertions.assertFalse(linker.isLocalUser("bob"));
+    }
+
+    @Test
+    public void testLocalUserWithoutAnLdapAccountIsLeftToTheLocalLogin() {
+        // LDAP has no "erin". No password is sent to the server for her
+        addLocalUser("erin", "local-secret", Role.MODIFIER, "erin@example.com");
+        Assertions.assertNull(login("erin", "local-secret"));
+        Assertions.assertTrue(users.get("erin").getLdapLinked().isEmpty());
+        Assertions.assertEquals(LdapUserLookup.Result.NOT_FOUND, lookup.find("Erin"));
+        Assertions.assertEquals(LdapUserLookup.Result.FOUND, lookup.find("bob"));
+        Assertions.assertEquals(LdapUserLookup.Result.NOT_FOUND, lookup.find(" "));
+        Assertions.assertEquals(LdapUserLookup.Result.NOT_FOUND, lookup.find("*"));
+    }
+
+    @Test
+    public void testConnectedUserWithoutAGroupKeepsTheLocalRole() {
+        // dave is in no group that gives a role. That only matters for a user that LDAP creates
+        addLocalUser("dave", "local-secret", Role.ADMIN, "dave@example.com");
+        Assertions.assertNull(login("dave", "dave-secret"));
+        users.put("dave", users.get("dave").toBuilder().ldapLinked(new Date()).build());
+
+        Assertions.assertEquals("[ADMIN]", login("dave", "dave-secret").getAuthorities().toString());
+        Assertions.assertEquals(Role.ADMIN, users.get("dave").getRole());
+    }
+
+    @Test
+    public void testLookupWhenTheServerIsDown() {
+        Assertions.assertEquals(LdapUserLookup.Result.FOUND, lookup.find("alice"));
+        server.shutDown(true);
+        // What was answered a moment ago is remembered, a new name cannot be asked
+        Assertions.assertEquals(LdapUserLookup.Result.FOUND, lookup.find("alice"));
+        Assertions.assertEquals(LdapUserLookup.Result.UNAVAILABLE, lookup.find("bob"));
+        addLocalUser("bob", "local-secret", Role.ADMIN, "bob@example.com");
+        Assertions.assertNull(login("bob", "bob-secret"));
+        Assertions.assertTrue(users.get("bob").getLdapLinked().isEmpty());
     }
 
     @Test

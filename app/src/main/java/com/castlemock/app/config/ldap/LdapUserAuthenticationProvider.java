@@ -62,9 +62,12 @@ import java.util.TreeSet;
  * so it cannot be used to log in locally.</li>
  * <li>A record that is connected to LDAP: the user is logged in with the role of the record.
  * The role is managed in Castle Mock from then on, the name and e-mail follow LDAP.</li>
- * <li>A record that is not connected (a local user): the provider steps aside without asking
- * LDAP. The owner of the record has to connect it first, see {@link LdapAccountLinkService}.
- * Otherwise anybody with the same name in LDAP would get the role of the local user.</li>
+ * <li>A record that is not connected (a local user) whose name is not in LDAP: the provider
+ * steps aside, the user keeps the local login.</li>
+ * <li>A record that is not connected whose name is in LDAP: after the bind the record is connected,
+ * when the e-mail says that it is the same person. Otherwise the owner of the record connects it
+ * with the local password, see {@link LdapAccountLinkService}. Anybody with the same name in LDAP
+ * would get the role of the local user without this condition.</li>
  * </ul>
  * When the name or password is wrong or the LDAP server cannot be reached, the provider steps
  * aside as well (it returns null) and the local login decides.
@@ -82,17 +85,20 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
     private final LdapAuthoritiesPopulator authoritiesPopulator;
     private final LdapRoleMapper roleMapper;
     private final ServiceProcessor serviceProcessor;
+    private final LdapUserLookup userLookup;
     private final Set<String> localUsers = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
 
     public LdapUserAuthenticationProvider(final LdapAuthenticator authenticator,
                                           final LdapAuthoritiesPopulator authoritiesPopulator,
                                           final LdapRoleMapper roleMapper,
                                           final ServiceProcessor serviceProcessor,
+                                          final LdapUserLookup userLookup,
                                           final Collection<String> localUsers) {
         this.authenticator = Objects.requireNonNull(authenticator, "authenticator");
         this.authoritiesPopulator = Objects.requireNonNull(authoritiesPopulator, "authoritiesPopulator");
         this.roleMapper = Objects.requireNonNull(roleMapper, "roleMapper");
         this.serviceProcessor = Objects.requireNonNull(serviceProcessor, "serviceProcessor");
+        this.userLookup = Objects.requireNonNull(userLookup, "userLookup");
         localUsers.stream()
                 .map(String::trim)
                 .filter(username -> !username.isEmpty())
@@ -130,6 +136,12 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
         final boolean notConnected = existing != null && existing.getLdapLinked().isEmpty();
         if (notConnected && !Status.ACTIVE.equals(existing.getStatus())) {
             LOGGER.warn("The local user {} is not connected to LDAP and is not active ({})", username, existing.getStatus());
+            return null;
+        }
+        // A local user without an account in LDAP keeps the local login. LDAP is not sent a
+        // password for a name that it does not have
+        if (notConnected && userLookup.find(username) != LdapUserLookup.Result.FOUND) {
+            LOGGER.debug("The local user {} has no account in LDAP, the local login decides", username);
             return null;
         }
 

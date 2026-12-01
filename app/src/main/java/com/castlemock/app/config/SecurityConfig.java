@@ -18,6 +18,7 @@ package com.castlemock.app.config;
 
 import com.castlemock.app.config.ldap.LdapProperties;
 import com.castlemock.app.config.ldap.LdapUserAuthenticationProvider;
+import com.castlemock.app.config.ldap.LdapUserLookup;
 import com.castlemock.app.config.ldap.LocalFallbackUserDetailsService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,6 +59,9 @@ public class SecurityConfig {
     @Autowired
     private ObjectProvider<LdapProperties> ldapProperties;
 
+    @Autowired
+    private ObjectProvider<LdapUserLookup> ldapUserLookup;
+
     /**
      * Create the password encoder
      *
@@ -77,11 +81,13 @@ public class SecurityConfig {
                 http.getSharedObject(AuthenticationManagerBuilder.class);
         final LdapUserAuthenticationProvider ldapAuthenticationProvider = this.ldapAuthenticationProvider.getIfAvailable();
         final LdapProperties ldapProperties = this.ldapProperties.getIfAvailable();
-        if (ldapAuthenticationProvider != null && ldapProperties != null) {
-            // LDAP is asked first. The local login stays for the listed users only
+        final LdapUserLookup ldapUserLookup = this.ldapUserLookup.getIfAvailable();
+        if (ldapAuthenticationProvider != null && ldapProperties != null && ldapUserLookup != null) {
+            // LDAP is asked first. The local login stays for the listed users and for the local
+            // users that have no account in LDAP
             authenticationManagerBuilder.authenticationProvider(ldapAuthenticationProvider);
             authenticationManagerBuilder.userDetailsService(
-                            new LocalFallbackUserDetailsService(userDetailsService, ldapProperties.getLocal().getUsers()))
+                            new LocalFallbackUserDetailsService(userDetailsService, ldapProperties.getLocal().getUsers(), ldapUserLookup))
                     .passwordEncoder(passwordEncoder);
         } else {
             authenticationManagerBuilder.userDetailsService(userDetailsService)
