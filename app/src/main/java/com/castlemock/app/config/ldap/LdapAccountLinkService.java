@@ -55,17 +55,20 @@ public class LdapAccountLinkService implements LdapAccountLinker {
     private final ServiceProcessor serviceProcessor;
     private final PasswordEncoder passwordEncoder;
     private final LdapUserLookup userLookup;
+    private final LdapDirectoryDetails directoryDetails;
     private final Set<String> localUsers = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
 
     public LdapAccountLinkService(final LdapAuthenticator authenticator,
                                   final ServiceProcessor serviceProcessor,
                                   final PasswordEncoder passwordEncoder,
                                   final LdapUserLookup userLookup,
+                                  final LdapDirectoryDetails directoryDetails,
                                   final Collection<String> localUsers) {
         this.authenticator = Objects.requireNonNull(authenticator, "authenticator");
         this.serviceProcessor = Objects.requireNonNull(serviceProcessor, "serviceProcessor");
         this.passwordEncoder = Objects.requireNonNull(passwordEncoder, "passwordEncoder");
         this.userLookup = Objects.requireNonNull(userLookup, "userLookup");
+        this.directoryDetails = Objects.requireNonNull(directoryDetails, "directoryDetails");
         localUsers.stream()
                 .map(String::trim)
                 .filter(username -> !username.isEmpty())
@@ -138,9 +141,11 @@ public class LdapAccountLinkService implements LdapAccountLinker {
                     .status(user.getStatus())
                     .role(user.getRole())
                     .ldapLinked(new Date())
+                    .team(directoryDetails.team(entry).orElse(null))
                     .build());
             final User linked = output.getUpdatedUser()
                     .orElseThrow(() -> new LdapAccountLinkException(Reason.LOCAL_CREDENTIALS, "The user does not exist any more"));
+            directoryDetails.refreshPhoto(linked.getId(), entry);
             LOGGER.info("Connected the local user {} to the LDAP account {}", user.getUsername(), ldapName);
             return linked;
         } catch (IllegalArgumentException exception) {

@@ -25,13 +25,16 @@ import com.castlemock.service.core.user.output.UpdateCurrentUserOutput;
 import com.castlemock.web.core.model.UpdateProfileRequest;
 import com.castlemock.web.core.model.user.PasswordRefusedResponse;
 import com.castlemock.web.core.security.LdapAccountLinker;
+import com.castlemock.web.core.security.UserDirectoryDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -43,6 +46,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.util.Objects;
+import java.util.Optional;
 
 @Controller
 @RequestMapping("/api/rest/core")
@@ -54,11 +58,48 @@ public class ProfileCoreRestController extends AbstractRestController {
 
     // Only there while the LDAP login is switched on
     private final ObjectProvider<LdapAccountLinker> ldapAccountLinker;
+    // The photo and the team from the directory, only there while the LDAP login is switched on
+    private final ObjectProvider<UserDirectoryDetails> userDirectoryDetails;
 
     public ProfileCoreRestController(final ServiceProcessor serviceProcessor,
-                                     final ObjectProvider<LdapAccountLinker> ldapAccountLinker){
+                                     final ObjectProvider<LdapAccountLinker> ldapAccountLinker,
+                                     final ObjectProvider<UserDirectoryDetails> userDirectoryDetails){
         super(serviceProcessor);
         this.ldapAccountLinker = Objects.requireNonNull(ldapAccountLinker, "ldapAccountLinker");
+        this.userDirectoryDetails = Objects.requireNonNull(userDirectoryDetails, "userDirectoryDetails");
+    }
+
+    @Operation(summary = "Get the photo of the profile",
+            description = "The photo of the current user from LDAP, a small JPEG picture. 204 when the user has none "
+                    + "or the photos are not read from LDAP. Required authorization: Reader, Modifier or Admin.")
+    @RequestMapping(method = RequestMethod.GET, value = "/profile/photo")
+    @PreAuthorize("hasAuthority('READER') or hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
+    public @ResponseBody
+    ResponseEntity<byte[]> getProfilePhoto() {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        final UserDirectoryDetails details = userDirectoryDetails.getIfAvailable();
+        if (details == null || !details.isPhotoEnabled()) {
+            return photoResponse(Optional.empty());
+        }
+        final ReadUserByUsernameOutput output = serviceProcessor.process(ReadUserByUsernameInput.builder()
+                .username(authentication.getName())
+                .build());
+        return photoResponse(output.getUser()
+                .filter(user -> user.getLdapLinked().isPresent())
+                .flatMap(user -> details.findPhoto(user.getId())));
+    }
+
+    private static ResponseEntity<byte[]> photoResponse(final Optional<byte[]> photo) {
+        // Not kept by the browser: the address of the own photo is the same for every user
+        return photo
+                .map(bytes -> ResponseEntity.ok()
+                        .contentType(MediaType.IMAGE_JPEG)
+                        .cacheControl(CacheControl.noStore())
+                        .body(bytes))
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @Operation(summary = "Get profile", description = "Get current profile. Required authorization: Admin.")

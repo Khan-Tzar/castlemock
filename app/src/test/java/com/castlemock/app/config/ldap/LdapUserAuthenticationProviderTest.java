@@ -63,6 +63,9 @@ public class LdapUserAuthenticationProviderTest {
     private LdapUserAuthenticationProvider provider;
     private LdapUserLookup lookup;
     private LdapAccountLinkService linker;
+    private LdapDirectoryDetails details;
+    @org.junit.jupiter.api.io.TempDir
+    java.nio.file.Path photoDirectory;
     private final Map<String, User> users = new HashMap<>();
 
     @BeforeEach
@@ -95,6 +98,8 @@ public class LdapUserAuthenticationProviderTest {
         properties.getRole().setAdmin(List.of("mock-admins"));
         properties.getRole().setModifier(List.of("mock-editors"));
         properties.getRole().setReader(List.of("mock-readers"));
+        properties.getPhoto().setAttribute("thumbnailPhoto");
+        properties.getTeam().setAttribute("department");
 
         serviceProcessor = Mockito.mock(ServiceProcessor.class);
         Mockito.when(serviceProcessor.process(any(ReadUserByUsernameInput.class))).thenAnswer(invocation -> {
@@ -114,6 +119,7 @@ public class LdapUserAuthenticationProviderTest {
                     .status(input.getStatus())
                     .role(input.getRole())
                     .ldapLinked(input.getLdapLinked().orElse(null))
+                    .team(input.getTeam().filter(team -> !team.isBlank()).orElse(null))
                     .created(new Date())
                     .updated(new Date())
                     .build();
@@ -134,6 +140,7 @@ public class LdapUserAuthenticationProviderTest {
                     .role(input.getRole());
             input.getPassword().ifPresent(builder::password);
             input.getLdapLinked().ifPresent(builder::ldapLinked);
+            input.getTeam().ifPresent(team -> builder.team(team.isBlank() ? null : team));
             final User user = builder.build();
             users.remove(existing.getUsername().toLowerCase());
             users.put(user.getUsername().toLowerCase(), user);
@@ -144,8 +151,9 @@ public class LdapUserAuthenticationProviderTest {
         final BaseLdapPathContextSource contextSource = config1.castleMockLdapContextSource(properties);
         ((org.springframework.beans.factory.InitializingBean) contextSource).afterPropertiesSet();
         lookup = config1.ldapUserLookup(contextSource, properties);
-        provider = config1.ldapUserAuthenticationProvider(contextSource, properties, serviceProcessor, lookup);
-        linker = config1.ldapAccountLinkService(contextSource, properties, serviceProcessor, lookup);
+        details = config1.ldapDirectoryDetails(properties, photoDirectory.toString());
+        provider = config1.ldapUserAuthenticationProvider(contextSource, properties, serviceProcessor, lookup, details);
+        linker = config1.ldapAccountLinkService(contextSource, properties, serviceProcessor, lookup, details);
     }
 
     @AfterEach
@@ -491,6 +499,88 @@ public class LdapUserAuthenticationProviderTest {
                 .build();
         users.put(username.toLowerCase(), user);
         return user;
+    }
+
+    @Test
+    public void testTheTeamAndThePhotoComeFromTheDirectory() throws Exception {
+        server.modify("dn: uid=alice,ou=people,dc=example,dc=com", "changetype: modify",
+                "add: department", "department: DevOps", "-",
+                "add: thumbnailPhoto", "thumbnailPhoto:: " + java.util.Base64.getEncoder().encodeToString(picture(400, 300)));
+
+        Assertions.assertNotNull(login("alice", "alice-secret"));
+
+        final User alice = users.get("alice");
+        Assertions.assertEquals(Optional.of("DevOps"), alice.getTeam());
+        final byte[] photo = details.findPhoto(alice.getId()).orElseThrow();
+        final java.awt.image.BufferedImage stored = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(photo));
+        Assertions.assertEquals(UserPhotoStore.SIZE, stored.getWidth());
+        Assertions.assertEquals(96, stored.getHeight());
+
+        // A user without them has no team and no photo, and logs in all the same
+        Assertions.assertNotNull(login("carol", "carol-secret"));
+        Assertions.assertEquals(Optional.empty(), users.get("carol").getTeam());
+        Assertions.assertTrue(details.findPhoto(users.get("carol").getId()).isEmpty());
+    }
+
+    @Test
+    public void testTheTeamAndThePhotoFollowTheDirectoryAtEveryLogin() throws Exception {
+        server.modify("dn: uid=alice,ou=people,dc=example,dc=com", "changetype: modify",
+                "add: department", "department: DevOps", "-",
+                "add: thumbnailPhoto", "thumbnailPhoto:: " + java.util.Base64.getEncoder().encodeToString(picture(64, 64)));
+        login("alice", "alice-secret");
+        final String id = users.get("alice").getId();
+        Assertions.assertTrue(details.findPhoto(id).isPresent());
+
+        server.modify("dn: uid=alice,ou=people,dc=example,dc=com", "changetype: modify",
+                "replace: department", "department: Support");
+        login("alice", "alice-secret");
+        Assertions.assertEquals(Optional.of("Support"), users.get("alice").getTeam());
+
+        server.modify("dn: uid=alice,ou=people,dc=example,dc=com", "changetype: modify",
+                "delete: department", "-", "delete: thumbnailPhoto");
+        login("alice", "alice-secret");
+        Assertions.assertEquals(Optional.empty(), users.get("alice").getTeam());
+        Assertions.assertTrue(details.findPhoto(id).isEmpty());
+    }
+
+    @Test
+    public void testAValueThatIsNotAPictureIsNoPhotoAndNoError() throws Exception {
+        server.modify("dn: uid=alice,ou=people,dc=example,dc=com", "changetype: modify",
+                "add: thumbnailPhoto", "thumbnailPhoto:: " + java.util.Base64.getEncoder().encodeToString(new byte[]{1, 2, 3, 4}));
+
+        Assertions.assertNotNull(login("alice", "alice-secret"));
+        Assertions.assertTrue(details.findPhoto(users.get("alice").getId()).isEmpty());
+    }
+
+    @Test
+    public void testALocalUserThatIsConnectedGetsTheTeamAndThePhoto() throws Exception {
+        server.modify("dn: uid=bob,ou=people,dc=example,dc=com", "changetype: modify",
+                "add: department", "department: Builders", "-",
+                "add: thumbnailPhoto", "thumbnailPhoto:: " + java.util.Base64.getEncoder().encodeToString(picture(64, 64)));
+        users.put("bob", User.builder()
+                .id("id-bob")
+                .username("bob")
+                .password("old")
+                .email("bob@example.com")
+                .status(Status.ACTIVE)
+                .role(Role.READER)
+                .created(new Date())
+                .updated(new Date())
+                .build());
+        Assertions.assertEquals(Optional.empty(), users.get("bob").getTeam());
+
+        Assertions.assertNotNull(login("bob", "bob-secret"));
+
+        Assertions.assertEquals(Optional.of("Builders"), users.get("bob").getTeam());
+        Assertions.assertTrue(details.findPhoto("id-bob").isPresent());
+    }
+
+    private static byte[] picture(final int width, final int height) throws Exception {
+        final java.awt.image.BufferedImage image =
+                new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        final java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "jpg", output);
+        return output.toByteArray();
     }
 
     private Authentication login(final String username, final String password) {

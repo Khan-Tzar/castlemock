@@ -32,13 +32,16 @@ import com.castlemock.web.core.model.user.CreateUserRequest;
 import com.castlemock.web.core.model.user.PasswordRefusedResponse;
 import com.castlemock.web.core.model.user.UpdateUserRequest;
 import com.castlemock.web.core.security.LdapAccountLinker;
+import com.castlemock.web.core.security.UserDirectoryDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -50,6 +53,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Controller
@@ -62,11 +66,34 @@ public class UserCoreRestController extends AbstractRestController {
 
     // Only there while the LDAP login is switched on
     private final ObjectProvider<LdapAccountLinker> ldapAccountLinker;
+    // The photo and the team from the directory, only there while the LDAP login is switched on
+    private final ObjectProvider<UserDirectoryDetails> userDirectoryDetails;
 
     public UserCoreRestController(final ServiceProcessor serviceProcessor,
-                                  final ObjectProvider<LdapAccountLinker> ldapAccountLinker){
+                                  final ObjectProvider<LdapAccountLinker> ldapAccountLinker,
+                                  final ObjectProvider<UserDirectoryDetails> userDirectoryDetails){
         super(serviceProcessor);
         this.ldapAccountLinker = Objects.requireNonNull(ldapAccountLinker, "ldapAccountLinker");
+        this.userDirectoryDetails = Objects.requireNonNull(userDirectoryDetails, "userDirectoryDetails");
+    }
+
+    @Operation(summary = "Get the photo of a user",
+            description = "The photo of the user from LDAP, a small JPEG picture. 204 when the user has none "
+                    + "or the photos are not read from LDAP. Required authorization: Admin.")
+    @RequestMapping(method = RequestMethod.GET, value = "/user/{userId}/photo")
+    @PreAuthorize("hasAuthority('ADMIN')")
+    public @ResponseBody
+    ResponseEntity<byte[]> getUserPhoto(@PathVariable("userId") final String userId) {
+        final UserDirectoryDetails details = userDirectoryDetails.getIfAvailable();
+        final Optional<byte[]> photo = details == null || !details.isPhotoEnabled()
+                ? Optional.empty()
+                : details.findPhoto(userId);
+        return photo
+                .map(bytes -> ResponseEntity.ok()
+                        .contentType(MediaType.IMAGE_JPEG)
+                        .cacheControl(CacheControl.noStore())
+                        .body(bytes))
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @Operation(summary =  "Create user",
@@ -181,6 +208,10 @@ public class UserCoreRestController extends AbstractRestController {
         this.serviceProcessor.process(DeleteUserInput.builder()
                 .userId(userId)
                 .build());
+        final UserDirectoryDetails details = userDirectoryDetails.getIfAvailable();
+        if (details != null) {
+            details.deletePhoto(userId);
+        }
     }
 
 }

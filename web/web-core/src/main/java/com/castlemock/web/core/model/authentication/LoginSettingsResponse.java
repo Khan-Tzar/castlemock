@@ -20,14 +20,32 @@ package com.castlemock.web.core.model.authentication;
 public class LoginSettingsResponse {
 
     private final boolean ldapLogin;
+    private final boolean ldapPhoto;
+    private final boolean ldapTeam;
 
     public LoginSettingsResponse(final boolean ldapLogin) {
+        this(ldapLogin, false, false);
+    }
+
+    public LoginSettingsResponse(final boolean ldapLogin, final boolean ldapPhoto, final boolean ldapTeam) {
         this.ldapLogin = ldapLogin;
+        this.ldapPhoto = ldapPhoto;
+        this.ldapTeam = ldapTeam;
     }
 
     /** The users of this installation log in with their LDAP account */
     public boolean isLdapLogin() {
         return ldapLogin;
+    }
+
+    /** The photo of a user is read from LDAP, the pages show it */
+    public boolean isLdapPhoto() {
+        return ldapPhoto;
+    }
+
+    /** The team of a user is read from LDAP, the pages show it */
+    public boolean isLdapTeam() {
+        return ldapTeam;
     }
 
 }

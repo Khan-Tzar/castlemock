@@ -74,7 +74,7 @@ class AuthenticationRestControllerTest {
         this.jwtEncoderDecoder = mock(JWTEncoderDecoder.class);
         this.ldapAccountLinker = mock(LdapAccountLinker.class);
         this.ldapAccountLinkerProvider = mock(ObjectProvider.class);
-        this.authenticationRestController = new AuthenticationRestController(serviceProcessor, authenticationManager, jwtEncoderDecoder, ldapAccountLinkerProvider);
+        this.authenticationRestController = new AuthenticationRestController(serviceProcessor, authenticationManager, jwtEncoderDecoder, ldapAccountLinkerProvider, mock(ObjectProvider.class));
 
     }
 

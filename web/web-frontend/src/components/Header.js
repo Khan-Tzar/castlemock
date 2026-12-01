@@ -26,6 +26,7 @@ import OverlayTrigger from "react-bootstrap/OverlayTrigger";
 import Tooltip from "react-bootstrap/Tooltip";
 import AuthenticationContext from "../context/AuthenticationContext";
 import {isAdministrator} from "../utility/AuthorizeUtility";
+import UserPhoto from "./user/utility/UserPhoto";
 
 class Header extends Component {
 
@@ -52,7 +53,13 @@ class Header extends Component {
                                     </div>
                                     <div className="header-menu-link">
                                         <OverlayTrigger placement="bottom" overlay={<Tooltip id="button-tooltip-2">{context.authentication.username}</Tooltip>}>
-                                            <Link to={"/web/profile"}><FontAwesomeIcon icon={faUser} className="header-menu-icon" /></Link>
+                                            <Link to={"/web/profile"}>
+                                                {/* The photo from the directory when the user has one, asked for again after another user logs in */}
+                                                <UserPhoto key={"header-photo-" + context.authentication.username}
+                                                           url={context.authentication.username ? process.env.PUBLIC_URL + "/api/rest/core/profile/photo" : null}
+                                                           size={30} className="header-menu-photo"
+                                                           fallback={<FontAwesomeIcon icon={faUser} className="header-menu-icon" />}/>
+                                            </Link>
                                         </OverlayTrigger>
                                     </div>
                                     <div className="header-menu-link">

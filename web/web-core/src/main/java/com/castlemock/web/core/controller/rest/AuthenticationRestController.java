@@ -29,6 +29,7 @@ import com.castlemock.web.core.model.authentication.LinkLdapAccountRequest;
 import com.castlemock.web.core.model.authentication.LoginSettingsResponse;
 import com.castlemock.web.core.security.LdapAccountLinkException;
 import com.castlemock.web.core.security.LdapAccountLinker;
+import com.castlemock.web.core.security.UserDirectoryDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
@@ -63,14 +64,18 @@ public class AuthenticationRestController extends AbstractRestController {
     private final AuthenticationManager authenticationManager;
     private final JWTEncoderDecoder jwtEncoderDecoder;
     private final ObjectProvider<LdapAccountLinker> ldapAccountLinker;
+    // The photo and the team from the directory, only there while the LDAP login is switched on
+    private final ObjectProvider<UserDirectoryDetails> userDirectoryDetails;
 
     @Autowired
     public AuthenticationRestController(final ServiceProcessor serviceProcessor,
                                         final AuthenticationManager authenticationManager,
                                         final JWTEncoderDecoder jwtEncoderDecoder,
-                                        final ObjectProvider<LdapAccountLinker> ldapAccountLinker){
+                                        final ObjectProvider<LdapAccountLinker> ldapAccountLinker,
+                                        final ObjectProvider<UserDirectoryDetails> userDirectoryDetails){
         super(serviceProcessor);
         this.ldapAccountLinker = Objects.requireNonNull(ldapAccountLinker, "ldapAccountLinker");
+        this.userDirectoryDetails = Objects.requireNonNull(userDirectoryDetails, "userDirectoryDetails");
         this.authenticationManager = Objects.requireNonNull(authenticationManager, "authenticationManager");
         this.jwtEncoderDecoder = Objects.requireNonNull(jwtEncoderDecoder, "jwtEncoderDecoder");
     }
@@ -136,7 +141,9 @@ public class AuthenticationRestController extends AbstractRestController {
     @Operation(summary =  "Login settings", description = "Tells the login page whether the LDAP login is switched on")
     @RequestMapping(method = RequestMethod.GET, value = "/login/settings")
     public @ResponseBody ResponseEntity<LoginSettingsResponse> loginSettings() {
-        return ResponseEntity.ok(new LoginSettingsResponse(ldapAccountLinker.getIfAvailable() != null));
+        final UserDirectoryDetails details = userDirectoryDetails.getIfAvailable();
+        return ResponseEntity.ok(new LoginSettingsResponse(ldapAccountLinker.getIfAvailable() != null,
+                details != null && details.isPhotoEnabled(), details != null && details.isTeamEnabled()));
     }
 
     /**

@@ -128,6 +128,8 @@ public abstract class AbstractUserService extends AbstractService<User, String, 
                         .orElse(null))
                 .ldapLinked(updatedUser.getLdapLinked()
                         .orElse(null))
+                .team(updatedUser.getTeam()
+                        .orElse(null))
                 .updated(updatedTimestamp);
 
         // The callers start from the stored user, so an unchanged password arrives here already encoded.

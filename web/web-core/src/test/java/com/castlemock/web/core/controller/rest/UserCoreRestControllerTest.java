@@ -36,15 +36,18 @@ import com.castlemock.web.core.model.user.PasswordRefusedResponse;
 import com.castlemock.web.core.model.user.UpdateUserRequest;
 import com.castlemock.web.core.model.user.UpdateUserRequestTestBuilder;
 import com.castlemock.web.core.security.LdapAccountLinker;
+import com.castlemock.web.core.security.UserDirectoryDetails;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -61,13 +64,15 @@ class UserCoreRestControllerTest {
     private ServiceProcessor serviceProcessor;
     private UserCoreRestController userCoreRestController;
     private ObjectProvider<LdapAccountLinker> ldapAccountLinkerProvider;
+    private ObjectProvider<UserDirectoryDetails> userDirectoryDetailsProvider;
 
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setup(){
         this.serviceProcessor = mock(ServiceProcessor.class);
         this.ldapAccountLinkerProvider = mock(ObjectProvider.class);
-        this.userCoreRestController = new UserCoreRestController(serviceProcessor, ldapAccountLinkerProvider);
+        this.userDirectoryDetailsProvider = mock(ObjectProvider.class);
+        this.userCoreRestController = new UserCoreRestController(serviceProcessor, ldapAccountLinkerProvider, userDirectoryDetailsProvider);
     }
 
     @Test
@@ -231,6 +236,46 @@ class UserCoreRestControllerTest {
         this.userCoreRestController.deleteUser("userid");
 
         verify(serviceProcessor, times(1)).process(any(DeleteUserInput.class));
+    }
+
+    @Test
+    @DisplayName("The photo of a user from the directory")
+    void testGetUserPhoto(){
+        final UserDirectoryDetails details = mock(UserDirectoryDetails.class);
+        when(userDirectoryDetailsProvider.getIfAvailable()).thenReturn(details);
+        when(details.isPhotoEnabled()).thenReturn(true);
+        when(details.findPhoto("with")).thenReturn(Optional.of(new byte[]{1, 2, 3}));
+        when(details.findPhoto("without")).thenReturn(Optional.empty());
+
+        final ResponseEntity<byte[]> with = this.userCoreRestController.getUserPhoto("with");
+        assertEquals(HttpStatus.OK, with.getStatusCode());
+        assertEquals(MediaType.IMAGE_JPEG, with.getHeaders().getContentType());
+        assertEquals(3, with.getBody().length);
+
+        assertEquals(HttpStatus.NO_CONTENT, this.userCoreRestController.getUserPhoto("without").getStatusCode());
+    }
+
+    @Test
+    @DisplayName("No photo while the photos are not read from the directory")
+    void testGetUserPhotoWithoutDirectory(){
+        assertEquals(HttpStatus.NO_CONTENT, this.userCoreRestController.getUserPhoto("with").getStatusCode());
+
+        final UserDirectoryDetails details = mock(UserDirectoryDetails.class);
+        when(userDirectoryDetailsProvider.getIfAvailable()).thenReturn(details);
+        when(details.isPhotoEnabled()).thenReturn(false);
+        assertEquals(HttpStatus.NO_CONTENT, this.userCoreRestController.getUserPhoto("with").getStatusCode());
+        verify(details, never()).findPhoto(any());
+    }
+
+    @Test
+    @DisplayName("Deleting a user deletes the stored photo")
+    void testDeleteUserDeletesThePhoto(){
+        final UserDirectoryDetails details = mock(UserDirectoryDetails.class);
+        when(userDirectoryDetailsProvider.getIfAvailable()).thenReturn(details);
+
+        this.userCoreRestController.deleteUser("gone");
+
+        verify(details, times(1)).deletePhoto("gone");
     }
 
 }
