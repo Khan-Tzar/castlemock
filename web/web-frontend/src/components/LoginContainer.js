@@ -36,7 +36,7 @@ class LoginContainer extends PureComponent {
         this.onEnterClick = this.onEnterClick.bind(this);
         this.onButtonConnectClick = this.onButtonConnectClick.bind(this);
         this.onConnectEnterClick = this.onConnectEnterClick.bind(this);
-        this.onButtonBackClick = this.onButtonBackClick.bind(this);
+        this.onButtonContinueClick = this.onButtonContinueClick.bind(this);
         this.setAccountType = this.setAccountType.bind(this);
 
         this.state = {
@@ -47,7 +47,7 @@ class LoginContainer extends PureComponent {
             ldapLogin: false,
             accountType: "DOMAIN",
             failedAccountType: "",
-            ldapLinkRequired: false,
+            ldapLinkOffered: false,
             ldapUsername: "",
             ldapPassword: "",
             ldapLinkError: "",
@@ -91,11 +91,25 @@ class LoginContainer extends PureComponent {
         axios
             .post(process.env.PUBLIC_URL + "/api/rest/core/login", request)
             .then(response => {
-                context.updateAuthentication({
+                const authentication = {
                     token: response.data.token,
                     username: response.data.username,
                     role: response.data.role
-                });
+                };
+                if (response.data.ldapLinkOffered === true) {
+                    // The user is signed in with the local account. A domain account has the same
+                    // name: the page offers to connect the two, and the user can pass it by
+                    this.setState({
+                        loginFailed: false,
+                        ldapLinkOffered: true,
+                        ldapUsername: response.data.username,
+                        ldapPassword: "",
+                        ldapLinkError: "",
+                        authentication: authentication
+                    });
+                    return;
+                }
+                context.updateAuthentication(authentication);
                 this.setState({
                     authenticated: true,
                     loginFailed: false
@@ -103,17 +117,6 @@ class LoginContainer extends PureComponent {
             })
             .catch(error => {
                 const data = (error.response && error.response.data) || {};
-                if (data.ldapLinkRequired === true) {
-                    // The local name and password are right. The user has to connect a domain account first
-                    this.setState({
-                        loginFailed: false,
-                        ldapLinkRequired: true,
-                        ldapUsername: "",
-                        ldapPassword: "",
-                        ldapLinkError: ""
-                    });
-                    return;
-                }
                 this.setState({
                     loginFailed: true,
                     failedAccountType: accountType,
@@ -138,7 +141,7 @@ class LoginContainer extends PureComponent {
                 });
                 this.setState({
                     authenticated: true,
-                    ldapLinkRequired: false
+                    ldapLinkOffered: false
                 })
             })
             .catch(error => {
@@ -165,13 +168,13 @@ class LoginContainer extends PureComponent {
         }
     }
 
-    onButtonBackClick() {
+    onButtonContinueClick(context) {
+        // The login itself has succeeded already, this only leaves the offer
+        context.updateAuthentication(this.state.authentication);
         this.setState({
-            ldapLinkRequired: false,
-            ldapLinkError: "",
-            loginFailed: false,
-            username: "",
-            password: ""
+            authenticated: true,
+            ldapLinkOffered: false,
+            ldapLinkError: ""
         });
     }
 
@@ -199,15 +202,16 @@ class LoginContainer extends PureComponent {
                                 <div className="logoImage">
                                     <img src={Logo} id="logo" alt="Castle Mock Logo"/>
                                 </div>
-                                {this.state.ldapLinkRequired &&
+                                {this.state.ldapLinkOffered &&
                                 <div className="credentialsBox">
                                     <div className="login-title">Castle Mock</div>
-                                    <div className="login-sub-title">Connect your domain account</div>
+                                    <div className="login-sub-title">Connect your domain account?</div>
 
-                                    <div className="alert alert-info" role="alert">
-                                        Castle Mock now uses domain accounts. Enter your domain username and password to
-                                        connect them to your Castle Mock user <strong>{this.state.username}</strong>.
-                                        Your projects and permissions stay as they are. From now on you sign in with the domain account.
+                                    <div className="alert alert-info" role="alert" id="ldapLinkOffer">
+                                        You are signed in with the local account <strong>{this.state.username}</strong>. If you want, you can
+                                        connect it to your domain account: enter the domain username and password. Your projects and permissions
+                                        stay as they are, and from then on you sign in with the domain account only.
+                                        Do not connect a shared or technical account. You can also do this later.
                                     </div>
 
                                     <div className="alert alert-danger" role="alert" hidden={this.state.ldapLinkError ? '' : 'hidden'}>
@@ -215,16 +219,16 @@ class LoginContainer extends PureComponent {
                                     </div>
 
                                     <div className="form-label-group">
-                                        <input type="text" id="inputLdapUsername" className="form-control" placeholder="Domain username" autoComplete="off" onChange={event => this.setState({ldapUsername: event.target.value})} onKeyDown={event => this.onConnectEnterClick(event, context)} required autoFocus/>
+                                        <input type="text" id="inputLdapUsername" className="form-control" placeholder="Domain username" autoComplete="off" value={this.state.ldapUsername} onChange={event => this.setState({ldapUsername: event.target.value})} onKeyDown={event => this.onConnectEnterClick(event, context)} required autoFocus/>
                                     </div>
                                     <div className="form-label-group">
                                         <input type="password" id="inputLdapPassword" className="form-control" placeholder="Domain password" autoComplete="off" onChange={event => this.setState({ldapPassword: event.target.value})} onKeyDown={event => this.onConnectEnterClick(event, context)} required />
                                     </div>
-                                    <button className="btn btn-lg btn-success btn-block text-uppercase" onClick={event => this.onButtonConnectClick(context)}>Connect and sign in <FontAwesomeIcon icon={faSignInAlt} className="button-icon"/></button>
-                                    <button className="btn btn-link btn-block" onClick={this.onButtonBackClick}>Back to sign in</button>
+                                    <button id="buttonContinueLocal" className="btn btn-lg btn-success btn-block text-uppercase" onClick={event => this.onButtonContinueClick(context)}>Continue with the local account <FontAwesomeIcon icon={faSignInAlt} className="button-icon"/></button>
+                                    <button id="buttonConnectDomain" className="btn btn-outline-light btn-block" onClick={event => this.onButtonConnectClick(context)}>Connect the domain account and sign in</button>
                                 </div>
                                 }
-                                {!this.state.ldapLinkRequired &&
+                                {!this.state.ldapLinkOffered &&
                                 <div className="credentialsBox">
                                     <div className="login-title">Castle Mock</div>
                                     {!this.state.ldapLogin &&
@@ -249,7 +253,7 @@ class LoginContainer extends PureComponent {
                                         {this.state.ldapLogin && this.state.failedAccountType === "DOMAIN" &&
                                             <span> Use the username and password of your domain account. If they are right and you had a Castle Mock user before,
                                                 it could not be matched to your domain account: choose <strong>Local account</strong> and sign in with your
-                                                old Castle Mock password once, or ask an administrator.</span>
+                                                Castle Mock password, or ask an administrator.</span>
                                         }
                                         {this.state.ldapLogin && this.state.failedAccountType === "LOCAL" &&
                                             <span> A local account is a user created in Castle Mock itself. If you have a domain account, choose <strong>Domain account</strong>.</span>

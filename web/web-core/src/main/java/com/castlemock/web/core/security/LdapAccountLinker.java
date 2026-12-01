@@ -19,9 +19,10 @@ import com.castlemock.model.core.user.User;
 /**
  * Connects a local user to an LDAP account. It only exists while the LDAP login is switched on.
  * <p>
- * A local user that is not connected yet cannot log in any more. The user proves who they are
- * with the local name and password, gives the name and password of the LDAP account, and the
- * local record is renamed to the LDAP name. The record itself, its role and its status stay.
+ * A local user keeps the local login until it is connected, and connecting is the choice of the
+ * user. The user proves who they are with the local name and password, gives the name and password
+ * of the LDAP account, and the local record is renamed to the LDAP name. The record itself, its role
+ * and its status stay. From then on the local password does not work any more.
  */
 public interface LdapAccountLinker {
 
@@ -37,10 +38,10 @@ public interface LdapAccountLinker {
     boolean isLocalUser(String username);
 
     /**
-     * @return true when the name and password belong to an active local user that still has to
-     * be connected to an LDAP account
+     * @return true when the login page offers this user to connect a domain account: an active
+     * local user that is not connected, while LDAP has an account with the same name
      */
-    boolean isLinkRequired(String username, String password);
+    boolean isLinkOffered(String username);
 
     /**
      * Connects the local user to the LDAP account.

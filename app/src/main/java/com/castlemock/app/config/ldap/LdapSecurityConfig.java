@@ -93,9 +93,10 @@ public class LdapSecurityConfig {
     @Bean
     public LdapAccountLinkService ldapAccountLinkService(@Qualifier("castleMockLdapContextSource") final BaseLdapPathContextSource ldapContextSource,
                                                          final LdapProperties properties,
-                                                         @Lazy final ServiceProcessor serviceProcessor) {
+                                                         @Lazy final ServiceProcessor serviceProcessor,
+                                                         final LdapUserLookup ldapUserLookup) {
         return new LdapAccountLinkService(authenticator(ldapContextSource, properties), serviceProcessor,
-                new BCryptPasswordEncoder(), properties.getLocal().getUsers());
+                new BCryptPasswordEncoder(), ldapUserLookup, properties.getLocal().getUsers());
     }
 
     private static BindAuthenticator authenticator(final BaseLdapPathContextSource ldapContextSource,

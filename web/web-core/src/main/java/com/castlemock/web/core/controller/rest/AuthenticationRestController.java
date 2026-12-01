@@ -95,21 +95,17 @@ public class AuthenticationRestController extends AbstractRestController {
                 LOGGER.warn("Login refused for the user {}: {}", printable(request.getUsername()), printable(exception.getMessage()));
                 throw exception;
             }
-            // The login page asks a local user with the right password to connect an LDAP account
-            final boolean linkRequired = linker.isLinkRequired(request.getUsername(), request.getPassword());
-            if (linkRequired) {
-                LOGGER.info("The local user {} has to connect an LDAP account before logging in", printable(request.getUsername()));
-            } else if (linker.isLocalUser(request.getUsername())) {
+            if (linker.isLocalUser(request.getUsername())) {
                 LOGGER.warn("Login refused for the user {}: it has a local login and the local password is wrong", printable(request.getUsername()));
             } else if (LdapAccountLinker.LOCAL_ACCOUNT.equals(request.getAccountType().orElse(null))) {
-                LOGGER.warn("Login refused for the user {}: \"Local account\" was chosen, so LDAP was not asked, and the local password is wrong or the user does not exist",
+                LOGGER.warn("Login refused for the user {}: \"Local account\" was chosen, so LDAP was not asked, and the local password is wrong, the user does not exist or it is connected to a domain account",
                         printable(request.getUsername()));
             } else {
                 // The LDAP login has written the reason in the line before this one
                 LOGGER.warn("Login refused for the user {}: {}", printable(request.getUsername()), printable(exception.getMessage()));
             }
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(new AuthenticationFailureResponse(true, linkRequired, null));
+                    .body(new AuthenticationFailureResponse(true, null));
         }
         if(authentication.isAuthenticated()){
             final ReadUserByUsernameOutput output = serviceProcessor.process(ReadUserByUsernameInput.builder()
@@ -120,8 +116,13 @@ public class AuthenticationRestController extends AbstractRestController {
                 return ResponseEntity.notFound().build();
             }
 
-            LOGGER.info("The user {} logged in", output.getUser().get().getUsername());
-            return ResponseEntity.ok(createSession(output.getUser().get(), httpServletResponse));
+            final User user = output.getUser().get();
+            LOGGER.info("The user {} logged in", user.getUsername());
+            // A local user whose name is also in LDAP: the login page offers to connect the two.
+            // The user is logged in already, the offer can be passed by
+            final LdapAccountLinker linker = ldapAccountLinker.getIfAvailable();
+            final boolean linkOffered = linker != null && linker.isLinkOffered(user.getUsername());
+            return ResponseEntity.ok(createSession(user, httpServletResponse, linkOffered));
         }
 
         LOGGER.warn("Login refused for the user {}", printable(request.getUsername()));
@@ -154,7 +155,7 @@ public class AuthenticationRestController extends AbstractRestController {
         try {
             final User user = linker.link(request.getUsername(), request.getPassword(),
                     request.getLdapUsername(), request.getLdapPassword());
-            return ResponseEntity.ok(createSession(user, httpServletResponse));
+            return ResponseEntity.ok(createSession(user, httpServletResponse, false));
         } catch (LdapAccountLinkException exception) {
             LOGGER.warn("The local user {} was not connected to the LDAP account {}: {} ({})",
                     printable(request.getUsername()), printable(request.getLdapUsername()),
@@ -165,7 +166,7 @@ public class AuthenticationRestController extends AbstractRestController {
                 case USERNAME_TAKEN -> HttpStatus.CONFLICT;
             };
             return ResponseEntity.status(status)
-                    .body(new AuthenticationFailureResponse(true, false, exception.getReason().name()));
+                    .body(new AuthenticationFailureResponse(true, exception.getReason().name()));
         }
     }
 
@@ -180,7 +181,8 @@ public class AuthenticationRestController extends AbstractRestController {
         return cleaned.length() > 200 ? cleaned.substring(0, 200) + "..." : cleaned;
     }
 
-    private AuthenticationResponse createSession(final User user, final HttpServletResponse httpServletResponse) {
+    private AuthenticationResponse createSession(final User user, final HttpServletResponse httpServletResponse,
+                                                 final boolean linkOffered) {
         final Map<String, String> claims = new HashMap<>();
         claims.put("userId", user.getId());
         final String token = jwtEncoderDecoder.createToken(claims);
@@ -195,6 +197,7 @@ public class AuthenticationRestController extends AbstractRestController {
                 .token(token)
                 .username(user.getUsername())
                 .role(user.getRole())
+                .ldapLinkOffered(linkOffered ? Boolean.TRUE : null)
                 .build();
     }
 

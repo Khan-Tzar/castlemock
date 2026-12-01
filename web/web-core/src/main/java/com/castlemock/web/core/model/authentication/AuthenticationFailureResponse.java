@@ -23,23 +23,16 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 public class AuthenticationFailureResponse {
 
     private final boolean ldapLogin;
-    private final boolean ldapLinkRequired;
     private final String reason;
 
-    public AuthenticationFailureResponse(final boolean ldapLogin, final boolean ldapLinkRequired, final String reason) {
+    public AuthenticationFailureResponse(final boolean ldapLogin, final String reason) {
         this.ldapLogin = ldapLogin;
-        this.ldapLinkRequired = ldapLinkRequired;
         this.reason = reason;
     }
 
     /** The users of this installation log in with their LDAP account */
     public boolean isLdapLogin() {
         return ldapLogin;
-    }
-
-    /** The local name and password were right, the user has to be connected to an LDAP account first */
-    public boolean isLdapLinkRequired() {
-        return ldapLinkRequired;
     }
 
     /** Why the user could not be connected to the LDAP account */

@@ -63,12 +63,14 @@ import java.util.TreeSet;
  * <li>A record that is connected to LDAP: the user is logged in with the role of the record.
  * The role is managed in Castle Mock from then on, the name and e-mail follow LDAP.</li>
  * <li>A record that is not connected (a local user) whose name is not in LDAP: the provider
- * steps aside, the user keeps the local login.</li>
+ * steps aside.</li>
  * <li>A record that is not connected whose name is in LDAP: after the bind the record is connected,
- * when the e-mail says that it is the same person. Otherwise the owner of the record connects it
+ * when the e-mail says that it is the same person. Otherwise the owner of the record can connect it
  * with the local password, see {@link LdapAccountLinkService}. Anybody with the same name in LDAP
  * would get the role of the local user without this condition.</li>
  * </ul>
+ * The local login is asked before this provider. A local user with the right local password is
+ * already logged in then, and this provider only sees what the local login did not accept.
  * When the name or password is wrong or the LDAP server cannot be reached, the provider steps
  * aside as well (it returns null) and the local login decides.
  */

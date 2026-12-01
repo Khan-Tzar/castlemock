@@ -17,6 +17,7 @@
 package com.castlemock.web.core.model.authentication;
 
 import com.castlemock.model.core.user.Role;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
 
@@ -33,11 +34,23 @@ public class AuthenticationResponse {
     private final String token;
     private final String username;
     private final Role role;
+    private final Boolean ldapLinkOffered;
 
     private AuthenticationResponse(final Builder builder) {
         this.token = Objects.requireNonNull(builder.token, "token");
         this.username = Objects.requireNonNull(builder.username, "username");
         this.role = Objects.requireNonNull(builder.role, "role");
+        this.ldapLinkOffered = builder.ldapLinkOffered;
+    }
+
+    /**
+     * Only there, and true, when the user signed in with a local account while LDAP has an account
+     * with the same name. The login page then offers to connect the two. It is an offer, the user
+     * is logged in either way.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Boolean getLdapLinkOffered() {
+        return ldapLinkOffered;
     }
 
     public String getToken() {
@@ -81,6 +94,7 @@ public class AuthenticationResponse {
         private String token;
         private String username;
         private Role role;
+        private Boolean ldapLinkOffered;
 
         private Builder() {
         }
@@ -98,6 +112,11 @@ public class AuthenticationResponse {
 
         public Builder role(final Role role) {
             this.role = role;
+            return this;
+        }
+
+        public Builder ldapLinkOffered(final Boolean ldapLinkOffered) {
+            this.ldapLinkOffered = ldapLinkOffered;
             return this;
         }
 

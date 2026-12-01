@@ -40,7 +40,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Moves a local user to an LDAP account. The user gives the local name and password and the
+ * Moves a local user to an LDAP account, when the user asks for it. The user gives the local name and password and the
  * name and password of the LDAP account. When both are right the local record is renamed to
  * the LDAP name and marked as connected: the record, its role and its status stay, the local
  * password is replaced by a random one and from then on the user logs in through LDAP.
@@ -54,15 +54,18 @@ public class LdapAccountLinkService implements LdapAccountLinker {
     private final LdapAuthenticator authenticator;
     private final ServiceProcessor serviceProcessor;
     private final PasswordEncoder passwordEncoder;
+    private final LdapUserLookup userLookup;
     private final Set<String> localUsers = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
 
     public LdapAccountLinkService(final LdapAuthenticator authenticator,
                                   final ServiceProcessor serviceProcessor,
                                   final PasswordEncoder passwordEncoder,
+                                  final LdapUserLookup userLookup,
                                   final Collection<String> localUsers) {
         this.authenticator = Objects.requireNonNull(authenticator, "authenticator");
         this.serviceProcessor = Objects.requireNonNull(serviceProcessor, "serviceProcessor");
         this.passwordEncoder = Objects.requireNonNull(passwordEncoder, "passwordEncoder");
+        this.userLookup = Objects.requireNonNull(userLookup, "userLookup");
         localUsers.stream()
                 .map(String::trim)
                 .filter(username -> !username.isEmpty())
@@ -75,8 +78,15 @@ public class LdapAccountLinkService implements LdapAccountLinker {
     }
 
     @Override
-    public boolean isLinkRequired(final String username, final String password) {
-        return findUserToLink(username, password).isPresent();
+    public boolean isLinkOffered(final String username) {
+        if (username == null || username.isBlank() || localUsers.contains(username.trim())) {
+            return false;
+        }
+        return findUser(username.trim())
+                .filter(user -> user.getLdapLinked().isEmpty())
+                .filter(user -> Status.ACTIVE.equals(user.getStatus()))
+                .filter(user -> userLookup.find(user.getUsername()) == LdapUserLookup.Result.FOUND)
+                .isPresent();
     }
 
     @Override

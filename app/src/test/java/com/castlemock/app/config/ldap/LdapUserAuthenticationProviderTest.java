@@ -145,7 +145,7 @@ public class LdapUserAuthenticationProviderTest {
         ((org.springframework.beans.factory.InitializingBean) contextSource).afterPropertiesSet();
         lookup = config1.ldapUserLookup(contextSource, properties);
         provider = config1.ldapUserAuthenticationProvider(contextSource, properties, serviceProcessor, lookup);
-        linker = config1.ldapAccountLinkService(contextSource, properties, serviceProcessor);
+        linker = config1.ldapAccountLinkService(contextSource, properties, serviceProcessor, lookup);
     }
 
     @AfterEach
@@ -234,9 +234,9 @@ public class LdapUserAuthenticationProviderTest {
     public void testConnectLocalUserWithAnotherName() {
         // dave is in no group that gives a role: LDAP only confirms who he is
         final User local = addLocalUser("david.old", "local-secret", Role.MODIFIER);
-        Assertions.assertTrue(linker.isLinkRequired("david.old", "local-secret"));
-        Assertions.assertFalse(linker.isLinkRequired("david.old", "wrong"));
-        Assertions.assertFalse(linker.isLinkRequired("unknown", "local-secret"));
+        // LDAP has no "david.old", so the login page has nothing to offer. He can still connect
+        Assertions.assertFalse(linker.isLinkOffered("david.old"));
+        Assertions.assertFalse(linker.isLinkOffered("unknown"));
 
         final User linked = linker.link("david.old", "local-secret", "dave", "dave-secret");
 
@@ -250,7 +250,7 @@ public class LdapUserAuthenticationProviderTest {
         Assertions.assertEquals(1, users.size());
 
         // From now on he logs in through LDAP, with the role of the local record
-        Assertions.assertFalse(linker.isLinkRequired("dave", "local-secret"));
+        Assertions.assertFalse(linker.isLinkOffered("dave"));
         Assertions.assertEquals("[MODIFIER]", login("dave", "dave-secret").getAuthorities().toString());
         Assertions.assertEquals(1, users.size());
     }
@@ -280,7 +280,7 @@ public class LdapUserAuthenticationProviderTest {
         // The LDAP name is the name of another user of Castle Mock
         assertRefused(Reason.USERNAME_TAKEN, "david.old", "local-secret", "carol", "carol-secret");
         // admin keeps the local login (castlemock.ldap.local.users) and is never connected
-        Assertions.assertFalse(linker.isLinkRequired("admin", "admin-local"));
+        Assertions.assertFalse(linker.isLinkOffered("admin"));
         assertRefused(Reason.LOCAL_CREDENTIALS, "admin", "admin-local", "dave", "dave-secret");
 
         users.put("david.old", users.get("david.old").toBuilder().status(Status.LOCKED).build());
@@ -294,7 +294,7 @@ public class LdapUserAuthenticationProviderTest {
         addLocalUser("david.old", "local-secret", Role.MODIFIER);
         server.shutDown(true);
 
-        Assertions.assertTrue(linker.isLinkRequired("david.old", "local-secret"));
+        Assertions.assertFalse(linker.isLinkOffered("david.old"));
         assertRefused(Reason.LDAP_UNAVAILABLE, "david.old", "local-secret", "dave", "dave-secret");
     }
 
@@ -418,6 +418,30 @@ public class LdapUserAuthenticationProviderTest {
         addLocalUser("bob", "local-secret", Role.ADMIN, "bob@example.com");
         Assertions.assertNull(login("bob", "bob-secret"));
         Assertions.assertTrue(users.get("bob").getLdapLinked().isEmpty());
+    }
+
+    @Test
+    public void testConnectingIsOfferedToALocalUserWhoseNameIsInLdap() throws Exception {
+        addLocalUser("bob", "local-secret", Role.ADMIN);
+        addLocalUser("erin", "local-secret", Role.READER);
+        addPerson("admin", "Domain Admin", "admin@example.com");
+        addLocalUser("admin", "local-secret", Role.ADMIN);
+
+        Assertions.assertTrue(linker.isLinkOffered("bob"));
+        Assertions.assertTrue(linker.isLinkOffered(" Bob "));
+        // No account in LDAP, a user with a local login, no user at all
+        Assertions.assertFalse(linker.isLinkOffered("erin"));
+        Assertions.assertFalse(linker.isLinkOffered("admin"));
+        Assertions.assertFalse(linker.isLinkOffered("unknown"));
+        Assertions.assertFalse(linker.isLinkOffered(null));
+
+        // Not offered any more once the user is connected, and not to a user that is locked
+        linker.link("bob", "local-secret", "bob", "bob-secret");
+        Assertions.assertFalse(linker.isLinkOffered("bob"));
+        addLocalUser("carol", "local-secret", Role.READER);
+        Assertions.assertTrue(linker.isLinkOffered("carol"));
+        users.put("carol", users.get("carol").toBuilder().status(Status.LOCKED).build());
+        Assertions.assertFalse(linker.isLinkOffered("carol"));
     }
 
     @Test

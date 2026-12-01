@@ -16,9 +16,7 @@
 
 package com.castlemock.app.config;
 
-import com.castlemock.app.config.ldap.LdapProperties;
 import com.castlemock.app.config.ldap.LdapUserAuthenticationProvider;
-import com.castlemock.app.config.ldap.LdapUserLookup;
 import com.castlemock.app.config.ldap.LocalFallbackUserDetailsService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +26,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -56,12 +55,6 @@ public class SecurityConfig {
     @Autowired
     private ObjectProvider<LdapUserAuthenticationProvider> ldapAuthenticationProvider;
 
-    @Autowired
-    private ObjectProvider<LdapProperties> ldapProperties;
-
-    @Autowired
-    private ObjectProvider<LdapUserLookup> ldapUserLookup;
-
     /**
      * Create the password encoder
      *
@@ -80,15 +73,15 @@ public class SecurityConfig {
         final AuthenticationManagerBuilder authenticationManagerBuilder =
                 http.getSharedObject(AuthenticationManagerBuilder.class);
         final LdapUserAuthenticationProvider ldapAuthenticationProvider = this.ldapAuthenticationProvider.getIfAvailable();
-        final LdapProperties ldapProperties = this.ldapProperties.getIfAvailable();
-        final LdapUserLookup ldapUserLookup = this.ldapUserLookup.getIfAvailable();
-        if (ldapAuthenticationProvider != null && ldapProperties != null && ldapUserLookup != null) {
-            // LDAP is asked first. The local login stays for the listed users and for the local
-            // users that have no account in LDAP
+        if (ldapAuthenticationProvider != null) {
+            // The local password is tried first: a local user with the right local password is let
+            // in without LDAP being asked, so a local password is never sent to the LDAP server as a
+            // failed login. Anything else goes on to LDAP
+            final DaoAuthenticationProvider localAuthenticationProvider =
+                    new DaoAuthenticationProvider(new LocalFallbackUserDetailsService(userDetailsService));
+            localAuthenticationProvider.setPasswordEncoder(passwordEncoder);
+            authenticationManagerBuilder.authenticationProvider(localAuthenticationProvider);
             authenticationManagerBuilder.authenticationProvider(ldapAuthenticationProvider);
-            authenticationManagerBuilder.userDetailsService(
-                            new LocalFallbackUserDetailsService(userDetailsService, ldapProperties.getLocal().getUsers(), ldapUserLookup))
-                    .passwordEncoder(passwordEncoder);
         } else {
             authenticationManagerBuilder.userDetailsService(userDetailsService)
                     .passwordEncoder(passwordEncoder);
