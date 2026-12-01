@@ -79,8 +79,9 @@ class UserOverview extends PureComponent {
             formatter: this.userStatusFormat
         },{
             dataField: 'ldapLinked',
-            text: 'Domain account',
+            text: 'Account',
             sort: true,
+            sortValue: (cell) => cell == null ? "" : "domain " + new Date(cell).toISOString(),
             formatter: this.userLdapLinkedFormat
         },{
             dataField: 'created',
@@ -121,10 +122,23 @@ class UserOverview extends PureComponent {
         this.state = {
             users: [],
             selectedUsers: [],
-            deleteUsersDisabled: true
+            deleteUsersDisabled: true,
+            ldapLogin: false
         };
 
         this.getUsers()
+    }
+
+    componentDidMount() {
+        // With the LDAP login on the users come from LDAP and no local user can be created
+        axios
+            .get(process.env.PUBLIC_URL + "/api/rest/core/login/settings")
+            .then(response => {
+                this.setState({ ldapLogin: response.data.ldapLogin === true });
+            })
+            .catch(() => {
+                // An older server or no answer: the page stays as it is without the LDAP login
+            });
     }
 
 
@@ -159,13 +173,13 @@ class UserOverview extends PureComponent {
     userLdapLinkedFormat(cell) {
         if(cell == null){
             return (
-                <div>Not connected</div>
+                <div>Local</div>
             )
         }
 
         let date = new Date(cell).toLocaleString();
         return (
-            <div>Connected {date}</div>
+            <div>Domain, connected {date}</div>
         )
     }
 
@@ -241,9 +255,18 @@ class UserOverview extends PureComponent {
                             <h1>Users</h1>
                         </div>
                         <div className="menu">
-                            <button className="btn btn-success demo-button-disabled menu-button" data-toggle="modal" data-target="#newUserModal"><FontAwesomeIcon icon={faUserPlus} className="button-icon"/><span>New user</span></button>
+                            {!this.state.ldapLogin &&
+                                <button className="btn btn-success demo-button-disabled menu-button" data-toggle="modal" data-target="#newUserModal"><FontAwesomeIcon icon={faUserPlus} className="button-icon"/><span>New user</span></button>
+                            }
                         </div>
                     </div>
+                    {this.state.ldapLogin &&
+                        <div className="alert alert-info" id="ldapUsersNote">
+                            This Castle Mock uses domain accounts. A new user appears here at the first sign in with the domain account,
+                            local users cannot be created. Of the {this.state.users.length} users, {this.state.users.filter(user => user.ldapLinked == null).length} are
+                            local and {this.state.users.filter(user => user.ldapLinked != null).length} are connected to a domain account: see the column Account.
+                        </div>
+                    }
                     <div className="panel panel-primary table-panel">
                         <div className="table-result">
                             <ToolkitProvider bootstrap4
@@ -262,7 +285,7 @@ class UserOverview extends PureComponent {
                                                                 defaultSorted={ this.defaultSort } keyField='id' hover
                                                                 selectRow={ this.selectRow }
                                                                 striped
-                                                                noDataIndication="Click on 'New user' button to create a new user"
+                                                                noDataIndication={this.state.ldapLogin ? "No users" : "Click on 'New user' button to create a new user"}
                                                                 pagination={ PaginationFactory() }/>
                                             </div>
                                         </div>

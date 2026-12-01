@@ -28,13 +28,16 @@ import com.castlemock.service.core.user.output.DeleteUserOutput;
 import com.castlemock.service.core.user.output.ReadAllUsersOutput;
 import com.castlemock.service.core.user.output.ReadUserOutput;
 import com.castlemock.service.core.user.output.UpdateUserOutput;
+import com.castlemock.web.core.model.user.CreateUserRefusedResponse;
 import com.castlemock.web.core.model.user.CreateUserRequest;
 import com.castlemock.web.core.model.user.CreateUserRequestTestBuilder;
 import com.castlemock.web.core.model.user.UpdateUserRequest;
 import com.castlemock.web.core.model.user.UpdateUserRequestTestBuilder;
+import com.castlemock.web.core.security.LdapAccountLinker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -43,7 +46,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -52,11 +57,14 @@ class UserCoreRestControllerTest {
 
     private ServiceProcessor serviceProcessor;
     private UserCoreRestController userCoreRestController;
+    private ObjectProvider<LdapAccountLinker> ldapAccountLinkerProvider;
 
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void setup(){
         this.serviceProcessor = mock(ServiceProcessor.class);
-        this.userCoreRestController = new UserCoreRestController(serviceProcessor);
+        this.ldapAccountLinkerProvider = mock(ObjectProvider.class);
+        this.userCoreRestController = new UserCoreRestController(serviceProcessor, ldapAccountLinkerProvider);
     }
 
     @Test
@@ -68,7 +76,7 @@ class UserCoreRestControllerTest {
         when(serviceProcessor.process(any())).thenReturn(CreateUserOutput.builder()
                 .savedUser(createdUser)
                 .build());
-        final ResponseEntity<User> responseEntity = this.userCoreRestController.createUser(request);
+        final ResponseEntity<?> responseEntity = this.userCoreRestController.createUser(request);
 
         assertNotNull(responseEntity);
         assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
@@ -77,6 +85,36 @@ class UserCoreRestControllerTest {
                 .password("")
                 .build(), responseEntity.getBody());
 
+        verify(serviceProcessor, times(1)).process(any());
+    }
+
+    @Test
+    @DisplayName("Create user is refused while the LDAP login is on")
+    void testCreateUserWithLdap(){
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(mock(LdapAccountLinker.class));
+
+        final ResponseEntity<?> responseEntity =
+                this.userCoreRestController.createUser(CreateUserRequestTestBuilder.build());
+
+        assertEquals(HttpStatus.FORBIDDEN, responseEntity.getStatusCode());
+        final CreateUserRefusedResponse body = assertInstanceOf(CreateUserRefusedResponse.class, responseEntity.getBody());
+        assertEquals(CreateUserRefusedResponse.LDAP_MESSAGE, body.getMessage());
+        verify(serviceProcessor, never()).process(any());
+    }
+
+    @Test
+    @DisplayName("Update user still works while the LDAP login is on")
+    void testUpdateUserWithLdap(){
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(mock(LdapAccountLinker.class));
+        final User updatedUser = UserTestBuilder.build();
+        when(serviceProcessor.process(any())).thenReturn(UpdateUserOutput.builder()
+                .updatedUser(updatedUser)
+                .build());
+
+        final ResponseEntity<User> responseEntity =
+                this.userCoreRestController.updateUser(updatedUser.getId(), UpdateUserRequestTestBuilder.build());
+
+        assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
         verify(serviceProcessor, times(1)).process(any());
     }
 

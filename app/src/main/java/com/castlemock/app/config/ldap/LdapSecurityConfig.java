@@ -64,9 +64,16 @@ public class LdapSecurityConfig {
     }
 
     @Bean
+    public LdapUserLookup ldapUserLookup(@Qualifier("castleMockLdapContextSource") final BaseLdapPathContextSource ldapContextSource,
+                                         final LdapProperties properties) {
+        return new LdapUserLookup(userSearch(ldapContextSource, properties));
+    }
+
+    @Bean
     public LdapUserAuthenticationProvider ldapUserAuthenticationProvider(@Qualifier("castleMockLdapContextSource") final BaseLdapPathContextSource ldapContextSource,
                                                                          final LdapProperties properties,
-                                                                         @Lazy final ServiceProcessor serviceProcessor) {
+                                                                         @Lazy final ServiceProcessor serviceProcessor,
+                                                                         final LdapUserLookup ldapUserLookup) {
         final BindAuthenticator authenticator = authenticator(ldapContextSource, properties);
 
         final DefaultLdapAuthoritiesPopulator authoritiesPopulator =
@@ -80,7 +87,7 @@ public class LdapSecurityConfig {
         authoritiesPopulator.setConvertToUpperCase(false);
 
         return new LdapUserAuthenticationProvider(authenticator, authoritiesPopulator,
-                new LdapRoleMapper(properties.getRole()), serviceProcessor, properties.getLocal().getUsers());
+                new LdapRoleMapper(properties.getRole()), serviceProcessor, ldapUserLookup, properties.getLocal().getUsers());
     }
 
     @Bean
@@ -94,9 +101,14 @@ public class LdapSecurityConfig {
     private static BindAuthenticator authenticator(final BaseLdapPathContextSource ldapContextSource,
                                                    final LdapProperties properties) {
         final BindAuthenticator authenticator = new BindAuthenticator(ldapContextSource);
-        authenticator.setUserSearch(new FilterBasedLdapUserSearch(
-                properties.getUser().getBase(), properties.getUser().getFilter(), ldapContextSource));
+        authenticator.setUserSearch(userSearch(ldapContextSource, properties));
         return authenticator;
+    }
+
+    private static FilterBasedLdapUserSearch userSearch(final BaseLdapPathContextSource ldapContextSource,
+                                                        final LdapProperties properties) {
+        return new FilterBasedLdapUserSearch(
+                properties.getUser().getBase(), properties.getUser().getFilter(), ldapContextSource);
     }
 
     private static String toProviderUrl(final LdapProperties properties) {

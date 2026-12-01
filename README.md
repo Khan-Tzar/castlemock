@@ -79,13 +79,16 @@ By default the users are local: they are created in **Castle Mock** and log in w
 | `CASTLEMOCK_LDAP_ROLE_ADMIN` | Names (`cn`) of the groups that give the role ADMIN, separated by commas | empty |
 | `CASTLEMOCK_LDAP_ROLE_MODIFIER` | Groups that give the role MODIFIER | empty |
 | `CASTLEMOCK_LDAP_ROLE_READER` | Groups that give the role READER | empty |
-| `CASTLEMOCK_LDAP_LOCAL_USERS` | Local users that can still log in with their local password | `admin` |
+| `CASTLEMOCK_LDAP_LOCAL_USERS` | Local users that always log in with their local password, also when LDAP has an account with the same name or cannot be reached | `admin` |
 
 How it works:
 
 - The user is searched with the bind account and then bound with the name and password from the login page. The password is never stored.
 - A user that only exists in LDAP gets a local user on the first login. The groups give its role at that moment; a user in no group that gives a role is refused. Afterwards the role is managed in the user page of **Castle Mock**, the name and e-mail follow LDAP on every login. Locking the user in the user page keeps the user out.
-- While LDAP is on, only the users in `CASTLEMOCK_LDAP_LOCAL_USERS` can log in with a local password, also with HTTP Basic on the REST API. Use them for scripts and as the way in when the LDAP server cannot be reached, and give them strong passwords.
+- A local user that existed before LDAP was switched on and whose username is not in LDAP keeps the local password, on the login page and with HTTP Basic on the REST API. Nothing has to be configured for it. A local user whose username is in LDAP signs in with the domain account, see [below](#moving-the-existing-local-users-to-ldap).
+- The users in `CASTLEMOCK_LDAP_LOCAL_USERS` log in with their local password whatever LDAP says. Use them for scripts and as the way in when the LDAP server cannot be reached, and give them strong passwords.
+- While LDAP is on, no local user can be created, neither in the user page nor with the REST API (`POST /api/rest/core/user` answers 403). A new user appears at the first login with the domain account. The existing users can still be edited and deleted, and the user page shows for each of them whether it is local or connected to a domain account (column *Account*).
+- When the LDAP server cannot be reached, it is not known whether a username is in LDAP. The local users that are not connected sign in with their local password meanwhile; the connected ones cannot sign in until the server is back.
 - A session stays valid for up to seven days after the login. A user who is removed from LDAP is refused at the next login; to end a running session at once, lock or delete the user in the user page.
 
 Example for docker compose with Active Directory:
@@ -112,13 +115,13 @@ Example for docker compose with Active Directory:
 
 ### Moving the existing local users to LDAP
 
-The local users that existed before LDAP was switched on are not shut out. Each of them is connected to an LDAP account once, and stays the same user: the id, the role and the status are kept. The LDAP groups are not needed for this, LDAP only confirms who the user is.
+The local users that existed before LDAP was switched on are not shut out. A local user whose username is not in LDAP stays a local user and signs in as before. A local user whose username is in LDAP is connected to that LDAP account once, and stays the same user: the id, the role and the status are kept. The LDAP groups are not needed for this, LDAP only confirms who the user is. A connected user that is in no group that gives a role keeps its role: the groups only count for a user that LDAP creates.
 
 While LDAP is on, the login page offers the choice between *Domain account* (the default) and *Local account*.
 
 **With the domain account, without the old password.** A user signs in with the username and password of the LDAP account. When a local user with the same username exists, it is connected at once, on one condition: the e-mail of the local user and the e-mail of the LDAP account (`mail`) have the same name before the `@`. The domain of the address is not compared, and capitals do not matter. This keeps an LDAP account that only happens to have the same name away from the user of somebody else. When the condition is not met the login is refused and the log says why; the user then takes the second way, or an administrator corrects the e-mail in the user page.
 
-**With the old local password.** This also works when the LDAP username differs from the local one:
+**With the old local password.** For a local user whose username is in LDAP but whose e-mail does not match:
 
 1. The user chooses *Local account* and signs in with the local username and password one more time.
 2. Instead of the application the login page asks for the username and password of the LDAP account.
@@ -126,7 +129,7 @@ While LDAP is on, the login page offers the choice between *Domain account* (the
 
 After either way the user signs in with the LDAP account. The local password does not work any more.
 
-Until a local user is connected it cannot use the application or the REST API. The user page shows for every user whether and when it was connected (column *Domain account*), so the users that have not moved yet are easy to find. The users in `CASTLEMOCK_LDAP_LOCAL_USERS` are never connected: they keep their local password, also when an LDAP account has the same name.
+Until a local user whose username is in LDAP is connected, it cannot use the application or the REST API. The user page shows for every user whether it is local or connected, and since when (column *Account*), so the local users are easy to review and to remove over time. The users in `CASTLEMOCK_LDAP_LOCAL_USERS` are never connected: they keep their local password, also when an LDAP account has the same name.
 
 A refused login is written to the log as a warning with its reason: the user was not found in LDAP, LDAP did not accept the password, the local user is not connected and the e-mail does not match, the user is in no group that gives a role, or the local password of a user with a local login is wrong. With *Local account* the password is not sent to the LDAP server.
 

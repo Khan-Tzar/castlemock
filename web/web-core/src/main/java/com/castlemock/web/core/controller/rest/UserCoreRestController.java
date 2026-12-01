@@ -27,11 +27,17 @@ import com.castlemock.service.core.user.output.CreateUserOutput;
 import com.castlemock.service.core.user.output.ReadAllUsersOutput;
 import com.castlemock.service.core.user.output.ReadUserOutput;
 import com.castlemock.service.core.user.output.UpdateUserOutput;
+import com.castlemock.web.core.model.user.CreateUserRefusedResponse;
 import com.castlemock.web.core.model.user.CreateUserRequest;
 import com.castlemock.web.core.model.user.UpdateUserRequest;
+import com.castlemock.web.core.security.LdapAccountLinker;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -42,6 +48,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Controller
@@ -50,16 +57,30 @@ import java.util.stream.Collectors;
 @ConditionalOnExpression("${server.mode.demo} == false")
 public class UserCoreRestController extends AbstractRestController {
 
-    public UserCoreRestController(final ServiceProcessor serviceProcessor){
+    private static final Logger LOGGER = LoggerFactory.getLogger(UserCoreRestController.class);
+
+    // Only there while the LDAP login is switched on
+    private final ObjectProvider<LdapAccountLinker> ldapAccountLinker;
+
+    public UserCoreRestController(final ServiceProcessor serviceProcessor,
+                                  final ObjectProvider<LdapAccountLinker> ldapAccountLinker){
         super(serviceProcessor);
+        this.ldapAccountLinker = Objects.requireNonNull(ldapAccountLinker, "ldapAccountLinker");
     }
 
     @Operation(summary =  "Create user",
-            description = "Create user. Required authorization: Admin.")
+            description = "Create user. Required authorization: Admin. "
+                    + "Refused with 403 while the LDAP login is switched on: the users come from LDAP then.")
     @RequestMapping(method = RequestMethod.POST, value = "/user")
     @PreAuthorize("hasAuthority('ADMIN')")
     public @ResponseBody
-    ResponseEntity<User> createUser(@RequestBody final CreateUserRequest request) {
+    ResponseEntity<?> createUser(@RequestBody final CreateUserRequest request) {
+        if (ldapAccountLinker.getIfAvailable() != null) {
+            LOGGER.warn("The user {} was not created: the LDAP login is switched on, a new user appears at the first login with the domain account",
+                    request.getUsername() == null ? "" : request.getUsername().replaceAll("[\\p{Cntrl}]", "?"));
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new CreateUserRefusedResponse(true, CreateUserRefusedResponse.LDAP_MESSAGE));
+        }
         final CreateUserOutput output = serviceProcessor.process(CreateUserInput.builder()
                 .email(request.getEmail())
                 .role(request.getRole())
