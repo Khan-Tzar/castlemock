@@ -26,9 +26,9 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Tells whether a username has an account in LDAP, without a password. The local login uses it:
- * a local user whose name is not in LDAP keeps the local password, a local user whose name is
- * in LDAP signs in with the domain account.
+ * Tells whether a username has an account in LDAP, without a password. It decides whether a
+ * local user is offered to connect a domain account, and keeps the LDAP login from sending a
+ * password for a name that LDAP does not have.
  * <p>
  * The answer is remembered for a short time. A script that calls the REST API with HTTP Basic
  * logs in with every request, and should not cause a search on the LDAP server every time.
@@ -93,8 +93,7 @@ public class LdapUserLookup {
             found = true;
         } catch (RuntimeException exception) {
             if (!unavailable) {
-                LOGGER.warn("The LDAP server cannot be asked whether a user has an account there, "
-                        + "meanwhile the local users that are not connected sign in with their local password: {}", exception.toString());
+                LOGGER.warn("The LDAP server cannot be asked whether a user has an account there: {}", exception.toString());
             }
             unavailableSince = now;
             unavailable = true;
