@@ -23,7 +23,7 @@ import {Link} from "react-router-dom";
 import validateErrorResponse from "../../utility/HttpResponseValidator";
 import DeleteUsersModal from "./modal/DeleteUsersModal";
 import NewUserModal from "./modal/NewUserModal";
-import {userStatusFormatter, userRoleFormatter} from "../user/utility/UserFormatter";
+import {userStatusFormatter, userRoleFormatter, userAccountFormatter} from "../user/utility/UserFormatter";
 import {faUserPlus, faUserMinus} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 
@@ -177,9 +177,8 @@ class UserOverview extends PureComponent {
             )
         }
 
-        let date = new Date(cell).toLocaleString();
         return (
-            <div>Domain, connected {date}</div>
+            <div>{userAccountFormatter(cell)}</div>
         )
     }
 

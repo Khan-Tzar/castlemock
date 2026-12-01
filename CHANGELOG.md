@@ -8,7 +8,13 @@ Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of
 ### Fixed
 - An empty or blank `CASTLEMOCK_LDAP_URL` left the LDAP login half on: no server was asked, but a wrong login was answered as an LDAP login, no local user could be created, and every wrong login wrote two warnings about a server that cannot be reached. An empty value is now the same as no value, the LDAP login is off. `${CASTLEMOCK_LDAP_URL:-}` in a compose file gives such an empty value.
 
+### Added
+- With the LDAP login on, the profile page and the page of a user say what kind of account it is: *Local* or *Domain (LDAP)* with the date since when it is connected. The user page uses the same words in the column *Account*.
+
 ### Changed
+- With the LDAP login on, nobody changes the own password. The profile page has no password field and says where the password is changed, and `PUT /api/rest/core/profile` with a password answers 403 with the reason; without a password the other fields are saved as before.
+- With the LDAP login on, an administrator sets the password of a local user that is not connected to a domain account, and this is the only way a password is changed. For a connected user the edit dialog has no password field and `PUT /api/rest/core/user/{id}` with a password answers 403.
+- With the LDAP login on, a connected user signs in with the domain account only. A local password that an administrator set for it while LDAP was switched off does not work any more once LDAP is on again.
 - The log says at the start whether the LDAP login is on, and with which server and base DN.
 - The README says what happens to the connected users when LDAP is switched off again: they need a new local password from an administrator.
 

@@ -23,8 +23,13 @@ import com.castlemock.service.core.user.input.UpdateCurrentUserInput;
 import com.castlemock.service.core.user.output.ReadUserByUsernameOutput;
 import com.castlemock.service.core.user.output.UpdateCurrentUserOutput;
 import com.castlemock.web.core.model.UpdateProfileRequest;
+import com.castlemock.web.core.model.user.PasswordRefusedResponse;
+import com.castlemock.web.core.security.LdapAccountLinker;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,14 +42,23 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import java.util.Objects;
+
 @Controller
 @RequestMapping("/api/rest/core")
 @Tag(name="Core - Profile", description="REST Operations for Castle Mock Core")
 @ConditionalOnExpression("${server.mode.demo} == false")
 public class ProfileCoreRestController extends AbstractRestController {
 
-    public ProfileCoreRestController(final ServiceProcessor serviceProcessor){
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProfileCoreRestController.class);
+
+    // Only there while the LDAP login is switched on
+    private final ObjectProvider<LdapAccountLinker> ldapAccountLinker;
+
+    public ProfileCoreRestController(final ServiceProcessor serviceProcessor,
+                                     final ObjectProvider<LdapAccountLinker> ldapAccountLinker){
         super(serviceProcessor);
+        this.ldapAccountLinker = Objects.requireNonNull(ldapAccountLinker, "ldapAccountLinker");
     }
 
     @Operation(summary = "Get profile", description = "Get current profile. Required authorization: Admin.")
@@ -71,14 +85,24 @@ public class ProfileCoreRestController extends AbstractRestController {
 
 
     @Operation(summary =  "Update profile",
-            description = "Get current profile. Required authorization: Admin.")
+            description = "Update current profile. Required authorization: Reader, Modifier or Admin. "
+                    + "Refused with 403 when it carries a password while the LDAP login is switched on.")
     @RequestMapping(method = RequestMethod.PUT, value = "/profile")
     @PreAuthorize("hasAuthority('READER') or hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
-    ResponseEntity<User> updateProfile(@RequestBody final UpdateProfileRequest request) {
+    ResponseEntity<?> updateProfile(@RequestBody final UpdateProfileRequest request) {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        // With the LDAP login on nobody changes the own password: a domain account has its password in
+        // the domain, and the password of a local account is set by an administrator
+        if (ldapAccountLinker.getIfAvailable() != null && request.getPassword().filter(password -> !password.isEmpty()).isPresent()) {
+            LOGGER.warn("The profile of the user {} was not updated: the request carries a password and the LDAP login is switched on",
+                    authentication.getName().replaceAll("[\\p{Cntrl}]", "?"));
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new PasswordRefusedResponse(true, PasswordRefusedResponse.PROFILE_MESSAGE));
         }
 
         final UpdateCurrentUserOutput output = serviceProcessor.process(UpdateCurrentUserInput.builder()
@@ -88,12 +112,13 @@ public class ProfileCoreRestController extends AbstractRestController {
                 .password(request.getPassword().orElse(null))
                 .build());
 
-        return output.getUpdatedUser()
+        final ResponseEntity<User> response = output.getUpdatedUser()
                 .map(user -> user.toBuilder()
                         .password(EMPTY)
                         .build())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
+        return response;
     }
 
 }
