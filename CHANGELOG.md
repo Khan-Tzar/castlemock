@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 1.77
 
 ### Fixed
 - An empty or blank `CASTLEMOCK_LDAP_URL` left the LDAP login half on: no server was asked, but a wrong login was answered as an LDAP login, no local user could be created, and every wrong login wrote two warnings about a server that cannot be reached. An empty value is now the same as no value, the LDAP login is off. `${CASTLEMOCK_LDAP_URL:-}` in a compose file gives such an empty value.
