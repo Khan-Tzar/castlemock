@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 1.76
 
 ### Changed
 - With the LDAP login on, a local user always signs in with the right local password, on the login page and with HTTP Basic, also when LDAP has an account with the same username. In 1.75 such a user was refused and had to connect a domain account first. The same name does not prove the same person, and shared or technical accounts cannot be connected at all.
