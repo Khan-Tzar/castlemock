@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 1.75
 
 ### Changed
 - With the LDAP login on, a local user whose username is not in LDAP keeps the local password, on the login page and with HTTP Basic. Before, such a user was refused unless the name was listed in `CASTLEMOCK_LDAP_LOCAL_USERS`. A local user whose username is in LDAP still signs in with the domain account and is connected to it. When the LDAP server cannot be reached, the local users that are not connected sign in with their local password meanwhile.
