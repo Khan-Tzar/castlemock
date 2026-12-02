@@ -58,7 +58,7 @@ import java.util.TreeSet;
  * based on it). What happens after the bind depends on that record:
  * <ul>
  * <li>No record: the groups of the user are turned into a role and the record is created. A user
- * in no group that gives a role is refused. The record gets a random password that nobody knows,
+ * in no group that gives a role gets the default role, and is refused when none is set. The record gets a random password that nobody knows,
  * so it cannot be used to log in locally.</li>
  * <li>A record that is connected to LDAP: the user is logged in with the role of the record.
  * The role is managed in Castle Mock from then on, the name and e-mail follow LDAP.</li>
@@ -151,16 +151,24 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
         }
 
         Role role = null;
+        boolean defaultRole = false;
         final DirContextOperations entry;
         try {
             entry = authenticator.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(username, password));
             if (existing == null) {
-                final List<String> groups = authoritiesPopulator.getGrantedAuthorities(entry, username)
+                // Without a group that gives a role there is nothing to read the groups for
+                final List<String> groups = !roleMapper.hasGroups() ? List.of()
+                        : authoritiesPopulator.getGrantedAuthorities(entry, username)
                         .stream()
                         .map(GrantedAuthority::getAuthority)
                         .toList();
                 role = roleMapper.toRole(groups).orElse(null);
+                if (role == null) {
+                    // A group that gives a role wins, the default is for the user that has none
+                    role = roleMapper.getDefaultRole().orElse(null);
+                    defaultRole = role != null;
+                }
             }
         } catch (UsernameNotFoundException exception) {
             LOGGER.warn("The user {} was not found in LDAP{}", username, notConnected ? NOT_CONNECTED : "");
@@ -191,9 +199,9 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
         } else if (existing != null) {
             user = synchronize(existing, entry);
         } else if (role != null) {
-            user = create(username, role, entry);
+            user = create(username, role, defaultRole, entry);
         } else {
-            LOGGER.warn("The LDAP user {} is in no group that gives a Castle Mock role", username);
+            LOGGER.warn("The LDAP user {} is in no group that gives a Castle Mock role, and no default role is set", username);
             throw new BadCredentialsException("The user has no role in Castle Mock");
         }
 
@@ -222,7 +230,7 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
     /**
      * Creates the local record on the first login of a user that only exists in LDAP.
      */
-    private User create(final String username, final Role role, final DirContextOperations entry) {
+    private User create(final String username, final Role role, final boolean defaultRole, final DirContextOperations entry) {
         final CreateUserOutput createOutput = serviceProcessor.process(CreateUserInput.builder()
                 .username(username)
                 .password(randomPassword())
@@ -233,7 +241,8 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
                 .ldapLinked(new Date())
                 .team(directoryDetails.team(entry).orElse(null))
                 .build());
-        LOGGER.info("Created the user {} from LDAP with the role {}", username, role);
+        LOGGER.info("Created the user {} from LDAP with the role {}{}", username, role,
+                defaultRole ? ", the default role: no group gives the user a role" : "");
         return createOutput.getSavedUser();
     }
 

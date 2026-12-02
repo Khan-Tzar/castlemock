@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Added
+- `CASTLEMOCK_LDAP_DEFAULT_ROLE` (`READER`, `MODIFIER` or `ADMIN`) is the role of a new user that LDAP accepts and that is in no group that gives a role. With it the groups are optional: `CASTLEMOCK_LDAP_ROLE_ADMIN`, `_MODIFIER` and `_READER` can stay empty, and a group that gives a role still wins over the default. The default counts only when the user is created at the first login; the role of an existing user is not changed by it. Empty, as before: a user in no group that gives a role is refused. The log says at the start which default role is set, and another value than the three stops the start with the reason.
+
 ## 1.77
 
 ### Fixed

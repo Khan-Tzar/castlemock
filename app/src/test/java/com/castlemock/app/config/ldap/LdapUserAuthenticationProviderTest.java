@@ -64,6 +64,8 @@ public class LdapUserAuthenticationProviderTest {
     private LdapUserLookup lookup;
     private LdapAccountLinkService linker;
     private LdapDirectoryDetails details;
+    private LdapProperties properties;
+    private BaseLdapPathContextSource contextSource;
     @org.junit.jupiter.api.io.TempDir
     java.nio.file.Path photoDirectory;
     private final Map<String, User> users = new HashMap<>();
@@ -88,7 +90,7 @@ public class LdapUserAuthenticationProviderTest {
         addGroup("other", "dave");
         server.startListening();
 
-        final LdapProperties properties = new LdapProperties();
+        properties = new LdapProperties();
         properties.setUrl("ldap://localhost:" + server.getListenPort());
         properties.setBase(BASE);
         properties.getBind().setDn("cn=search,dc=example,dc=com");
@@ -148,7 +150,7 @@ public class LdapUserAuthenticationProviderTest {
         });
 
         final LdapSecurityConfig config1 = new LdapSecurityConfig();
-        final BaseLdapPathContextSource contextSource = config1.castleMockLdapContextSource(properties);
+        contextSource = config1.castleMockLdapContextSource(properties);
         ((org.springframework.beans.factory.InitializingBean) contextSource).afterPropertiesSet();
         lookup = config1.ldapUserLookup(contextSource, properties);
         details = config1.ldapDirectoryDetails(properties, photoDirectory.toString());
@@ -203,6 +205,65 @@ public class LdapUserAuthenticationProviderTest {
     public void testUserWithoutMappedGroupIsRejected() {
         Assertions.assertThrows(BadCredentialsException.class, () -> login("dave", "dave-secret"));
         Assertions.assertTrue(users.isEmpty());
+    }
+
+    @Test
+    public void testDefaultRoleForAUserWithoutMappedGroup() {
+        withDefaultRole("reader");
+
+        Assertions.assertEquals("[READER]", login("dave", "dave-secret").getAuthorities().toString());
+        Assertions.assertEquals(Role.READER, users.get("dave").getRole());
+        Assertions.assertTrue(users.get("dave").getLdapLinked().isPresent());
+        // LDAP still decides who gets in
+        Assertions.assertNull(login("dave", "wrong"));
+        Assertions.assertNull(login("unknown", "secret"));
+    }
+
+    @Test
+    public void testGroupWinsOverTheDefaultRole() {
+        withDefaultRole("READER");
+
+        Assertions.assertEquals("[ADMIN]", login("alice", "alice-secret").getAuthorities().toString());
+        Assertions.assertEquals("[MODIFIER]", login("bob", "bob-secret").getAuthorities().toString());
+    }
+
+    @Test
+    public void testDefaultRoleDoesNotChangeAnExistingUser() throws Exception {
+        withDefaultRole("READER");
+        login("dave", "dave-secret");
+        users.put("dave", users.get("dave").toBuilder().role(Role.MODIFIER).build());
+
+        // Not at a later login, and not when the default is changed
+        Assertions.assertEquals("[MODIFIER]", login("dave", "dave-secret").getAuthorities().toString());
+        withDefaultRole("ADMIN");
+        Assertions.assertEquals("[MODIFIER]", login("dave", "dave-secret").getAuthorities().toString());
+        Assertions.assertEquals("[ADMIN]", login("alice", "alice-secret").getAuthorities().toString());
+        // A user that is removed from LDAP stays out
+        server.delete("uid=dave,ou=people,dc=example,dc=com");
+        Assertions.assertNull(login("dave", "dave-secret"));
+    }
+
+    @Test
+    public void testDefaultRoleWithoutAnyGroupSetting() {
+        properties.getRole().setAdmin(List.of());
+        properties.getRole().setModifier(List.of());
+        properties.getRole().setReader(List.of());
+        withDefaultRole("MODIFIER");
+
+        Assertions.assertEquals("[MODIFIER]", login("alice", "alice-secret").getAuthorities().toString());
+        Assertions.assertEquals("[MODIFIER]", login("dave", "dave-secret").getAuthorities().toString());
+    }
+
+    @Test
+    public void testUnknownDefaultRoleStopsTheStart() {
+        final IllegalArgumentException exception =
+                Assertions.assertThrows(IllegalArgumentException.class, () -> withDefaultRole("EDITOR"));
+        Assertions.assertTrue(exception.getMessage().contains("CASTLEMOCK_LDAP_DEFAULT_ROLE"));
+    }
+
+    private void withDefaultRole(final String role) {
+        properties.getDefault().setRole(role);
+        provider = new LdapSecurityConfig().ldapUserAuthenticationProvider(contextSource, properties, serviceProcessor, lookup, details);
     }
 
     @Test

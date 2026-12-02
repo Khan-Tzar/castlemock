@@ -35,6 +35,7 @@ public class LdapProperties {
     private final User user = new User();
     private final Group group = new Group();
     private final RoleMapping role = new RoleMapping();
+    private final Default defaults = new Default();
     private final Local local = new Local();
     private final Photo photo = new Photo();
     private final Team team = new Team();
@@ -107,7 +108,27 @@ public class LdapProperties {
         }
     }
 
-    /** The names (cn) of the groups that give each role. A user outside all of them cannot log in. */
+    /** What a new user gets when the groups say nothing. */
+    public static class Default {
+        /**
+         * The role of a user that LDAP accepts and that is in no group that gives a role: READER,
+         * MODIFIER or ADMIN. Empty: such a user cannot log in.
+         */
+        private String role = "";
+
+        public String getRole() {
+            return role;
+        }
+
+        public void setRole(final String role) {
+            this.role = role;
+        }
+    }
+
+    /**
+     * The names (cn) of the groups that give each role. A user outside all of them cannot log in,
+     * unless a default role is set.
+     */
     public static class RoleMapping {
         private List<String> admin = new ArrayList<>();
         private List<String> modifier = new ArrayList<>();
@@ -212,6 +233,10 @@ public class LdapProperties {
 
     public RoleMapping getRole() {
         return role;
+    }
+
+    public Default getDefault() {
+        return defaults;
     }
 
     public Photo getPhoto() {
