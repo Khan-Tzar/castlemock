@@ -168,7 +168,7 @@ Castle Mock tells the callers apart by a mark that the calling system puts into 
 - The mark is taken out of the request before a response is chosen. Query matching, parameter queries and a forwarded request do not see it.
 - The dialog lists the callers that were seen on the operation or method since the start of Castle Mock. A caller without a mark is listed by its address, the one that the proxy in front passes on in `X-Forwarded-For`. An address stands for every system on that host, so use the mark where several systems share a host.
 - A temporary response applies only to the calls with that mark, or, when it is set for an address, to the calls from that address that have no mark.
-- The temporary responses are kept in memory: a restart of Castle Mock ends them.
+- The temporary responses are kept in memory: a restart of Castle Mock ends them. At most 500 are active at a time.
 - `CASTLEMOCK_MOCK_CALLER_PARAMETER` sets another name for the parameter. Choose a name that no mocked service uses as a parameter of its own.
 
 **You send the request yourself**: add one header to it, see the next section. The dialog of *Use for my test* shows the header line as well.

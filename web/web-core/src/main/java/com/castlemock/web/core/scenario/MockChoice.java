@@ -72,12 +72,13 @@ public class MockChoice {
     }
 
     /**
+     * @param kind       REST or SOAP
      * @param targetId   The id of the operation or method
      * @param targetText How a message names it, for example "the operation Add"
      * @return The response that the request or its caller chose, or empty when the strategy decides
      * @throws NoSuchResponseException When the request names a response that does not exist
      */
-    public <T> Optional<T> choose(final Collection<HttpHeader> headers, final HttpServletRequest request,
+    public <T> Optional<T> choose(final String kind, final Collection<HttpHeader> headers, final HttpServletRequest request,
                                   final String targetId, final String targetText, final List<T> responses,
                                   final Function<T, String> id, final Function<T, String> name,
                                   final Predicate<T> enabled) {
@@ -91,7 +92,7 @@ public class MockChoice {
             return Optional.of(named);
         }
         final Optional<TemporaryResponses.Entry> temporary =
-                temporaryResponses.find(targetId, caller.mark(request), caller.host(request));
+                temporaryResponses.find(kind, targetId, caller.mark(request), caller.host(request));
         if (temporary.isPresent()) {
             // A response that was deleted in the meantime: the strategy decides again
             final Optional<T> response = responses.stream()
