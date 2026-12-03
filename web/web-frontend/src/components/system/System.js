@@ -34,6 +34,18 @@ class System extends PureComponent {
 
         this.getSystem();
         this.getContact();
+        this.getUsage();
+    }
+
+    getUsage() {
+        axios
+            .get(process.env.PUBLIC_URL + "/api/rest/core/mock/usage")
+            .then(response => {
+                this.setState({usage: response.data});
+            })
+            .catch(() => {
+                // The page works without these numbers
+            });
     }
 
     getContact() {
@@ -143,6 +155,35 @@ class System extends PureComponent {
                             <dd className="col-sm-9">{this.state.system.castleMockHomeDirectory}</dd>
                         </dl>
                     </div>
+                    {this.state.usage &&
+                        <div>
+                            <div className="content-top">
+                                <div className="title">
+                                    <h2>Response for one test</h2>
+                                </div>
+                            </div>
+                            <div className="content-summary" id="responseChoiceUsage">
+                                <p>How the response of a test was chosen since {new Date(this.state.usage.since).toLocaleDateString()}.
+                                    The first three change nothing for other users, the last one changes the answer for everybody.</p>
+                                <dl className="row">
+                                    <dt className="col-sm-4 content-title">Requests that named their response with the header</dt>
+                                    <dd className="col-sm-6" id="usageHeader">{this.state.usage.HEADER}</dd>
+                                </dl>
+                                <dl className="row">
+                                    <dt className="col-sm-4 content-title">Temporary responses that were set up</dt>
+                                    <dd className="col-sm-6" id="usageTemporarySet">{this.state.usage.TEMPORARY_SET}</dd>
+                                </dl>
+                                <dl className="row">
+                                    <dt className="col-sm-4 content-title">Calls answered with a temporary response</dt>
+                                    <dd className="col-sm-6" id="usageTemporaryAnswer">{this.state.usage.TEMPORARY_ANSWER}</dd>
+                                </dl>
+                                <dl className="row">
+                                    <dt className="col-sm-4 content-title">Mock responses that were switched off</dt>
+                                    <dd className="col-sm-6" id="usageSwitchedOff">{this.state.usage.SWITCHED_OFF}</dd>
+                                </dl>
+                            </div>
+                        </div>
+                    }
                     <div className="content-top">
                         <div className="title">
                             <h2>Contact</h2>

@@ -34,6 +34,7 @@ import com.castlemock.service.mock.soap.project.output.LoadSoapResourceOutput;
 import com.castlemock.service.mock.soap.project.output.ReadSoapProjectOutput;
 import com.castlemock.web.core.controller.AbstractController;
 import com.castlemock.web.core.monitoring.MockMetrics;
+import com.castlemock.web.core.scenario.MockChoice;
 import com.castlemock.web.mock.soap.converter.HttpServletRequestConverter;
 import com.castlemock.web.mock.soap.factory.SoapStrategyFactory;
 import com.castlemock.web.mock.soap.model.SoapException;
@@ -72,6 +73,7 @@ public abstract class AbstractSoapServiceController extends AbstractController {
     private final String contextPath;
     private final SoapStrategyFactory strategyFactory;
     private MockMetrics mockMetrics;
+    private MockChoice mockChoice = new MockChoice();
 
     protected AbstractSoapServiceController(final ServiceProcessor serviceProcessor,
                                             final ServletContext servletContext,
@@ -130,6 +132,11 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                 mockMetrics.recordCall("SOAP", metricProject, metricResult, System.nanoTime() - started);
             }
         }
+    }
+
+    @Autowired(required = false)
+    public void setMockChoice(final MockChoice mockChoice) {
+        this.mockChoice = mockChoice;
     }
 
     /** The numbers for the monitoring. Not set in tests that build the controller by hand */
@@ -231,6 +238,8 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                     .projectId(soapProjectId)
                     .portId(soapPortId)
                     .operationId(soapOperation.getId())
+                    .caller(mockChoice.seen(httpServletRequest, soapOperation.getId()))
+                    .chosenBy(mockChoice.chosenBy(httpServletRequest))
                     .build();
             this.serviceProcessor.processAsync(CreateSoapEventInput.builder()
                     .soapEvent(event)

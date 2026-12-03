@@ -27,6 +27,7 @@ import com.castlemock.service.mock.rest.project.output.CreateRestMethodOutput;
 import com.castlemock.service.mock.rest.project.output.DeleteRestMethodOutput;
 import com.castlemock.service.mock.rest.project.output.ReadRestMethodOutput;
 import com.castlemock.service.mock.rest.project.output.UpdateRestMethodOutput;
+import com.castlemock.web.core.scenario.ResponseChoiceCounter;
 import com.castlemock.web.core.controller.rest.AbstractRestController;
 import com.castlemock.web.mock.rest.model.CreateRestMethodRequest;
 import com.castlemock.web.mock.rest.model.UpdateRestMethodRequest;
@@ -199,7 +200,19 @@ public class RestMethodRestController extends AbstractRestController {
                         .mockResponseId(mockResponseId)
                         .status(request.getStatus())
                         .build()));
+        // Switching responses off changes the answer for everybody: it is counted, to see how
+        // often it is still done next to the response for one test
+        if (responseChoiceCounter != null && "DISABLED".equals(String.valueOf(request.getStatus()))) {
+            request.getMockResponseIds().forEach(id -> responseChoiceCounter.count(ResponseChoiceCounter.Way.SWITCHED_OFF));
+        }
         return ResponseEntity.ok().build();
+    }
+
+    private ResponseChoiceCounter responseChoiceCounter;
+
+    @Autowired(required = false)
+    public void setResponseChoiceCounter(final ResponseChoiceCounter responseChoiceCounter) {
+        this.responseChoiceCounter = responseChoiceCounter;
     }
 
 }

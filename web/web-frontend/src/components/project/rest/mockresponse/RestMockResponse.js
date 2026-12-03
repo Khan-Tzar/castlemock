@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import {ScenarioLine} from "../../utility/ScenarioHeader";
+import {responsesSwitchedOff} from "../../utility/MyTestResponse";
 import axios from "axios";
 import validateErrorResponse from "../../../../utility/HttpResponseValidator";
 import DeleteMockResponseModal from "./modal/DeleteMockResponseModal";
@@ -250,6 +251,11 @@ class RestMockResponse extends PureComponent {
     }
 
     onUpdateMockResponseClick() {
+        if(this.state.updateMockResponse.status === "DISABLED" && this.state.mockResponse.status === "ENABLED"){
+            // Counted next to the response for one test, and the note tells about the other way
+            axios.post(process.env.PUBLIC_URL + "/api/rest/core/mock/usage/switched-off").catch(() => {});
+            responsesSwitchedOff();
+        }
         axios
             .put(process.env.PUBLIC_URL + "/api/rest/rest/project/" + this.state.projectId + "/application/" + this.state.applicationId + "/resource/" + this.state.resourceId + "/method/" + this.state.methodId + "/mockresponse/" + this.state.mockResponseId, this.state.updateMockResponse)
             .then(__ => {

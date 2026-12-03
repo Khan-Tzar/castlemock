@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
+import {MyTestPanel, myTestColumn} from "../../utility/MyTestResponse";
 import ToolkitProvider, {Search} from "react-bootstrap-table2-toolkit";
 import BootstrapTable from "react-bootstrap-table-next";
 import PaginationFactory from "react-bootstrap-table2-paginator";
@@ -73,7 +74,8 @@ class SoapOperation extends PureComponent {
             dataField: 'httpStatusCode',
             text: 'HTTP status code',
             sort: true
-        }];
+        }, myTestColumn(row => this.myTestPanel.current.open(row))];
+        this.myTestPanel = React.createRef();
 
         this.defaultSort = [{
             dataField: 'name',
@@ -305,6 +307,7 @@ class SoapOperation extends PureComponent {
                             <dd className="col-sm-9"><input type="checkbox" checked={this.state.operation.mockOnFailure} disabled={true}/></dd>
                         </dl>
                     </div>
+                    <MyTestPanel ref={this.myTestPanel} kind="SOAP" target="operation" projectId={this.state.projectId} targetId={this.state.operationId}/>
                     <div className="panel panel-primary table-panel">
                         <div className="panel-heading table-panel-heading">
                             <h3 className="panel-title">Mock responses</h3>

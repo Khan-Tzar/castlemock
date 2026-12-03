@@ -97,6 +97,18 @@ class EventScenario extends PureComponent {
                         <dd className="col-sm-9" id="eventScenario">{asked.value} <span className="text-muted small">(header {this.state.header})</span></dd>
                     </dl>
                 }
+                {event.caller &&
+                    <dl className="row">
+                        <dt className="col-sm-3 content-title">Caller</dt>
+                        <dd className="col-sm-9" id="eventCaller">{event.caller}</dd>
+                    </dl>
+                }
+                {event.chosenBy &&
+                    <dl className="row">
+                        <dt className="col-sm-3 content-title">Response chosen by</dt>
+                        <dd className="col-sm-9" id="eventChosenBy">{event.chosenBy}</dd>
+                    </dl>
+                }
                 {(given || asked) &&
                     <dl className="row">
                         <dt className="col-sm-3 content-title">Given response</dt>

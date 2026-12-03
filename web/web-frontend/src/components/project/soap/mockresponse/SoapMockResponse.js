@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import {ScenarioLine} from "../../utility/ScenarioHeader";
+import {responsesSwitchedOff} from "../../utility/MyTestResponse";
 import axios from "axios";
 import { withRouter } from "react-router";
 import Tabs from 'react-bootstrap/Tabs'
@@ -200,6 +201,11 @@ class SoapMockResponse extends PureComponent {
     }
 
     updateMockResponse() {
+        if(this.state.updateMockResponse.status === "DISABLED" && this.state.mockResponse.status === "ENABLED"){
+            // Counted next to the response for one test, and the note tells about the other way
+            axios.post(process.env.PUBLIC_URL + "/api/rest/core/mock/usage/switched-off").catch(() => {});
+            responsesSwitchedOff();
+        }
         axios
             .put(process.env.PUBLIC_URL + "/api/rest/soap/project/" + this.state.projectId + "/port/" + this.state.portId + "/operation/" + this.state.operationId + "/mockresponse/" + this.state.mockResponseId, this.state.updateMockResponse)
             .then(__ => {

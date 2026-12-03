@@ -30,7 +30,9 @@ public final class EventConverter {
                 .id(event.getId())
                 .resourceName(event.getResourceName())
                 .startDate(event.getStartDate())
-                .endDate(event.getEndDate());
+                .endDate(event.getEndDate())
+                .caller(event.getCaller().orElse(null))
+                .chosenBy(event.getChosenBy().orElse(null));
     }
 
 }

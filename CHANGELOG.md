@@ -6,6 +6,9 @@ Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of
 ## Unreleased
 
 ### Added
+- A response only for your test, for a mock that is called by a system and not by the tester. The button **Use for my test** on the row of a mock response gives that response to the calls of one caller for a time (15 minutes up to one day); everybody else is answered as before and nothing is switched on or off. The page of the operation or method lists the active ones with who set them, for which caller and until when, and *Stop* ends one earlier. A caller is known by a mark in the address of the mock, `?mockCaller=<name>`, set once in the configuration of the calling system; a caller without a mark is known by its address. The mark is optional and is taken out of the request before a response is chosen. See *A response only for your test* in the README.
+- The page of an event shows the caller and, when it was not the strategy, what chose the response: the header of the request or a temporary response.
+- After mock responses were switched off the usual way, a short note tells about the response for one test; it can be turned off for good. A line at the top of the page says it once after the upgrade. The page *System* shows administrators how often each way was used.
 - A request chooses its mock response with the header `X-Mock-Scenario: <name of the response>`, for REST and SOAP. Only that request gets the response; nothing is switched on or off for the others. A disabled response can be named, a name that does not exist is answered with a REST 404 or a SOAP fault that says so, and a request without the header is answered as before. `CASTLEMOCK_MOCK_SCENARIO_HEADER` sets another name for the header. The page of a mock response shows the header line ready to copy, and the page of an event shows the asked and the given response. See *A response for one request only* in the README.
 
 ## 1.80
