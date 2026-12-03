@@ -156,3 +156,15 @@
 .login-account-type {
     margin-bottom: 15px;
 }
+
+#login-contact {
+    float: left;
+    padding-left: 20px;
+    padding-top: 4px;
+    font-family: "Roboto Regular", sans-serif;
+    font-size: 11px;
+    color: #FFFFFF;
+}
+#login-contact a.contact-mail:link {
+    text-decoration: none;
+}

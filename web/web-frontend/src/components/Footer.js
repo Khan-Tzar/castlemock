@@ -18,6 +18,8 @@ import React, {PureComponent} from 'react'
 import '../css/Footer.css';
 import VersionContext from "../context/VersionContext";
 import ContextContext from "../context/ContextContext";
+import AuthenticationContext from "../context/AuthenticationContext";
+import ContactLine from "./ContactLine";
 
 class Footer extends PureComponent {
 
@@ -25,6 +27,11 @@ class Footer extends PureComponent {
         return (
             <div className="footer">
                 <div className="languages">
+                    <AuthenticationContext.Consumer>
+                        {context => (
+                            <ContactLine id="footerContact" role={context.authentication.role}/>
+                        )}
+                    </AuthenticationContext.Consumer>
                 </div>
 
                 <VersionContext.Consumer>

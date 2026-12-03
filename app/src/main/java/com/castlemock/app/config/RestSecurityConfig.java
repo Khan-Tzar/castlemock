@@ -22,6 +22,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -63,6 +64,9 @@ public class RestSecurityConfig {
                 .authenticationManager(authenticationManager)
                 .authorizeHttpRequests((authz) -> authz.requestMatchers("/api/rest/core/login", "/api/rest/core/login/link", "/api/rest/core/login/settings", "/api/rest/core/version",
                                 "/api/rest/core/context", "/doc/api/rest", "/mock/**")
+                        .permitAll()
+                        // The contact is read by the login page; it is changed only by an administrator
+                        .requestMatchers(HttpMethod.GET, "/api/rest/core/contact")
                         .permitAll()
                 ).authorizeHttpRequests((authz) -> authz.requestMatchers("/api/rest/**")
                         .authenticated()

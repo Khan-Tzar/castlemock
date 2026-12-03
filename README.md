@@ -148,6 +148,12 @@ An LDAP account can be connected to one user only. When its name is already the 
 
 Remove `CASTLEMOCK_LDAP_URL` or leave it empty and start again. The users that are not connected sign in with their local password as before, and users can be created again. A connected user has no local password that anybody knows: it was replaced when the user was connected, and the users that LDAP created never had one. Such a user cannot sign in while LDAP is off until an administrator sets a new password for it in the user page. The mark that a user is connected stays, so the user signs in with the domain account again when LDAP is switched back on. A password that was set for a connected user meanwhile stops working then: with LDAP on a connected user signs in with the domain account only.
 
+### Contact of the team that runs Castle Mock
+
+An administrator sets the name of the team and an e-mail address on the page *System*, under *Contact*. Both are optional. When one of them is set, every page shows `Contact: <team>, <address>` at the bottom, and so does the login page. A user with the role READER also reads there whom to ask for more rights.
+
+The contact is kept in the file `contact.properties` of the data folder and survives a restart and a new version. `CASTLEMOCK_CONTACT_NAME` and `CASTLEMOCK_CONTACT_EMAIL` give the value of a field that is empty on the page; what an administrator types on the page wins. The address is read by everybody who can open the login page, so use the address of a team, not of a person.
+
 ### Several LDAP servers
 
 `CASTLEMOCK_LDAP_URL` takes a list of addresses, separated by a space or a comma. `CASTLEMOCK_LDAP_BASE` is added to each of them:
