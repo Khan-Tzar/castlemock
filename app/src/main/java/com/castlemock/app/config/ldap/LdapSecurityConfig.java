@@ -33,6 +33,7 @@ import org.springframework.security.ldap.userdetails.DefaultLdapAuthoritiesPopul
 
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -54,8 +55,16 @@ public class LdapSecurityConfig {
     // Not "ldapContextSource": that is the name of the bean of the Spring Boot LDAP auto-configuration
     @Bean
     public BaseLdapPathContextSource castleMockLdapContextSource(final LdapProperties properties) {
-        final DefaultSpringSecurityContextSource contextSource =
-                new DefaultSpringSecurityContextSource(toProviderUrl(properties));
+        // Several servers: they are tried in the given order, see FailoverLdapContextSource.
+        // Without a base DN each address carries its own, as it did before the list was read
+        final List<String> servers = properties.getUrls();
+        final DefaultSpringSecurityContextSource contextSource = hasText(properties.getBase())
+                ? new FailoverLdapContextSource(servers, properties.getBase().trim())
+                : new FailoverLdapContextSource(String.join(" ", servers));
+        // No pool of connections: a pooled connection to a server that stopped answering is used
+        // again by every login, and each of them waits for the read timeout. A new connection
+        // per login is where a server that does not answer is noticed and the next one is taken
+        contextSource.setPooled(false);
         if (hasText(properties.getBind().getDn())) {
             contextSource.setUserDn(properties.getBind().getDn());
             contextSource.setPassword(properties.getBind().getPassword());
@@ -139,14 +148,6 @@ public class LdapSecurityConfig {
                                                         final LdapProperties properties) {
         return new FilterBasedLdapUserSearch(
                 properties.getUser().getBase(), properties.getUser().getFilter(), ldapContextSource);
-    }
-
-    private static String toProviderUrl(final LdapProperties properties) {
-        final String url = properties.getUrl().trim();
-        if (!hasText(properties.getBase())) {
-            return url;
-        }
-        return (url.endsWith("/") ? url : url + "/") + properties.getBase().trim();
     }
 
     private static boolean hasText(final String value) {

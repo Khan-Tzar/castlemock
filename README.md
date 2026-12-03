@@ -68,7 +68,7 @@ By default the users are local: they are created in **Castle Mock** and log in w
 
 | Environment variable | Meaning | Default |
 |---|---|---|
-| `CASTLEMOCK_LDAP_URL` | Address of the server, for example `ldaps://ldap.example.com:636`. Switches the LDAP login on. An empty value is the same as no value. | not set |
+| `CASTLEMOCK_LDAP_URL` | Address of the server, for example `ldaps://ldap.example.com:636`. Switches the LDAP login on. An empty value is the same as no value. Several addresses, separated by a space or a comma, are tried in the given order, see *Several LDAP servers*. | not set |
 | `CASTLEMOCK_LDAP_BASE` | Base DN that all searches start from, for example `dc=example,dc=com` | empty |
 | `CASTLEMOCK_LDAP_BIND_DN` | Account used to search for users and groups. Without it the searches are anonymous. | not set |
 | `CASTLEMOCK_LDAP_BIND_PASSWORD` | Password of that account | not set |
@@ -145,6 +145,23 @@ An LDAP account can be connected to one user only. When its name is already the 
 ### Switching LDAP off again
 
 Remove `CASTLEMOCK_LDAP_URL` or leave it empty and start again. The users that are not connected sign in with their local password as before, and users can be created again. A connected user has no local password that anybody knows: it was replaced when the user was connected, and the users that LDAP created never had one. Such a user cannot sign in while LDAP is off until an administrator sets a new password for it in the user page. The mark that a user is connected stays, so the user signs in with the domain account again when LDAP is switched back on. A password that was set for a connected user meanwhile stops working then: with LDAP on a connected user signs in with the domain account only.
+
+### Several LDAP servers
+
+`CASTLEMOCK_LDAP_URL` takes a list of addresses, separated by a space or a comma. `CASTLEMOCK_LDAP_BASE` is added to each of them:
+
+    CASTLEMOCK_LDAP_URL: ldaps://dc1.example.com:636 ldaps://dc2.example.com:636
+    CASTLEMOCK_LDAP_BASE: dc=example,dc=com
+
+- The servers are tried in the given order. The first one serves every login while it answers; the next one is used only when the one before it cannot be reached. One address works as before.
+- A server that cannot be reached is left out for 60 seconds, so only the first login after it went down waits for the timeout of 5 seconds. A server that takes the connection and then stays silent counts as not answering too. After the 60 seconds it is tried first again.
+- The log names the servers at the start. When a server does not answer, the log gets a warning with its address and one with the server that took over, and a line when it answers again.
+- Only a server that cannot be reached moves the login on. An answer of a server is final: a wrong password is not sent to the next server, so it counts once against the lock-out of the domain.
+- When no server can be reached, the logins of the domain users are refused. The local users and the mocks do not depend on LDAP.
+
+The searches open a new connection for each login and do not keep a pool of connections, so that a server that stopped answering is noticed at once.
+
+The servers must hold the same directory. The base DN can also be written inside each address (`ldap://dc1.example.com/dc=example,dc=com`) with `CASTLEMOCK_LDAP_BASE` empty; it must be the same in all of them.
 
 For nested groups in Active Directory use `(member:1.2.840.113556.1.4.1941:={0})` as the group filter. With `ldaps://` the certificate of the server must be trusted by the Java runtime of the container.
 
