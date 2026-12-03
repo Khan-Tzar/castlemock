@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 1.80
 
 ### Added
 - A health check and metrics for the monitoring. `/actuator/health` answers `UP` only while the data folder can be read and written and the projects can be read; with the LDAP login on it shows for each LDAP server whether it can be reached, without turning the health `DOWN`. `/actuator/prometheus` gives the calls of the mocks by kind, project id and result with their answer time, the sign-ins, and the usual values of the Java runtime and Tomcat. Both answer without a sign-in, nothing else of the actuator is opened, and which addresses are open is a setting. See *Health check and metrics* in the README.
