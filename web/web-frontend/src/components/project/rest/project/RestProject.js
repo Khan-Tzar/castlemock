@@ -225,6 +225,7 @@ class RestProject extends PureComponent {
                                             <button className="dropdown-item" data-toggle="modal" data-target="#uploadWADLDefinitionModal">WADL</button>
                                         </div>
                                     </div>
+                                    <Link className="btn btn-primary menu-button" id="receivedRequestsLink" to={"/web/rest/project/" + this.state.projectId + "/events"}><span>Received requests</span></Link>
                                     <button className="btn btn-primary demo-button-disabled menu-button" onClick={this.onExportProjectClick}><FontAwesomeIcon icon={faCloudDownloadAlt} className="button-icon"/><span>Export project</span></button>
                                     <button className="btn btn-danger demo-button-disabled menu-button" data-toggle="modal" data-target="#deleteProjectModal" disabled={isOnlyReader(context.authentication.role)}><FontAwesomeIcon icon={faTrash} className="button-icon"/><span>Delete project</span></button>
                                 </div>

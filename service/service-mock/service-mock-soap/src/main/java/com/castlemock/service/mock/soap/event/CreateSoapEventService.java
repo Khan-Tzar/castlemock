@@ -16,12 +16,14 @@
 
 package com.castlemock.service.mock.soap.event;
 
+import com.castlemock.service.core.event.EventRetention;
 import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
 import com.castlemock.model.core.ServiceTask;
 import com.castlemock.model.mock.soap.domain.SoapEvent;
 import com.castlemock.service.mock.soap.event.input.CreateSoapEventInput;
 import com.castlemock.service.mock.soap.event.output.CreateSoapEventOutput;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
 /**
@@ -31,6 +33,10 @@ import org.springframework.beans.factory.annotation.Value;
  */
 @org.springframework.stereotype.Service
 public class CreateSoapEventService extends AbstractSoapEventService implements Service<CreateSoapEventInput, CreateSoapEventOutput> {
+
+    /** Not there in tests that build the service by hand: the shared store is used then */
+    @Autowired(required = false)
+    private EventRetention eventRetention;
 
     @Value("${soap.event.max}")
     private Integer soapMaxEventCount;
@@ -47,10 +53,19 @@ public class CreateSoapEventService extends AbstractSoapEventService implements 
     public ServiceResult<CreateSoapEventOutput> process(ServiceTask<CreateSoapEventInput> serviceTask) {
         final CreateSoapEventInput input = serviceTask.getInput();
         final SoapEvent soapEvent = input.getSoapEvent();
-        if(count() >= soapMaxEventCount){
-            repository.deleteOldestEvent();
+        if (eventRetention == null || eventRetention.isEmpty()) {
+            // No project keeps its events its own way: the shared store, as it always was
+            if(count() >= soapMaxEventCount){
+                repository.deleteOldestEvent();
+            }
+            return createServiceResult(CreateSoapEventOutput.builder()
+                    .createdSoapEvent(save(soapEvent))
+                    .build());
         }
         final SoapEvent createdSoapEvent = save(soapEvent);
+        eventRetention.toDelete("SOAP", createdSoapEvent.getProjectId(), repository.findAll(), SoapEvent::getProjectId,
+                        SoapEvent::getStartDate, soapMaxEventCount, System.currentTimeMillis())
+                .forEach(event -> repository.delete(event.getId()));
         return createServiceResult(CreateSoapEventOutput.builder()
                 .createdSoapEvent(createdSoapEvent)
                 .build());
