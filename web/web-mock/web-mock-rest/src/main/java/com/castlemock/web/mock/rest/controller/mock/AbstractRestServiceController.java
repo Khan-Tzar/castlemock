@@ -45,6 +45,7 @@ import com.castlemock.web.core.controller.AbstractController;
 import com.castlemock.web.core.utility.HttpMessageSupport;
 import com.castlemock.web.core.scenario.MockChoice;
 import com.castlemock.web.core.usage.MockUsage;
+import com.castlemock.web.core.event.EventSecrets;
 import com.castlemock.web.core.monitoring.MockMetrics;
 import com.castlemock.web.mock.rest.model.RestException;
 import com.castlemock.web.mock.rest.model.RestMockResponseNotFoundException;
@@ -103,6 +104,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
     private MockMetrics mockMetrics;
     private MockChoice mockChoice = new MockChoice();
     private MockUsage mockUsage = new MockUsage();
+    private EventSecrets eventSecrets = new EventSecrets();
     private final RestClient restClient;
 
     protected AbstractRestServiceController(final ServiceProcessor serviceProcessor,
@@ -170,6 +172,45 @@ public abstract class AbstractRestServiceController extends AbstractController {
                 mockMetrics.recordCall("REST", metricProject, metricResult, System.nanoTime() - started);
             }
         }
+    }
+
+    @Autowired(required = false)
+    public void setEventSecrets(final EventSecrets eventSecrets) {
+        this.eventSecrets = eventSecrets;
+    }
+
+    /** The request as the event keeps it: the values of the headers that hold passwords and tokens are hidden */
+    private RestRequest withoutSecrets(final RestRequest request) {
+        final Set<HttpHeader> headers = eventSecrets.hide(request.getHttpHeaders());
+        if (headers == request.getHttpHeaders()) {
+            return request;
+        }
+        return RestRequest.builder()
+                .body(request.getBody().orElse(null))
+                .contentType(request.getContentType().orElse(null))
+                .uri(request.getUri())
+                .httpMethod(request.getHttpMethod())
+                .httpHeaders(headers)
+                .httpParameters(request.getHttpParameters())
+                .build();
+    }
+
+    private RestResponse withoutSecrets(final RestResponse response) {
+        if (response == null) {
+            return null;
+        }
+        final List<HttpHeader> headers = eventSecrets.hide(response.getHttpHeaders());
+        if (headers == response.getHttpHeaders()) {
+            return response;
+        }
+        return RestResponse.builder()
+                .body(response.getBody().orElse(null))
+                .mockResponseName(response.getMockResponseName().orElse(null))
+                .httpStatusCode(response.getHttpStatusCode())
+                .contentType(response.getContentType().orElse(null))
+                .httpHeaders(headers)
+                .contentEncodings(response.getContentEncodings())
+                .build();
     }
 
     @Autowired(required = false)
@@ -282,8 +323,8 @@ public abstract class AbstractRestServiceController extends AbstractController {
             final RestEvent event = RestEvent.builder()
                     .id(IdUtility.generateId())
                     .resourceName(restMethod.getName())
-                    .request(restRequest)
-                    .response(response)
+                    .request(withoutSecrets(restRequest))
+                    .response(withoutSecrets(response))
                     .projectId(projectId)
                     .applicationId(applicationId)
                     .resourceId(resourceId)

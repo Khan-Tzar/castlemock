@@ -33,6 +33,7 @@ import com.castlemock.service.mock.soap.project.output.IdentifySoapOperationOutp
 import com.castlemock.service.mock.soap.project.output.LoadSoapResourceOutput;
 import com.castlemock.service.mock.soap.project.output.ReadSoapProjectOutput;
 import com.castlemock.web.core.controller.AbstractController;
+import com.castlemock.web.core.event.EventSecrets;
 import com.castlemock.web.core.monitoring.MockMetrics;
 import com.castlemock.web.core.scenario.MockChoice;
 import com.castlemock.web.core.usage.MockUsage;
@@ -59,6 +60,7 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The AbstractSoapServiceController provides functionality that are shared for all the SOAP controllers
@@ -76,6 +78,7 @@ public abstract class AbstractSoapServiceController extends AbstractController {
     private MockMetrics mockMetrics;
     private MockChoice mockChoice = new MockChoice();
     private MockUsage mockUsage = new MockUsage();
+    private EventSecrets eventSecrets = new EventSecrets();
 
     protected AbstractSoapServiceController(final ServiceProcessor serviceProcessor,
                                             final ServletContext servletContext,
@@ -134,6 +137,48 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                 mockMetrics.recordCall("SOAP", metricProject, metricResult, System.nanoTime() - started);
             }
         }
+    }
+
+    @Autowired(required = false)
+    public void setEventSecrets(final EventSecrets eventSecrets) {
+        this.eventSecrets = eventSecrets;
+    }
+
+    /** The request as the event keeps it: the values of the headers that hold passwords and tokens are hidden */
+    private SoapRequest withoutSecrets(final SoapRequest request) {
+        final Set<HttpHeader> headers = eventSecrets.hide(request.getHttpHeaders());
+        if (headers == request.getHttpHeaders()) {
+            return request;
+        }
+        return SoapRequest.builder()
+                .body(request.getBody())
+                .envelope(request.getEnvelope())
+                .contentType(request.getContentType())
+                .uri(request.getUri())
+                .httpMethod(request.getHttpMethod())
+                .operationName(request.getOperationName())
+                .soapVersion(request.getSoapVersion())
+                .httpHeaders(headers)
+                .operationIdentifier(request.getOperationIdentifier())
+                .build();
+    }
+
+    private SoapResponse withoutSecrets(final SoapResponse response) {
+        if (response == null) {
+            return null;
+        }
+        final List<HttpHeader> headers = eventSecrets.hide(response.getHttpHeaders());
+        if (headers == response.getHttpHeaders()) {
+            return response;
+        }
+        return SoapResponse.builder()
+                .body(response.getBody())
+                .mockResponseName(response.getMockResponseName().orElse(null))
+                .httpStatusCode(response.getHttpStatusCode())
+                .contentType(response.getContentType().orElse(null))
+                .httpHeaders(headers)
+                .contentEncodings(response.getContentEncodings())
+                .build();
     }
 
     @Autowired(required = false)
@@ -240,8 +285,8 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                     .startDate(startDate)
                     .endDate(new Date())
                     .resourceName(soapOperation.getName())
-                    .request(request)
-                    .response(response)
+                    .request(withoutSecrets(request))
+                    .response(withoutSecrets(response))
                     .projectId(soapProjectId)
                     .portId(soapPortId)
                     .operationId(soapOperation.getId())

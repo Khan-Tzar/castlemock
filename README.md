@@ -148,6 +148,30 @@ An LDAP account can be connected to one user only. When its name is already the 
 
 Remove `CASTLEMOCK_LDAP_URL` or leave it empty and start again. The users that are not connected sign in with their local password as before, and users can be created again. A connected user has no local password that anybody knows: it was replaced when the user was connected, and the users that LDAP created never had one. Such a user cannot sign in while LDAP is off until an administrator sets a new password for it in the user page. The mark that a user is connected stays, so the user signs in with the domain account again when LDAP is switched back on. A password that was set for a connected user meanwhile stops working then: with LDAP on a connected user signs in with the domain account only.
 
+### Checking the requests that a mock received
+
+A mock answers, but a test also has to know the other direction: whether the system under test sent the request at all, how often, and with the right content. Castle Mock keeps the received requests as events, and a test can ask for them.
+
+On the page of a project, **Received requests** opens the search: by operation or method, time, HTTP status, caller, a text in the body, or an XPath or JSON path with its value.
+
+A test asks the same through the REST API, after its action:
+
+    # how often did the operation get a request with this number in the last minute?
+    curl -s -u tester:secret "http://castlemock.example.com/castlemock/api/rest/soap/project/<projectId>/event?operationId=<operationId>&from=$(date -d '1 minute ago' +%s%3N)&xpath=//ksvnumber&value=12345"
+
+    {"count": 1, "events": [ ... ]}
+
+The test checks `count`: 0 means the request was not sent, 2 means it was sent twice. `events` holds the requests with their bodies, for a check of the content.
+
+- REST projects: `/api/rest/rest/project/<projectId>/event` with `applicationId`, `resourceId`, `methodId`. SOAP projects: `/api/rest/soap/project/<projectId>/event` with `portId`, `operationId`.
+- Conditions: `from` and `to` (milliseconds, or a date and time like `2026-12-03T10:15:00Z`), `status`, `text` (contained in the body), `jsonPath` or `xpath` with an optional `value`, `header` (`Name` or `Name:value`), `caller`, and `limit` (100 by default, at most 1000). `count` is always the whole number of matching requests.
+- An XPath is written with the plain names of the elements, without namespace prefixes: `//ksvnumber`.
+- To start a test from zero: `DELETE` on the same address with `operationId` or `methodId` forgets the requests of that one operation or method. The others are not touched.
+
+By default all projects of a kind share one store of the latest 100 events, as before. A project whose tests check the received requests needs more: on the page *Received requests* it gets a number of events (up to 10000) and a number of days of its own. Its events are then kept apart and no longer push out, or get pushed out by, the events of other projects. REST API: `GET` and `PUT /api/rest/core/event/retention/{rest|soap}/<projectId>`.
+
+The values of the headers `Authorization`, `Proxy-Authorization`, `Cookie` and `Set-Cookie` are not kept in an event; the event shows `(hidden)` in their place. `CASTLEMOCK_EVENT_HIDDEN_HEADERS` sets another list. Events that were stored before this version keep what they had.
+
 ### Usage of the mocks
 
 Castle Mock counts the calls of the mocks, so that projects that nobody calls any more can be found. A mock that nobody edits can still be called every day by tests; the counters tell the difference.

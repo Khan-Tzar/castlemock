@@ -18,6 +18,7 @@ import React, {PureComponent} from 'react'
 import { HashRouter as Router, Route, Switch, Redirect } from "react-router-dom";
 import '../css/Main.css';
 import {NewMyTestLine, SwitchedOffNote} from "./project/utility/MyTestResponse";
+import ReceivedRequests from "./project/events/ReceivedRequests";
 import Footer from './Footer'
 import Header from './Header'
 import ProjectOverview from './project/overview/ProjectOverview'
@@ -84,6 +85,7 @@ class MainContainer extends PureComponent {
                             <Route path="/web/soap/project/:projectId/port/:portId/operation/:operationId" component={SoapOperation} />
                             <Route path="/web/soap/project/:projectId/port/:portId" component={SoapPort} />
                             <Route path="/web/soap/project/:projectId/resource/:resourceId" component={SoapResource} />
+                            <Route path="/web/:type(rest|soap)/project/:projectId/events" component={ReceivedRequests} />
                             <Route path="/web/rest/project/:projectId" component={RestProject} />
                             <Route path="/web/soap/project/:projectId" component={SoapProject} />
                             <Route path="/web/user/:userId" component={User} />

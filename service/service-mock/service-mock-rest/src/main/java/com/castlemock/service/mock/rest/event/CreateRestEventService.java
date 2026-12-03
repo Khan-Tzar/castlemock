@@ -16,12 +16,14 @@
 
 package com.castlemock.service.mock.rest.event;
 
+import com.castlemock.service.core.event.EventRetention;
 import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
 import com.castlemock.model.core.ServiceTask;
 import com.castlemock.model.mock.rest.domain.RestEvent;
 import com.castlemock.service.mock.rest.event.input.CreateRestEventInput;
 import com.castlemock.service.mock.rest.event.output.CreateRestEventOutput;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
 /**
@@ -30,6 +32,10 @@ import org.springframework.beans.factory.annotation.Value;
  */
 @org.springframework.stereotype.Service
 public class CreateRestEventService extends AbstractRestEventService implements Service<CreateRestEventInput, CreateRestEventOutput> {
+
+    /** Not there in tests that build the service by hand: the shared store is used then */
+    @Autowired(required = false)
+    private EventRetention eventRetention;
 
     @Value("${rest.event.max}")
     private Integer restMaxEventCount;
@@ -45,10 +51,20 @@ public class CreateRestEventService extends AbstractRestEventService implements 
     @Override
     public ServiceResult<CreateRestEventOutput> process(ServiceTask<CreateRestEventInput> serviceTask) {
         final CreateRestEventInput input = serviceTask.getInput();
-        if(count() >= restMaxEventCount){
-            repository.deleteOldestEvent();
+        if (eventRetention == null || eventRetention.isEmpty()) {
+            // No project keeps its events its own way: the shared store, as it always was
+            if(count() >= restMaxEventCount){
+                repository.deleteOldestEvent();
+            }
+            final RestEvent createdRestEvent = save(input.getRestEvent());
+            return createServiceResult(CreateRestEventOutput.builder()
+                    .createdRestEvent(createdRestEvent)
+                    .build());
         }
         final RestEvent createdRestEvent = save(input.getRestEvent());
+        eventRetention.toDelete("REST", createdRestEvent.getProjectId(), repository.findAll(), RestEvent::getProjectId,
+                        RestEvent::getStartDate, restMaxEventCount, System.currentTimeMillis())
+                .forEach(event -> repository.delete(event.getId()));
         return createServiceResult(CreateRestEventOutput.builder()
                 .createdRestEvent(createdRestEvent)
                 .build());
