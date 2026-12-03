@@ -6,6 +6,7 @@ Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of
 ## Unreleased
 
 ### Added
+- A domain login that Active Directory refuses because the account is locked, the password has expired or must be changed, or the account is disabled or has expired, is no longer answered like a wrong password. The login page says which of the three it is and what to do, also when a local user is being connected to a domain account, and the log line of the refused login names the reason. The REST API gives it as `reason` of the answer 401: `LDAP_ACCOUNT_LOCKED`, `LDAP_PASSWORD_EXPIRED` or `LDAP_ACCOUNT_NOT_ACTIVE`.
 - `CASTLEMOCK_LDAP_URL` takes several LDAP servers, separated by a space or a comma, and `CASTLEMOCK_LDAP_BASE` is added to each of them. They are tried in the given order: the next one is used only when the one before it cannot be reached. A server that cannot be reached is left out for 60 seconds, so that not every login waits for its connect timeout. The log names the servers at the start, the server that does not answer and the one that took over. A wrong password is not sent to the next server. One address works as before. See *Several LDAP servers* in the README.
 
 ### Changed

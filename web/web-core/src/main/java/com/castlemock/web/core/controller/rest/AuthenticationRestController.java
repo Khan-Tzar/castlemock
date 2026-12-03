@@ -27,6 +27,7 @@ import com.castlemock.web.core.model.authentication.AuthenticationRequest;
 import com.castlemock.web.core.model.authentication.AuthenticationResponse;
 import com.castlemock.web.core.model.authentication.LinkLdapAccountRequest;
 import com.castlemock.web.core.model.authentication.LoginSettingsResponse;
+import com.castlemock.web.core.security.DomainAccountException;
 import com.castlemock.web.core.security.LdapAccountLinkException;
 import com.castlemock.web.core.security.LdapAccountLinker;
 import com.castlemock.web.core.security.UserDirectoryDetails;
@@ -100,6 +101,12 @@ public class AuthenticationRestController extends AbstractRestController {
                 LOGGER.warn("Login refused for the user {}: {}", printable(request.getUsername()), printable(exception.getMessage()));
                 throw exception;
             }
+            if (exception instanceof DomainAccountException domainAccount) {
+                // The LDAP login has written the reason in the line before this one
+                LOGGER.warn("Login refused for the user {}: {}", printable(request.getUsername()), domainAccount.getState().getText());
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(new AuthenticationFailureResponse(true, domainAccount.getState().name()));
+            }
             if (linker.isLocalUser(request.getUsername())) {
                 LOGGER.warn("Login refused for the user {}: it has a local login and the local password is wrong", printable(request.getUsername()));
             } else if (LdapAccountLinker.LOCAL_ACCOUNT.equals(request.getAccountType().orElse(null))) {
@@ -168,7 +175,8 @@ public class AuthenticationRestController extends AbstractRestController {
                     printable(request.getUsername()), printable(request.getLdapUsername()),
                     printable(exception.getMessage()), exception.getReason());
             final HttpStatus status = switch (exception.getReason()) {
-                case LOCAL_CREDENTIALS, LDAP_CREDENTIALS -> HttpStatus.UNAUTHORIZED;
+                case LOCAL_CREDENTIALS, LDAP_CREDENTIALS, LDAP_ACCOUNT_LOCKED, LDAP_PASSWORD_EXPIRED,
+                     LDAP_ACCOUNT_NOT_ACTIVE -> HttpStatus.UNAUTHORIZED;
                 case LDAP_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
                 case USERNAME_TAKEN -> HttpStatus.CONFLICT;
             };

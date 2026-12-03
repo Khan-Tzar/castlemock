@@ -35,7 +35,10 @@ public class AuthenticationFailureResponse {
         return ldapLogin;
     }
 
-    /** Why the user could not be connected to the LDAP account */
+    /**
+     * Why the user could not be connected to the LDAP account, or why the directory refused the
+     * login when it was not a wrong password: the account is locked, expired or disabled
+     */
     public String getReason() {
         return reason;
     }

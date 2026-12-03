@@ -25,6 +25,12 @@ public class LdapAccountLinkException extends RuntimeException {
         LOCAL_CREDENTIALS,
         /** LDAP did not accept the name and password of the LDAP account */
         LDAP_CREDENTIALS,
+        /** The LDAP account is locked after too many wrong passwords */
+        LDAP_ACCOUNT_LOCKED,
+        /** The password of the LDAP account has expired or must be changed */
+        LDAP_PASSWORD_EXPIRED,
+        /** The LDAP account is disabled or has expired */
+        LDAP_ACCOUNT_NOT_ACTIVE,
         /** The LDAP server cannot be reached */
         LDAP_UNAVAILABLE,
         /** Another user of Castle Mock already has the name of the LDAP account */

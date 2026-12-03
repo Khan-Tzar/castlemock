@@ -139,7 +139,7 @@ public class LdapSecurityConfig {
 
     private static BindAuthenticator authenticator(final BaseLdapPathContextSource ldapContextSource,
                                                    final LdapProperties properties) {
-        final BindAuthenticator authenticator = new BindAuthenticator(ldapContextSource);
+        final BindAuthenticator authenticator = new DomainAccountBindAuthenticator(ldapContextSource);
         authenticator.setUserSearch(userSearch(ldapContextSource, properties));
         return authenticator;
     }
