@@ -43,6 +43,7 @@ import com.castlemock.service.mock.rest.project.input.UpdateRestMethodsStatusInp
 import com.castlemock.service.mock.rest.project.output.IdentifyRestMethodOutput;
 import com.castlemock.web.core.controller.AbstractController;
 import com.castlemock.web.core.utility.HttpMessageSupport;
+import com.castlemock.web.core.scenario.MockScenario;
 import com.castlemock.web.core.monitoring.MockMetrics;
 import com.castlemock.web.mock.rest.model.RestException;
 import com.castlemock.web.mock.rest.model.RestMockResponseNotFoundException;
@@ -99,6 +100,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
 
     private final ServletContext servletContext;
     private MockMetrics mockMetrics;
+    private MockScenario mockScenario = new MockScenario();
     private final RestClient restClient;
 
     protected AbstractRestServiceController(final ServiceProcessor serviceProcessor,
@@ -166,6 +168,17 @@ public abstract class AbstractRestServiceController extends AbstractController {
                 mockMetrics.recordCall("REST", metricProject, metricResult, System.nanoTime() - started);
             }
         }
+    }
+
+    @Autowired(required = false)
+    public void setMockScenario(final MockScenario mockScenario) {
+        this.mockScenario = mockScenario;
+    }
+
+    /** A value of a request header, made safe for a message and a line of the log */
+    private static String printable(final String value) {
+        final String cleaned = value.replaceAll("[\\p{Cntrl}]", "?");
+        return cleaned.length() > 100 ? cleaned.substring(0, 100) + "..." : cleaned;
     }
 
     /** The numbers for the monitoring. Not set in tests that build the controller by hand */
@@ -396,6 +409,17 @@ public abstract class AbstractRestServiceController extends AbstractController {
                                         final RestMethod restMethod,
                                         final Map<String, Set<String>> pathParameters,
                                         final HttpServletRequest httpServletRequest) {
+        // A request that names its response gets that one, enabled or not. The strategy of the
+        // method is not asked and the sequence does not move on
+        final Optional<String> scenario = mockScenario.requested(restRequest.getHttpHeaders());
+        if (scenario.isPresent()) {
+            final RestMockResponse named = MockScenario.find(restMethod.getMockResponses(), RestMockResponse::getName,
+                            candidate -> RestMockResponseStatus.ENABLED.equals(candidate.getStatus()), scenario.get())
+                    .orElseThrow(() -> new RestMockResponseNotFoundException("No mock response named \"" + printable(scenario.get())
+                            + "\" for the method " + restMethod.getName() + " (asked for with the header " + mockScenario.getHeader() + ")"));
+            return toRestResponse(named, restRequest, pathParameters, httpServletRequest);
+        }
+
         // Extract the accept-header value.
         final Collection<String> acceptHeaderValues = getHeaderValues(ACCEPT_HEADER, restRequest.getHttpHeaders());
 
@@ -508,6 +532,13 @@ public abstract class AbstractRestServiceController extends AbstractController {
             throw new RestMockResponseNotFoundException("No mocked response created for operation " + restMethod.getName());
         }
 
+        return toRestResponse(mockResponse, restRequest, pathParameters, httpServletRequest);
+    }
+
+    private RestResponse toRestResponse(final RestMockResponse mockResponse,
+                                        final RestRequest restRequest,
+                                        final Map<String, Set<String>> pathParameters,
+                                        final HttpServletRequest httpServletRequest) {
         String body = mockResponse.getBody().orElse(null);
         if (mockResponse.getUsingExpressions().orElse(false)) {
             final Map<String, ExpressionArgument<?>> externalInput = new ExternalInputBuilder()
