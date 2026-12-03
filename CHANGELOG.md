@@ -3,6 +3,17 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Added
+- `CASTLEMOCK_LDAP_URL` takes several LDAP servers, separated by a space or a comma, and `CASTLEMOCK_LDAP_BASE` is added to each of them. They are tried in the given order: the next one is used only when the one before it cannot be reached. A server that cannot be reached is left out for 60 seconds, so that not every login waits for its connect timeout. The log names the servers at the start, the server that does not answer and the one that took over. A wrong password is not sent to the next server. One address works as before. See *Several LDAP servers* in the README.
+
+### Changed
+- The LDAP searches open a new connection for each login. The pool of connections is not used any more: a pooled connection to a server that stopped answering made every login wait for the read timeout.
+
+### Fixed
+- Two addresses in `CASTLEMOCK_LDAP_URL` together with `CASTLEMOCK_LDAP_BASE` did not start: the base DN was added only to the last address.
+
 ## 1.79
 
 ### Fixed

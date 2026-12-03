@@ -17,6 +17,7 @@
 package com.castlemock.app.config;
 
 import com.castlemock.app.config.ldap.LdapEnabledCondition;
+import com.castlemock.app.config.ldap.LdapProperties;
 import com.castlemock.app.config.ldap.LdapUserAuthenticationProvider;
 import com.castlemock.app.config.ldap.LocalFallbackUserDetailsService;
 import com.castlemock.model.core.ServiceProcessor;
@@ -42,6 +43,8 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.List;
 
 /**
  * The class {@link SecurityConfig} provides the configuration for the entire Castle Mock security
@@ -91,8 +94,10 @@ public class SecurityConfig {
                 http.getSharedObject(AuthenticationManagerBuilder.class);
         final LdapUserAuthenticationProvider ldapAuthenticationProvider = this.ldapAuthenticationProvider.getIfAvailable();
         if (ldapAuthenticationProvider != null) {
-            LOGGER.info("The LDAP login is on, the server is {}, the base DN is \"{}\"",
-                    environment.getProperty(LdapEnabledCondition.URL_PROPERTY, "").trim(),
+            final List<String> servers = LdapProperties.toUrls(environment.getProperty(LdapEnabledCondition.URL_PROPERTY, ""));
+            LOGGER.info("The LDAP login is on, {} {}, the base DN is \"{}\"",
+                    servers.size() == 1 ? "the server is" : "the servers are tried in this order:",
+                    String.join(", ", servers),
                     environment.getProperty("castlemock.ldap.base", "").trim());
             // The local password is tried first: a local user with the right local password is let
             // in without LDAP being asked, so a local password is never sent to the LDAP server as a

@@ -17,6 +17,7 @@ package com.castlemock.app.config.ldap;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -27,7 +28,10 @@ import java.util.List;
 @ConfigurationProperties(prefix = "castlemock.ldap")
 public class LdapProperties {
 
-    /** The address of the server, for example ldaps://ldap.example.com:636 */
+    /**
+     * The address of the server, for example ldaps://ldap.example.com:636. Several addresses are
+     * separated by a space or a comma and tried in that order.
+     */
     private String url;
     /** The base DN that all the searches start from, for example dc=example,dc=com */
     private String base = "";
@@ -209,6 +213,27 @@ public class LdapProperties {
 
     public void setUrl(final String url) {
         this.url = url;
+    }
+
+    /**
+     * @return The addresses of the servers in the order in which they are tried
+     */
+    public List<String> getUrls() {
+        return toUrls(url);
+    }
+
+    /**
+     * A comma separates addresses, but it is also part of a base DN that is written inside an
+     * address (ldap://host/dc=example,dc=com). So a comma splits only before the next scheme.
+     */
+    public static List<String> toUrls(final String value) {
+        if (value == null) {
+            return List.of();
+        }
+        return Arrays.stream(value.trim().split("\\s+|,\\s*(?=ldaps?://)"))
+                .map(String::trim)
+                .filter(address -> !address.isEmpty())
+                .toList();
     }
 
     public String getBase() {
