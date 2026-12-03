@@ -15,6 +15,7 @@
  */
 
 import React, {PureComponent} from 'react';
+import {EventScenario} from "../../project/utility/ScenarioHeader";
 import axios from "axios";
 import validateErrorResponse from "../../../utility/HttpResponseValidator";
 import {Link} from "react-router-dom";
@@ -126,6 +127,7 @@ class RestEvent extends PureComponent {
                             <dt className="col-sm-3 content-title">Method type</dt>
                             <dd className="col-sm-9">{this.state.event.request.httpMethod}</dd>
                         </dl>
+                        <EventScenario event={this.state.event}/>
                     </div>
                     <div>
                         <Tabs defaultActiveKey="request">

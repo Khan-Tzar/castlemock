@@ -15,6 +15,7 @@
  */
 
 import React, {PureComponent} from 'react';
+import {EventScenario} from "../../project/utility/ScenarioHeader";
 import axios from "axios";
 import validateErrorResponse from "../../../utility/HttpResponseValidator";
 import {Link} from "react-router-dom";
@@ -91,7 +92,7 @@ class SoapEvent extends PureComponent {
                     </div>
                     <div className="content-top">
                         <div className="title">
-                            <h1>REST event: {this.state.event.id}</h1>
+                            <h1>SOAP event: {this.state.event.id}</h1>
                         </div>
                     </div>
                     <div className="content-summary">
@@ -127,6 +128,7 @@ class SoapEvent extends PureComponent {
                             <dt className="col-sm-3 content-title">Method type</dt>
                             <dd className="col-sm-9">{this.state.event.request.httpMethod}</dd>
                         </dl>
+                        <EventScenario event={this.state.event}/>
                     </div>
                     <div>
                         <Tabs defaultActiveKey="request">

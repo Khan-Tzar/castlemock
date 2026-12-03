@@ -16,6 +16,7 @@
 
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
+import {ScenarioLine} from "../../utility/ScenarioHeader";
 import axios from "axios";
 import { withRouter } from "react-router";
 import Tabs from 'react-bootstrap/Tabs'
@@ -238,6 +239,7 @@ class SoapMockResponse extends PureComponent {
                             <dt className="col-sm-3 content-title">Name</dt>
                             <dd className="col-sm-9"><input value={this.state.updateMockResponse.name} onChange={this.setName}/></dd>
                         </dl>
+                        <ScenarioLine name={this.state.mockResponse.name} target="operation"/>
                         <dl className="row">
                             <dt className="col-sm-3 content-title">HTTP Status code</dt>
                             <dd className="col-sm-9"><input type="number" value={this.state.updateMockResponse.httpStatusCode} onChange={this.setHttpStatusCode}/></dd>

@@ -148,6 +148,22 @@ An LDAP account can be connected to one user only. When its name is already the 
 
 Remove `CASTLEMOCK_LDAP_URL` or leave it empty and start again. The users that are not connected sign in with their local password as before, and users can be created again. A connected user has no local password that anybody knows: it was replaced when the user was connected, and the users that LDAP created never had one. Such a user cannot sign in while LDAP is off until an administrator sets a new password for it in the user page. The mark that a user is connected stays, so the user signs in with the domain account again when LDAP is switched back on. A password that was set for a connected user meanwhile stops working then: with LDAP on a connected user signs in with the domain account only.
 
+### A response for one request only
+
+A request can name the mock response that it wants with the header `X-Mock-Scenario`:
+
+    curl -H "X-Mock-Scenario: Inactive company" http://localhost:8080/castlemock/mock/rest/project/<id>/application/<id>/company/42
+
+- The request is answered with the response of that name of the called method (REST) or operation (SOAP). Nothing is switched on or off, so everybody else who calls the same mock is answered as before.
+- A disabled response can be named too. Enabled and disabled stays the choice for the requests without the header.
+- Without the header nothing changes: the response strategy of the method or operation decides, as before. A named response does not move a sequence on.
+- A name that the method or operation does not have is answered with the reason, a REST 404 or a SOAP fault, and never with another response.
+- The name is compared without regard to upper and lower case. A header holds plain characters only, so a name with other letters is sent percent-encoded (`%D0%9D%D0%B5...`). The page of a mock response shows the header line ready to copy.
+- The page of an event shows which response the request asked for and which one was given.
+- It works for a method or operation with the status *Mocked*. The other statuses (forwarded, recording, echo) do not choose among mock responses.
+
+`CASTLEMOCK_MOCK_SCENARIO_HEADER` sets another name for the header.
+
 ### Health check and metrics
 
 Two addresses for the monitoring answer without a sign-in:

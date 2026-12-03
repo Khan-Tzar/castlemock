@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Added
+- A request chooses its mock response with the header `X-Mock-Scenario: <name of the response>`, for REST and SOAP. Only that request gets the response; nothing is switched on or off for the others. A disabled response can be named, a name that does not exist is answered with a REST 404 or a SOAP fault that says so, and a request without the header is answered as before. `CASTLEMOCK_MOCK_SCENARIO_HEADER` sets another name for the header. The page of a mock response shows the header line ready to copy, and the page of an event shows the asked and the given response. See *A response for one request only* in the README.
+
 ## 1.80
 
 ### Added
