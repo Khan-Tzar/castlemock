@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
+import {loadProjectUsage, withUsage, usageColumns} from "../../utility/Usage";
 import {MyTestPanel, myTestColumn} from "../../utility/MyTestResponse";
 import ToolkitProvider, {Search} from "react-bootstrap-table2-toolkit";
 import BootstrapTable from "react-bootstrap-table-next";
@@ -68,7 +69,7 @@ class RestMethod extends PureComponent {
             dataField: 'httpStatusCode',
             text: 'HTTP status code',
             sort: true
-        }, myTestColumn(row => this.myTestPanel.current.open(row))];
+        }, ...usageColumns(() => this.state.usage), myTestColumn(row => this.myTestPanel.current.open(row))];
         this.myTestPanel = React.createRef();
 
         this.selectRow = {
@@ -94,6 +95,8 @@ class RestMethod extends PureComponent {
         };
 
         this.getMethod();
+
+        loadProjectUsage("rest", this.props.match.params.projectId).then(usage => this.setState({usage: usage}));
     }
     
     onRowSelect(value, mode) {
@@ -245,7 +248,7 @@ class RestMethod extends PureComponent {
                         <div className="table-result">
                             <ToolkitProvider bootstrap4
                                              columns={ this.columns}
-                                             data={this.state.method.mockResponses}
+                                             data={withUsage(this.state.method.mockResponses, this.state.usage, "response")}
                                              keyField="id"
                                              search>
                                 {
@@ -255,7 +258,7 @@ class RestMethod extends PureComponent {
                                                 <SearchBar {...props.searchProps} className={"table-filter-field"}/>
                                             </div>
                                             <BootstrapTable {...props.baseProps} bootstrap4
-                                                            data={this.state.method.mockResponses} columns={this.columns}
+                                                            data={withUsage(this.state.method.mockResponses, this.state.usage, "response")} columns={this.columns}
                                                             defaultSorted={this.defaultSort} keyField='id' hover
                                                             selectRow={this.selectRow}
                                                             noDataIndication="No mocked responses"

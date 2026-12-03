@@ -35,6 +35,18 @@ class System extends PureComponent {
         this.getSystem();
         this.getContact();
         this.getUsage();
+        this.getUnused(90);
+    }
+
+    getUnused(days) {
+        axios
+            .get(process.env.PUBLIC_URL + "/api/rest/core/usage/unused", {params: {days: days}})
+            .then(response => {
+                this.setState({unused: response.data, unusedDays: days});
+            })
+            .catch(() => {
+                // The page works without this list
+            });
     }
 
     getUsage() {
@@ -181,6 +193,47 @@ class System extends PureComponent {
                                     <dt className="col-sm-4 content-title">Mock responses that were switched off</dt>
                                     <dd className="col-sm-6" id="usageSwitchedOff">{this.state.usage.SWITCHED_OFF}</dd>
                                 </dl>
+                            </div>
+                        </div>
+                    }
+                    {this.state.unused &&
+                        <div>
+                            <div className="content-top">
+                                <div className="title">
+                                    <h2>Unused projects</h2>
+                                </div>
+                            </div>
+                            <div className="content-summary" id="unusedProjects">
+                                <p>The projects that were not called for the chosen time. Calls are counted since {new Date(this.state.unused.since).toLocaleDateString()}:
+                                    a project that shows <em>never</em> was not called since then. Nothing is deleted here.</p>
+                                <div className="form-inline mb-2">
+                                    <label className="mr-2" htmlFor="unusedDays">No call for</label>
+                                    <select id="unusedDays" className="form-control mr-2" value={this.state.unusedDays}
+                                            onChange={event => this.getUnused(Number(event.target.value))}>
+                                        <option value="30">30 days</option>
+                                        <option value="90">90 days</option>
+                                        <option value="180">180 days</option>
+                                        <option value="365">one year</option>
+                                    </select>
+                                    <a className="btn btn-outline-secondary" id="unusedDownload"
+                                       href={process.env.PUBLIC_URL + "/api/rest/core/usage/unused?format=csv&days=" + this.state.unusedDays}>Download as CSV</a>
+                                </div>
+                                <table className="table table-sm table-striped" id="unusedTable">
+                                    <thead>
+                                    <tr><th>Type</th><th>Name</th><th>Last called</th><th>Last change</th></tr>
+                                    </thead>
+                                    <tbody>
+                                    {this.state.unused.projects.map(project => (
+                                        <tr key={project.type + project.id}>
+                                            <td>{project.type.toUpperCase()}</td>
+                                            <td><a href={"#/web/" + project.type + "/project/" + project.id}>{project.name}</a></td>
+                                            <td>{project.lastCall ? new Date(project.lastCall).toLocaleString() : "never"}</td>
+                                            <td>{project.updated ? new Date(project.updated).toLocaleDateString() : ""}</td>
+                                        </tr>
+                                    ))}
+                                    </tbody>
+                                </table>
+                                <p className="small text-muted mb-0">{this.state.unused.projects.length} projects.</p>
                             </div>
                         </div>
                     }

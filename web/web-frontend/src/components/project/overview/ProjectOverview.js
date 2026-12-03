@@ -19,6 +19,7 @@ import BootstrapTable from 'react-bootstrap-table-next';
 import ToolkitProvider, {Search} from 'react-bootstrap-table2-toolkit';
 import PaginationFactory from "react-bootstrap-table2-paginator";
 import axios from "axios";
+import {loadProjectsUsage, withProjectsUsage, usageColumns, sinceText} from "../utility/Usage";
 import {Link} from "react-router-dom";
 import Badge from 'react-bootstrap/Badge'
 import {faTrash, faFile, faCloudUploadAlt, faCheckCircle} from '@fortawesome/free-solid-svg-icons'
@@ -73,7 +74,7 @@ class ProjectOverview extends PureComponent {
             dataField: 'description',
             text: 'Description',
             sort: true
-        }];
+        }, ...usageColumns(() => this.state.usage)];
 
         this.deleteColumns = [{
             dataField: 'id',
@@ -122,7 +123,8 @@ class ProjectOverview extends PureComponent {
             unauthorized: false
         };
 
-        this.getProjects()
+        this.getProjects();
+        loadProjectsUsage().then(usage => this.setState({usage: usage}));
     }
 
     setNewProjectName(name) {
@@ -313,10 +315,13 @@ class ProjectOverview extends PureComponent {
                         </AuthenticationContext.Consumer>
                     </div>
                     <div className="panel panel-primary table-panel">
+                        {this.state.usage &&
+                            <p className="text-muted small mb-1" id="usageSince">{sinceText(this.state.usage)} Sort by <em>Last called</em> to see the unused projects first.</p>
+                        }
                         <div className="table-result">
                             <ToolkitProvider bootstrap4
                                              columns={ this.columns}
-                                             data={ this.state.projects }
+                                             data={ withProjectsUsage(this.state.projects, this.state.usage) }
                                              keyField="id"
                                              search>
                                 {
@@ -326,7 +331,7 @@ class ProjectOverview extends PureComponent {
                                                 <SearchBar { ...props.searchProps } className={"table-filter-field"} />
                                             </div>
                                             <div>
-                                                <BootstrapTable { ...props.baseProps } bootstrap4 data={this.state.projects} columns={this.columns}
+                                                <BootstrapTable { ...props.baseProps } bootstrap4 data={withProjectsUsage(this.state.projects, this.state.usage)} columns={this.columns}
                                                                 defaultSorted={ this.defaultSort } keyField='id' hover
                                                                 selectRow={ this.selectRow }
                                                                 striped

@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
+import {loadProjectUsage, withUsage, usageColumns} from "../../utility/Usage";
 import ToolkitProvider, {Search} from "react-bootstrap-table2-toolkit";
 import BootstrapTable from "react-bootstrap-table-next";
 import PaginationFactory from "react-bootstrap-table2-paginator";
@@ -79,7 +80,7 @@ class RestApplication extends PureComponent {
             dataField: 'statusCount.ECHO',
             text: 'Echo',
             sort: true
-        }];
+        }, ...usageColumns(() => this.state.usage)];
 
         this.updateColumns = [{
             dataField: 'id',
@@ -112,6 +113,8 @@ class RestApplication extends PureComponent {
         };
 
         this.getApplication();
+
+        loadProjectUsage("rest", this.props.match.params.projectId).then(usage => this.setState({usage: usage}));
     }
 
     onRowSelect(value, mode) {
@@ -212,7 +215,7 @@ class RestApplication extends PureComponent {
                         <div className="table-result">
                             <ToolkitProvider bootstrap4
                                              columns={ this.columns}
-                                             data={this.state.application.resources}
+                                             data={withUsage(this.state.application.resources, this.state.usage, "resource")}
                                              keyField="id"
                                              search>
                                 {
@@ -222,7 +225,7 @@ class RestApplication extends PureComponent {
                                                 <SearchBar {...props.searchProps} className={"table-filter-field"}/>
                                             </div>
                                             <BootstrapTable {...props.baseProps} bootstrap4
-                                                            data={this.state.application.resources} columns={this.columns}
+                                                            data={withUsage(this.state.application.resources, this.state.usage, "resource")} columns={this.columns}
                                                             defaultSorted={this.defaultSort} keyField='id' hover
                                                             selectRow={this.selectRow}
                                                             pagination={ PaginationFactory() }/>
