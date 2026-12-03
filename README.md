@@ -148,6 +148,19 @@ An LDAP account can be connected to one user only. When its name is already the 
 
 Remove `CASTLEMOCK_LDAP_URL` or leave it empty and start again. The users that are not connected sign in with their local password as before, and users can be created again. A connected user has no local password that anybody knows: it was replaced when the user was connected, and the users that LDAP created never had one. Such a user cannot sign in while LDAP is off until an administrator sets a new password for it in the user page. The mark that a user is connected stays, so the user signs in with the domain account again when LDAP is switched back on. A password that was set for a connected user meanwhile stops working then: with LDAP on a connected user signs in with the domain account only.
 
+### Usage of the mocks
+
+Castle Mock counts the calls of the mocks, so that projects that nobody calls any more can be found. A mock that nobody edits can still be called every day by tests; the counters tell the difference.
+
+- For every project, port or application, resource, operation or method and mock response it keeps the number of calls, the calls of each of the last 31 days and the time of the last call.
+- The project list and the tables of the project pages have two more columns, *Calls, 30 days* and *Last called*. They sort like the other columns: sort by *Last called* to see the unused ones first. A mock response that was never given shows 0 and *never*.
+- The counting starts with this version. The pages say since when it counts (the title of the column, and a line above the project list), so that *never* is not read wrongly in the first weeks.
+- An administrator finds on the page *System* the projects with no call for 30 days, 90 days, half a year or a year, with the last change, and can download the list as a CSV file.
+- The counters are kept in `usage/usage.json` of the data folder. A call only adds to counters in memory; they are written once a minute and when Castle Mock stops, so counting does not slow down the answers. A stop without warning (a killed container) loses at most the last minute.
+- Nothing is deleted automatically.
+
+REST API: `GET /api/rest/core/usage/projects`, `GET /api/rest/core/usage/project/{rest|soap}/{projectId}` and, for an administrator, `GET /api/rest/core/usage/unused?days=90` (`&format=csv` for the file).
+
 ### A response only for your test
 
 When you need one mock response for a test, you do not have to switch the other responses off. Switching off changes the answer for everybody who calls the mock, and a response that is left switched off stays that way. Two ways give a response to your test only:

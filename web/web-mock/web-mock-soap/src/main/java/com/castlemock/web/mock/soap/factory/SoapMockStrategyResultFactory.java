@@ -29,6 +29,7 @@ import com.castlemock.model.mock.soap.domain.SoapResponse;
 import com.castlemock.model.mock.soap.domain.SoapResponseStrategy;
 import com.castlemock.service.mock.soap.project.input.UpdateCurrentMockResponseSequenceIndexInput;
 import com.castlemock.web.core.scenario.MockChoice;
+import com.castlemock.web.core.usage.MockUsage;
 import com.castlemock.web.mock.soap.model.SoapMockResponseNotFoundException;
 import com.castlemock.web.mock.soap.converter.SoapMockResponseConverter;
 import com.castlemock.web.mock.soap.stategy.SoapStrategyResult;
@@ -75,6 +76,7 @@ public class SoapMockStrategyResultFactory {
             throw new SoapMockResponseNotFoundException(exception.getMessage());
         }
         if (chosen.isPresent()) {
+            MockUsage.markResponse(httpServletRequest, chosen.get().getId());
             return SoapStrategyResult.builder()
                     .response(SoapMockResponseConverter.toSoapResponse(chosen.get(), getBody(chosen.get(), request, httpServletRequest)))
                     .build();
@@ -122,6 +124,7 @@ public class SoapMockStrategyResultFactory {
             return SoapStrategyResult.builder().build();
         }
 
+        MockUsage.markResponse(httpServletRequest, mockResponse.getId());
         final String body = getBody(mockResponse, request, httpServletRequest);
         final SoapResponse response = SoapMockResponseConverter.toSoapResponse(mockResponse, body);
         return SoapStrategyResult.builder()

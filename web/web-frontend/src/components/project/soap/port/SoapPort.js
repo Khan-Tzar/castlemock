@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
+import {loadProjectUsage, withUsage, usageColumns} from "../../utility/Usage";
 import ToolkitProvider, {Search} from "react-bootstrap-table2-toolkit";
 import BootstrapTable from "react-bootstrap-table-next";
 import PaginationFactory from "react-bootstrap-table2-paginator";
@@ -79,7 +80,7 @@ class SoapPort extends PureComponent {
             sort: true,
             headerStyle: this.statusHeaderStyle,
             formatter: this.statusFormat
-        }];
+        }, ...usageColumns(() => this.state.usage)];
 
         this.selectRow = {
             mode: 'checkbox',
@@ -102,6 +103,8 @@ class SoapPort extends PureComponent {
         };
 
         this.getPort();
+
+        loadProjectUsage("soap", this.props.match.params.projectId).then(usage => this.setState({usage: usage}));
     }
 
     methodHeaderStyle() {
@@ -261,7 +264,7 @@ class SoapPort extends PureComponent {
                         <div className="table-result">
                             <ToolkitProvider bootstrap4
                                              columns={ this.columns}
-                                             data={this.state.port.operations}
+                                             data={withUsage(this.state.port.operations, this.state.usage, "target")}
                                              keyField="id"
                                              search>
                                 {
@@ -271,7 +274,7 @@ class SoapPort extends PureComponent {
                                                 <SearchBar {...props.searchProps} className={"table-filter-field"}/>
                                             </div>
                                             <BootstrapTable {...props.baseProps} bootstrap4
-                                                            data={this.state.port.operations} columns={this.columns}
+                                                            data={withUsage(this.state.port.operations, this.state.usage, "target")} columns={this.columns}
                                                             defaultSorted={this.defaultSort} keyField='id' hover
                                                             selectRow={this.selectRow}
                                                             striped

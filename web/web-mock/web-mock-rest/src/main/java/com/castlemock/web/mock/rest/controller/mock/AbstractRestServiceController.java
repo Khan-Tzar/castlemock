@@ -44,6 +44,7 @@ import com.castlemock.service.mock.rest.project.output.IdentifyRestMethodOutput;
 import com.castlemock.web.core.controller.AbstractController;
 import com.castlemock.web.core.utility.HttpMessageSupport;
 import com.castlemock.web.core.scenario.MockChoice;
+import com.castlemock.web.core.usage.MockUsage;
 import com.castlemock.web.core.monitoring.MockMetrics;
 import com.castlemock.web.mock.rest.model.RestException;
 import com.castlemock.web.mock.rest.model.RestMockResponseNotFoundException;
@@ -101,6 +102,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
     private final ServletContext servletContext;
     private MockMetrics mockMetrics;
     private MockChoice mockChoice = new MockChoice();
+    private MockUsage mockUsage = new MockUsage();
     private final RestClient restClient;
 
     protected AbstractRestServiceController(final ServiceProcessor serviceProcessor,
@@ -168,6 +170,11 @@ public abstract class AbstractRestServiceController extends AbstractController {
                 mockMetrics.recordCall("REST", metricProject, metricResult, System.nanoTime() - started);
             }
         }
+    }
+
+    @Autowired(required = false)
+    public void setMockUsage(final MockUsage mockUsage) {
+        this.mockUsage = mockUsage;
     }
 
     @Autowired(required = false)
@@ -289,6 +296,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
             serviceProcessor.processAsync(CreateRestEventInput.builder()
                     .restEvent(event)
                     .build());
+            mockUsage.record("REST", projectId, applicationId, resourceId, restMethod.getId(), httpServletRequest);
         }
     }
 
@@ -539,6 +547,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
                                         final RestRequest restRequest,
                                         final Map<String, Set<String>> pathParameters,
                                         final HttpServletRequest httpServletRequest) {
+        MockUsage.markResponse(httpServletRequest, mockResponse.getId());
         String body = mockResponse.getBody().orElse(null);
         if (mockResponse.getUsingExpressions().orElse(false)) {
             final Map<String, ExpressionArgument<?>> externalInput = new ExternalInputBuilder()

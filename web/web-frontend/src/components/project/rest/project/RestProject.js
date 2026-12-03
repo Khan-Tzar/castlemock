@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
+import {loadProjectUsage, withUsage, usageColumns} from "../../utility/Usage";
 import ToolkitProvider, {Search} from "react-bootstrap-table2-toolkit";
 import BootstrapTable from "react-bootstrap-table-next";
 import PaginationFactory from "react-bootstrap-table2-paginator";
@@ -82,7 +83,7 @@ class RestProject extends PureComponent {
             dataField: 'statusCount.ECHO',
             text: 'Echo',
             sort: true
-        }];
+        }, ...usageColumns(() => this.state.usage)];
 
         this.selectRow = {
             mode: 'checkbox',
@@ -104,6 +105,8 @@ class RestProject extends PureComponent {
         };
 
         this.getProject();
+
+        loadProjectUsage("rest", this.props.match.params.projectId).then(usage => this.setState({usage: usage}));
     }
 
     onRowSelect(value, mode) {
@@ -244,7 +247,7 @@ class RestProject extends PureComponent {
                         <div className="table-result">
                             <ToolkitProvider bootstrap4
                                              columns={ this.columns}
-                                             data={this.state.project.applications}
+                                             data={withUsage(this.state.project.applications, this.state.usage, "group")}
                                              keyField="id"
                                              search>
                                 {
@@ -254,7 +257,7 @@ class RestProject extends PureComponent {
                                                 <SearchBar {...props.searchProps} className={"table-filter-field"}/>
                                             </div>
                                             <BootstrapTable {...props.baseProps} bootstrap4
-                                                            data={this.state.project.applications} columns={this.columns}
+                                                            data={withUsage(this.state.project.applications, this.state.usage, "group")} columns={this.columns}
                                                             defaultSorted={this.defaultSort} keyField='id' hover
                                                             selectRow={this.selectRow}
                                                             noDataIndication="Click on the 'Upload' to upload a REST API definition"
