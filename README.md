@@ -148,6 +148,41 @@ An LDAP account can be connected to one user only. When its name is already the 
 
 Remove `CASTLEMOCK_LDAP_URL` or leave it empty and start again. The users that are not connected sign in with their local password as before, and users can be created again. A connected user has no local password that anybody knows: it was replaced when the user was connected, and the users that LDAP created never had one. Such a user cannot sign in while LDAP is off until an administrator sets a new password for it in the user page. The mark that a user is connected stays, so the user signs in with the domain account again when LDAP is switched back on. A password that was set for a connected user meanwhile stops working then: with LDAP on a connected user signs in with the domain account only.
 
+### Simulating faults
+
+A mock can play the faults of a real partner, to test how the calling system behaves when the partner is slow, does not answer, cuts the connection or fails now and then.
+
+| Fault | What the caller gets |
+|---|---|
+| Delay | The answer after a fixed time, or after a random time between two values |
+| No answer | Nothing. The connection stays open for a time (up to 300 seconds) and is closed then. Choose more than the timeout of the caller |
+| Dropped connection | The connection is closed at once, without an answer |
+| Broken answer, empty | The status and the headers of the answer, with an empty body |
+| Broken answer, cut | Half of the body under the length of the whole body, then the connection is closed |
+| Share of errors | A percentage of the calls gets a chosen mock response, for example the one with the status 500. The rest is answered as usual |
+
+**On an operation or method**: *Simulate a fault...* on its page. The fault is then played for everybody who calls it, until it is switched off or its time is over (15 minutes up to one day, or no end). While a fault is on, the page says so in red, with who set it and until when.
+
+**For one request only**: nothing is set, the request carries a header, and nobody else is affected:
+
+    X-Mock-Fault: delay=500
+    X-Mock-Fault: delay=200-800
+    X-Mock-Fault: no-answer=30
+    X-Mock-Fault: drop
+    X-Mock-Fault: empty
+    X-Mock-Fault: cut
+
+- A value that is not one of these is answered with the list of what is possible, a REST 404 or a SOAP fault.
+- The share of errors has no header: a request that wants the error response names it with `X-Mock-Scenario`.
+- The header and the temporary response of a test come before the share of errors, so a test gets the response that it asked for.
+- The page of an event shows which fault was played.
+- The fixed delay in the settings of an operation or method (*Simulate network delay*) keeps working as before and is added to every answer; the page shows it next to the fault.
+- A delayed or unanswered call holds a thread of the server while it waits. No delay and no silence is longer than 300 seconds, and at most 20 calls wait at the same time; the next ones are not held, so that the other mocks keep answering.
+- The faults are kept in `faults.json` of the data folder: a fault with no end is still on after a restart.
+- A dropped connection is cut the way of Tomcat. On another server the caller gets an answer that ends too early instead.
+
+`CASTLEMOCK_MOCK_FAULT_HEADER` sets another name for the header. REST API: `GET`, `PUT` and `DELETE /api/rest/core/mock/fault`.
+
 ### Checking the requests that a mock received
 
 A mock answers, but a test also has to know the other direction: whether the system under test sent the request at all, how often, and with the right content. Castle Mock keeps the received requests as events, and a test can ask for them.

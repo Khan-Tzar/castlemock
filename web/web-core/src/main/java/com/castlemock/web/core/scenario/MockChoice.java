@@ -17,6 +17,7 @@ package com.castlemock.web.core.scenario;
 
 import com.castlemock.model.core.http.HttpHeader;
 import com.castlemock.model.core.http.HttpParameter;
+import com.castlemock.web.core.fault.MockFaults;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -56,15 +57,23 @@ public class MockChoice {
     private final MockCaller caller;
     private final TemporaryResponses temporaryResponses;
     private final ResponseChoiceCounter counter;
+    private final MockFaults faults;
 
     /** For tests and for the parts that are built by hand: the defaults, nothing temporary */
     public MockChoice() {
-        this(new MockScenario(), new MockCaller(), new TemporaryResponses(), new ResponseChoiceCounter());
+        this(new MockScenario(), new MockCaller(), new TemporaryResponses(), new ResponseChoiceCounter(), new MockFaults());
+    }
+
+    public MockChoice(final MockScenario scenario, final MockCaller caller,
+                      final TemporaryResponses temporaryResponses, final ResponseChoiceCounter counter) {
+        this(scenario, caller, temporaryResponses, counter, new MockFaults());
     }
 
     @Autowired
     public MockChoice(final MockScenario scenario, final MockCaller caller,
-                      final TemporaryResponses temporaryResponses, final ResponseChoiceCounter counter) {
+                      final TemporaryResponses temporaryResponses, final ResponseChoiceCounter counter,
+                      final MockFaults faults) {
+        this.faults = Objects.requireNonNull(faults, "faults");
         this.scenario = Objects.requireNonNull(scenario, "scenario");
         this.caller = Objects.requireNonNull(caller, "caller");
         this.temporaryResponses = Objects.requireNonNull(temporaryResponses, "temporaryResponses");
@@ -104,6 +113,14 @@ public class MockChoice {
                         + " for " + temporary.get().caller());
             }
             return response;
+        }
+        // A share of the calls of an operation or method with that fault gets its chosen response.
+        // The header and the temporary response of a test come first: a test gets what it asked for
+        final Optional<String> share = faults.errorShare(kind, targetId, request);
+        if (share.isPresent()) {
+            return responses.stream()
+                    .filter(candidate -> share.get().equals(id.apply(candidate)))
+                    .findFirst();
         }
         return Optional.empty();
     }

@@ -34,6 +34,7 @@ import com.castlemock.service.mock.soap.project.output.LoadSoapResourceOutput;
 import com.castlemock.service.mock.soap.project.output.ReadSoapProjectOutput;
 import com.castlemock.web.core.controller.AbstractController;
 import com.castlemock.web.core.event.EventSecrets;
+import com.castlemock.web.core.fault.MockFaults;
 import com.castlemock.web.core.monitoring.MockMetrics;
 import com.castlemock.web.core.scenario.MockChoice;
 import com.castlemock.web.core.usage.MockUsage;
@@ -79,6 +80,7 @@ public abstract class AbstractSoapServiceController extends AbstractController {
     private MockChoice mockChoice = new MockChoice();
     private MockUsage mockUsage = new MockUsage();
     private EventSecrets eventSecrets = new EventSecrets();
+    private MockFaults mockFaults = new MockFaults();
 
     protected AbstractSoapServiceController(final ServiceProcessor serviceProcessor,
                                             final ServletContext servletContext,
@@ -137,6 +139,11 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                 mockMetrics.recordCall("SOAP", metricProject, metricResult, System.nanoTime() - started);
             }
         }
+    }
+
+    @Autowired(required = false)
+    public void setMockFaults(final MockFaults mockFaults) {
+        this.mockFaults = mockFaults;
     }
 
     @Autowired(required = false)
@@ -266,6 +273,18 @@ public abstract class AbstractSoapServiceController extends AbstractController {
         final Date startDate = new Date();
         SoapResponse response = null;
         try {
+            // A fault that is set on the operation or asked for by the request: a delay or a silence
+            // is waited here, and a closed connection ends the call without an answer
+            final MockFaults.Finish finish;
+            try {
+                finish = mockFaults.before("SOAP", soapOperation.getId(), request.getHttpHeaders(), httpServletRequest);
+            } catch (MockFaults.UnknownFaultException exception) {
+                throw new SoapMockResponseNotFoundException(exception.getMessage());
+            }
+            if (finish == MockFaults.Finish.DROP) {
+                mockFaults.drop(httpServletRequest);
+                return null;
+            }
             final SoapStrategy soapStrategy = this.strategyFactory.getStrategy(soapOperation);
             final SoapStrategyResult result =
                     soapStrategy.process(request, soapProjectId, soapPortId, soapOperation, httpServletRequest);
@@ -277,7 +296,14 @@ public abstract class AbstractSoapServiceController extends AbstractController {
 
             final HttpHeaders headers = getHttpHeaders(request, response);
             simulateNetworkDelay(soapOperation);
-            return new ResponseEntity<>(response.getBody(), headers,
+            if (finish == MockFaults.Finish.CUT) {
+                final java.util.Map<String, String> plain = new java.util.LinkedHashMap<>();
+                headers.forEach((name, values) -> plain.put(name, values.isEmpty() ? "" : values.get(0)));
+                mockFaults.cut(httpServletRequest, response.getHttpStatusCode(), plain, null,
+                        String.valueOf(response.getBody()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                return null;
+            }
+            return new ResponseEntity<>(finish == MockFaults.Finish.EMPTY ? null : response.getBody(), headers,
                     HttpStatus.valueOf(response.getHttpStatusCode()));
         } finally {
             final SoapEvent event = SoapEvent.builder()
@@ -292,6 +318,7 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                     .operationId(soapOperation.getId())
                     .caller(mockChoice.seen(httpServletRequest, soapOperation.getId()))
                     .chosenBy(mockChoice.chosenBy(httpServletRequest))
+                    .fault(mockFaults.played(httpServletRequest))
                     .build();
             this.serviceProcessor.processAsync(CreateSoapEventInput.builder()
                     .soapEvent(event)

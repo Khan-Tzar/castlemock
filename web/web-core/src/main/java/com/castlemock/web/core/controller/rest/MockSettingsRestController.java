@@ -15,6 +15,7 @@
 
 package com.castlemock.web.core.controller.rest;
 
+import com.castlemock.web.core.fault.MockFaults;
 import com.castlemock.web.core.scenario.MockCaller;
 import com.castlemock.web.core.scenario.MockScenario;
 import com.castlemock.web.core.scenario.ResponseChoiceCounter;
@@ -23,6 +24,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -60,6 +62,66 @@ public class MockSettingsRestController {
     private final TemporaryResponses temporaryResponses;
     private final ResponseChoiceCounter counter;
 
+    private MockFaults mockFaults = new MockFaults();
+
+    @Autowired(required = false)
+    public void setMockFaults(final MockFaults mockFaults) {
+        this.mockFaults = mockFaults;
+    }
+
+    /** What a page or a script sends to set a fault; minutes empty means no end */
+    public record FaultRequest(String kind, String projectId, String targetId, MockFaults.Type type, Integer millisMin,
+                               Integer millisMax, Integer seconds, Integer percent, String mockResponseId,
+                               String mockResponseName, Integer minutes) {
+    }
+
+    @Operation(summary = "Get the fault of an operation or method", description = "The fault that is on, or nothing. Without targetId: all faults that are on.")
+    @RequestMapping(method = RequestMethod.GET, value = "/fault")
+    public @ResponseBody ResponseEntity<?> getFault(@RequestParam(value = "kind", required = false) final String kind,
+                                                    @RequestParam(value = "targetId", required = false) final String targetId) {
+        if (targetId == null || targetId.isBlank()) {
+            return ResponseEntity.ok(mockFaults.all());
+        }
+        return mockFaults.active(kind, targetId)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @Operation(summary = "Set a fault on an operation or method",
+            description = "The type is DELAY (millisMin, millisMax), NO_ANSWER (seconds), DROP, EMPTY, CUT or ERROR_SHARE (percent, mockResponseId). It is on for everybody who calls the operation or method, until it is stopped or the minutes are over. Required authorization: Modifier or Admin.")
+    @RequestMapping(method = RequestMethod.PUT, value = "/fault")
+    @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
+    public @ResponseBody ResponseEntity<?> setFault(@RequestBody final FaultRequest request, final Authentication authentication) {
+        try {
+            final MockFaults.Fault fault = mockFaults.set(new MockFaults.Fault(request.kind(), request.projectId(), request.targetId(),
+                            request.type(), request.millisMin(), request.millisMax(), request.seconds(), request.percent(),
+                            request.mockResponseId(), request.mockResponseName(), null, 0, null),
+                    authentication == null ? "" : authentication.getName(), request.minutes());
+            LOGGER.warn("The user {} switched the fault {} on for the {} {} until {}", fault.username(), fault.type(),
+                    "REST".equals(fault.kind()) ? "method" : "operation", fault.targetId(),
+                    fault.until() == null ? "it is switched off" : new java.util.Date(fault.until()));
+            return ResponseEntity.ok(fault);
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+        }
+    }
+
+    @Operation(summary = "Switch the fault of an operation or method off", description = "Required authorization: Modifier or Admin.")
+    @RequestMapping(method = RequestMethod.DELETE, value = "/fault")
+    @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
+    public @ResponseBody ResponseEntity<Void> stopFault(@RequestParam("kind") final String kind,
+                                                        @RequestParam("targetId") final String targetId,
+                                                        final Authentication authentication) {
+        return mockFaults.stop(kind, targetId)
+                .map(fault -> {
+                    LOGGER.warn("The user {} switched the fault {} of {} off for the {} {}",
+                            authentication == null ? "" : authentication.getName(), fault.type(), fault.username(),
+                            "REST".equals(fault.kind()) ? "method" : "operation", fault.targetId());
+                    return ResponseEntity.ok().<Void>build();
+                })
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     public MockSettingsRestController(final MockScenario mockScenario, final MockCaller mockCaller,
                                       final TemporaryResponses temporaryResponses, final ResponseChoiceCounter counter) {
         this.mockScenario = Objects.requireNonNull(mockScenario, "mockScenario");
@@ -72,6 +134,8 @@ public class MockSettingsRestController {
     @RequestMapping(method = RequestMethod.GET, value = "/settings")
     public @ResponseBody ResponseEntity<Map<String, Object>> getMockSettings() {
         return ResponseEntity.ok(Map.of(
+                "faultHeader", mockFaults.getHeader(),
+                "maxFaultSeconds", MockFaults.MAX_SECONDS,
                 "scenarioHeader", mockScenario.getHeader(),
                 "callerParameter", mockCaller.getParameter(),
                 "defaultMinutes", TemporaryResponses.DEFAULT_MINUTES,

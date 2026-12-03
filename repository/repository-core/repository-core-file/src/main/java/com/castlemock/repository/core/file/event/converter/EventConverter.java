@@ -32,7 +32,8 @@ public final class EventConverter {
                 .startDate(event.getStartDate())
                 .endDate(event.getEndDate())
                 .caller(event.getCaller().orElse(null))
-                .chosenBy(event.getChosenBy().orElse(null));
+                .chosenBy(event.getChosenBy().orElse(null))
+                .fault(event.getFault().orElse(null));
     }
 
 }
