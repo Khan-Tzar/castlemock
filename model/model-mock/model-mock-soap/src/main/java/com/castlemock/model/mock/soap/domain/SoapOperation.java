@@ -110,6 +110,14 @@ public class SoapOperation {
     @XmlElement
     private final Boolean automaticForward;
 
+    /**
+     * Set when the operation is read for the pages: the operation is mocked, but a request for
+     * it cannot be answered, because none of its mock responses is enabled. It is not stored.
+     */
+    @XmlElement
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private final Boolean noEnabledMockResponse;
+
 
     private SoapOperation(final Builder builder){
         this.id = Objects.requireNonNull(builder.id, "id");
@@ -133,6 +141,7 @@ public class SoapOperation {
         this.defaultResponseName = builder.defaultResponseName;
         this.mockOnFailure = builder.mockOnFailure;
         this.automaticForward = builder.automaticForward;
+        this.noEnabledMockResponse = builder.noEnabledMockResponse;
         this.mockResponses = Optional.ofNullable(builder.mockResponses).orElseGet(List::of);
     }
 
@@ -201,6 +210,10 @@ public class SoapOperation {
 
     public Optional<Long> getNetworkDelay() {
         return Optional.ofNullable(networkDelay);
+    }
+
+    public Optional<Boolean> getNoEnabledMockResponse() {
+        return Optional.ofNullable(noEnabledMockResponse);
     }
 
     public Optional<String> getDefaultResponseName() {
@@ -291,6 +304,7 @@ public class SoapOperation {
                 .currentResponseSequenceIndex(currentResponseSequenceIndex)
                 .defaultBody(defaultBody)
                 .defaultResponseName(defaultResponseName)
+                .noEnabledMockResponse(noEnabledMockResponse)
                 .defaultMockResponseId(defaultMockResponseId)
                 .name(name)
                 .operationIdentifier(operationIdentifier)
@@ -332,6 +346,7 @@ public class SoapOperation {
         private List<SoapMockResponse> mockResponses;
         private String invokeAddress;
         private String defaultResponseName;
+        private Boolean noEnabledMockResponse;
         private Boolean automaticForward;
 
         private Builder() {
@@ -429,6 +444,11 @@ public class SoapOperation {
 
         public Builder invokeAddress(final String invokeAddress) {
             this.invokeAddress = invokeAddress;
+            return this;
+        }
+
+        public Builder noEnabledMockResponse(final Boolean noEnabledMockResponse) {
+            this.noEnabledMockResponse = noEnabledMockResponse;
             return this;
         }
 

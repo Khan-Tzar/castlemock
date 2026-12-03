@@ -30,6 +30,7 @@ class UpdateStatusModal extends PureComponent {
         super(props);
         this.setUpdateStatus = this.setUpdateStatus.bind(this);
         this.onUpdateStatusClick = this.onUpdateStatusClick.bind(this);
+        this.disablesTheLastEnabled = this.disablesTheLastEnabled.bind(this);
 
         this.columns = [{
             dataField: 'id',
@@ -47,14 +48,27 @@ class UpdateStatusModal extends PureComponent {
         }];
 
         this.state = {
-            updateStatus: "ENABLED"
+            updateStatus: "ENABLED",
+            confirmed: false
         };
     }
 
     setUpdateStatus(status) {
         this.setState({
-            updateStatus: status
+            updateStatus: status,
+            confirmed: false
         });
+    }
+
+    // True when the update leaves a mocked operation without an enabled mock response
+    disablesTheLastEnabled() {
+        const operation = this.props.operation;
+        if(this.state.updateStatus !== "DISABLED" || operation == null || operation.status !== "MOCKED"){
+            return false;
+        }
+        const selected = this.props.selectedMockResponses.map(mockResponse => mockResponse.id);
+        const enabled = (operation.mockResponses || []).filter(mockResponse => mockResponse.status === "ENABLED");
+        return enabled.length > 0 && enabled.every(mockResponse => selected.includes(mockResponse.id));
     }
 
     onUpdateStatusClick(){
@@ -66,6 +80,7 @@ class UpdateStatusModal extends PureComponent {
                 mockResponseIds: mockResponseIds
             })
             .then(response => {
+                this.setState({confirmed: false});
                 this.props.getOperation();
             })
             .catch(error => {
@@ -106,15 +121,25 @@ class UpdateStatusModal extends PureComponent {
                             <div className="form-group row">
                                 <label className="col-sm-2 col-form-label">Status</label>
                                 <div className="col-sm-10">
-                                    <select id="inputStatus" className="form-control" defaultValue="MOCKED" onChange={event => this.setUpdateStatus(event.target.value)}>
+                                    <select id="inputStatus" className="form-control" value={this.state.updateStatus} onChange={event => this.setUpdateStatus(event.target.value)}>
                                         <option value={"ENABLED"}>{mockResponseStatusFormatter("ENABLED")}</option>
                                         <option value={"DISABLED"}>{mockResponseStatusFormatter("DISABLED")}</option>
                                     </select>
                                 </div>
                             </div>
+                            {this.disablesTheLastEnabled() &&
+                                <div className="alert alert-warning" role="alert" id="lastEnabledWarning">
+                                    <p>This leaves the operation without an enabled mock response. Every request for it will be answered with a fault.</p>
+                                    <div className="form-check">
+                                        <input type="checkbox" className="form-check-input" id="confirmLastEnabled" checked={this.state.confirmed}
+                                               onChange={event => this.setState({confirmed: event.target.checked})}/>
+                                        <label className="form-check-label" htmlFor="confirmLastEnabled">Disable the last enabled mock response</label>
+                                    </div>
+                                </div>
+                            }
                         </div>
                         <div className="modal-footer">
-                            <button className="btn btn-primary" data-dismiss="modal" onClick={this.onUpdateStatusClick}><FontAwesomeIcon icon={faCheckCircle} className="button-icon"/>Update</button>
+                            <button className="btn btn-primary" data-dismiss="modal" id="updateStatusButton" disabled={this.disablesTheLastEnabled() && !this.state.confirmed} onClick={this.onUpdateStatusClick}><FontAwesomeIcon icon={faCheckCircle} className="button-icon"/>Update</button>
                         </div>
                     </div>
                 </div>

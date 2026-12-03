@@ -142,15 +142,16 @@ public class SoapRequest {
 
     @Override
     public String toString() {
+        // Not the body, the envelope and the values of the headers: this text ends in logs and in
+        // messages of exceptions, and a request carries personal data, cookies and credentials
         return "SoapRequest{" +
-                "body='" + body + '\'' +
-                ", envelope='" + envelope + '\'' +
-                ", contentType='" + contentType + '\'' +
+                "contentType='" + contentType + '\'' +
                 ", uri='" + uri + '\'' +
                 ", httpMethod=" + httpMethod +
                 ", operationName='" + operationName + '\'' +
                 ", soapVersion=" + soapVersion +
-                ", httpHeaders=" + httpHeaders +
+                ", httpHeaders=" + (httpHeaders == null ? null
+                        : httpHeaders.stream().map(HttpHeader::getName).toList()) +
                 ", operationIdentifier=" + operationIdentifier +
                 '}';
     }

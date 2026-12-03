@@ -24,6 +24,7 @@ import com.castlemock.model.mock.soap.domain.SoapOperation;
 import com.castlemock.model.mock.soap.domain.SoapRequest;
 import com.castlemock.model.mock.soap.domain.SoapResourceType;
 import com.castlemock.model.mock.soap.domain.SoapResponse;
+import com.castlemock.model.mock.soap.domain.SoapVersion;
 import com.castlemock.service.mock.soap.event.input.CreateSoapEventInput;
 import com.castlemock.service.mock.soap.project.input.IdentifySoapOperationInput;
 import com.castlemock.service.mock.soap.project.input.LoadSoapResourceInput;
@@ -35,6 +36,7 @@ import com.castlemock.web.core.controller.AbstractController;
 import com.castlemock.web.mock.soap.converter.HttpServletRequestConverter;
 import com.castlemock.web.mock.soap.factory.SoapStrategyFactory;
 import com.castlemock.web.mock.soap.model.SoapException;
+import com.castlemock.web.mock.soap.model.SoapMockResponseNotFoundException;
 import com.castlemock.web.mock.soap.stategy.SoapStrategy;
 import com.castlemock.web.mock.soap.stategy.SoapStrategyResult;
 import com.castlemock.web.mock.soap.utility.SoapUtility;
@@ -100,7 +102,15 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                     .type(request.getSoapVersion())
                     .build());
             final SoapOperation operation = output.getOperation();
-            return process(projectId, output.getPortId(), operation, request, httpServletRequest);
+            try {
+                return process(projectId, output.getPortId(), operation, request, httpServletRequest);
+            } catch (SoapMockResponseNotFoundException exception) {
+                // A gap in the mock configuration, not a failure of the server: one line in the
+                // log, without the request, and a fault that tells the client what is missing
+                LOGGER.warn("{} (project: {}, port: {}, operation: {})", exception.getMessage(),
+                        projectId, output.getPortId(), operation.getId());
+                return fault(request.getSoapVersion(), exception.getMessage());
+            }
         } catch (Exception exception) {
             LOGGER.debug("SOAP service exception: " + exception.getMessage(), exception);
             throw new SoapException(exception);
@@ -180,7 +190,8 @@ public abstract class AbstractSoapServiceController extends AbstractController {
             final SoapStrategyResult result =
                     soapStrategy.process(request, soapProjectId, soapPortId, soapOperation, httpServletRequest);
             response = result.getResponse()
-                    .orElseThrow(() -> new IllegalStateException("Unable to process request: " + request));
+                    .orElseThrow(() -> new SoapMockResponseNotFoundException(
+                            "No enabled mock response for the operation " + soapOperation.getName()));
             result.getPostServiceRequests()
                     .forEach(this.serviceProcessor::processAsync);
 
@@ -204,6 +215,34 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                     .soapEvent(event)
                     .build());
         }
+    }
+
+    /**
+     * A SOAP fault in the version that the client speaks. A fault is answered with the HTTP
+     * status 500 in both versions; the reason is the text that the client shows.
+     */
+    static ResponseEntity<String> fault(final SoapVersion version, final String reason) {
+        final String text = reason
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
+        final String body;
+        if (SoapVersion.SOAP12.equals(version)) {
+            body = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                    + "<env:Envelope xmlns:env=\"http://www.w3.org/2003/05/soap-envelope\"><env:Body><env:Fault>"
+                    + "<env:Code><env:Value>env:Receiver</env:Value></env:Code>"
+                    + "<env:Reason><env:Text xml:lang=\"en\">" + text + "</env:Text></env:Reason>"
+                    + "</env:Fault></env:Body></env:Envelope>";
+        } else {
+            body = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                    + "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"><soapenv:Body><soapenv:Fault>"
+                    + "<faultcode>soapenv:Server</faultcode>"
+                    + "<faultstring>" + text + "</faultstring>"
+                    + "</soapenv:Fault></soapenv:Body></soapenv:Envelope>";
+        }
+        final HttpHeaders headers = new HttpHeaders();
+        headers.put(CONTENT_TYPE, List.of(version.getContextType() + "; " + DEFAULT_CHAR_SET));
+        return new ResponseEntity<>(body, headers, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     private HttpHeaders getHttpHeaders(final SoapRequest request, final SoapResponse response) {

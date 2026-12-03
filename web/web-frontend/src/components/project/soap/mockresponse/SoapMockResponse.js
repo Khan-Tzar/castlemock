@@ -35,6 +35,7 @@ class SoapMockResponse extends PureComponent {
         super(props);
         this.getMockResponse = this.getMockResponse.bind(this);
         this.onUpdateMockResponseClick = this.onUpdateMockResponseClick.bind(this);
+        this.updateMockResponse = this.updateMockResponse.bind(this);
         this.onDiscardChangesClick = this.onDiscardChangesClick.bind(this);
         this.setName = this.setName.bind(this);
         this.setHttpStatusCode = this.setHttpStatusCode.bind(this);
@@ -175,6 +176,29 @@ class SoapMockResponse extends PureComponent {
     }
 
     onUpdateMockResponseClick() {
+        if(this.state.updateMockResponse.status !== "DISABLED" || this.state.mockResponse.status !== "ENABLED"){
+            this.updateMockResponse();
+            return;
+        }
+        // The response is being switched off: ask when it is the last enabled one of a mocked operation
+        const operationUrl = process.env.PUBLIC_URL + "/api/rest/soap/project/" + this.state.projectId + "/port/" + this.state.portId + "/operation/" + this.state.operationId;
+        axios
+            .get(operationUrl)
+            .then(response => {
+                const operation = response.data;
+                const otherEnabled = (operation.mockResponses || []).some(mockResponse =>
+                    mockResponse.status === "ENABLED" && mockResponse.id !== this.state.mockResponseId);
+                if(operation.status !== "MOCKED" || otherEnabled ||
+                    window.confirm("This is the last enabled mock response of the operation. Without it every request for the operation is answered with a fault. Disable it?")){
+                    this.updateMockResponse();
+                }
+            })
+            .catch(error => {
+                validateErrorResponse(error)
+            });
+    }
+
+    updateMockResponse() {
         axios
             .put(process.env.PUBLIC_URL + "/api/rest/soap/project/" + this.state.projectId + "/port/" + this.state.portId + "/operation/" + this.state.operationId + "/mockresponse/" + this.state.mockResponseId, this.state.updateMockResponse)
             .then(__ => {

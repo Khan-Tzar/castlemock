@@ -29,7 +29,8 @@ import DeleteMockResponsesModal from "./modal/DeleteMockResponsesModal";
 import CreateMockResponseModal from "./modal/CreateMockResponseModal";
 import DuplicateMockResponseModal from "./modal/DuplicateMockResponseModal"
 import {operationStatusFormatter, operationSoapVersionFormatter,
-    operationIdentifyStrategy, operationResponseStrategy, mockResponseStatusFormatter} from "../utility/SoapFormatter"
+    operationIdentifyStrategy, operationResponseStrategy, mockResponseStatusFormatter,
+    operationNoResponseText} from "../utility/SoapFormatter"
 import ContextContext from "../../../../context/ContextContext";
 import {faTrash, faFile, faEdit, faCopy} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
@@ -237,6 +238,11 @@ class SoapOperation extends PureComponent {
                             )}
                         </AuthenticationContext.Consumer>
                     </div>
+                    {this.state.operation.noEnabledMockResponse === true &&
+                        <div className="alert alert-warning" role="alert" id="operationNoResponse">
+                            {operationNoResponseText}. Enable a mock response, or change the status of the operation.
+                        </div>
+                    }
                     <div className="content-summary">
                         <dl className="row">
                             <dt className="col-sm-3 content-title">Identifier</dt>
@@ -252,7 +258,11 @@ class SoapOperation extends PureComponent {
                         </dl>
                         <dl className="row">
                             <dt className="col-sm-3 content-title">Status</dt>
-                            <dd className="col-sm-9">{operationStatusFormatter(this.state.operation.status)}</dd>
+                            <dd className="col-sm-9">{operationStatusFormatter(this.state.operation.status)}
+                                {this.state.operation.noEnabledMockResponse === true &&
+                                    <span> <span className="badge badge-warning operation-no-response">No enabled response</span></span>
+                                }
+                            </dd>
                         </dl>
                         <dl className="row">
                             <dt className="col-sm-3 content-title">Response strategy</dt>
@@ -339,7 +349,7 @@ class SoapOperation extends PureComponent {
                     </div>
                 </section>
 
-                <UpdateStatusModal projectId={this.state.projectId} portId={this.state.portId} operationId={this.state.operationId} getOperation={this.getOperation} selectedMockResponses={this.state.selectedMockResponses}/>
+                <UpdateStatusModal projectId={this.state.projectId} portId={this.state.portId} operationId={this.state.operationId} getOperation={this.getOperation} selectedMockResponses={this.state.selectedMockResponses} operation={this.state.operation}/>
                 <CreateMockResponseModal projectId={this.state.projectId} portId={this.state.portId} operationId={this.state.operationId}/>
                 <DeleteMockResponsesModal projectId={this.state.projectId} portId={this.state.portId} operationId={this.state.operationId} selectedMockResponses={this.state.selectedMockResponses} getOperation={this.getOperation}/>
                 <UpdateOperationModal projectId={this.state.projectId} portId={this.state.portId} operationId={this.state.operationId} operation={this.state.operation} getOperation={this.getOperation}/>

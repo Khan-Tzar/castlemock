@@ -56,6 +56,7 @@ public class ReadSoapOperationService extends AbstractSoapProjectService impleme
         final List<SoapMockResponse> mockResponses = this.mockResponseRepository.findWithOperationId(soapOperation.getId());
         return soapOperation.toBuilder()
                 .mockResponses(mockResponses)
+                .noEnabledMockResponse(hasNoEnabledMockResponse(soapOperation, mockResponses))
                 .defaultResponseName(soapOperation.getDefaultMockResponseId()
                         .flatMap(defaultMockResponseId -> mockResponses.stream()
                                 .filter(mockResponse -> mockResponse.getId().equals(defaultMockResponseId))

@@ -17,7 +17,9 @@
 package com.castlemock.service.mock.soap.project;
 
 import com.castlemock.model.mock.soap.domain.SoapMockResponse;
+import com.castlemock.model.mock.soap.domain.SoapMockResponseStatus;
 import com.castlemock.model.mock.soap.domain.SoapOperation;
+import com.castlemock.model.mock.soap.domain.SoapOperationStatus;
 import com.castlemock.model.mock.soap.domain.SoapPort;
 import com.castlemock.model.mock.soap.domain.SoapProject;
 import com.castlemock.model.mock.soap.domain.SoapResource;
@@ -117,6 +119,26 @@ public abstract class AbstractSoapProjectService extends AbstractService<SoapPro
                         .name(updatedProject.getName())
                         .description(updatedProject.getDescription().orElse(null))
                         .build()));
+    }
+
+
+    /**
+     * A mocked operation answers with one of its enabled mock responses; the default response
+     * is chosen among the enabled ones as well. Without an enabled response a request for the
+     * operation cannot be answered, unless the operation forwards what it cannot answer.
+     *
+     * @return True when the operation is mocked and a request for it cannot be answered
+     */
+    protected static boolean hasNoEnabledMockResponse(final SoapOperation operation,
+                                                      final List<SoapMockResponse> mockResponses) {
+        if (!SoapOperationStatus.MOCKED.equals(operation.getStatus())) {
+            return false;
+        }
+        if (operation.getAutomaticForward().orElse(false) && operation.getForwardedEndpoint().isPresent()) {
+            return false;
+        }
+        return mockResponses.stream()
+                .noneMatch(mockResponse -> SoapMockResponseStatus.ENABLED.equals(mockResponse.getStatus()));
     }
 
 }
