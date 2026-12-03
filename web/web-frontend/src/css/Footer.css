@@ -69,3 +69,16 @@
     font-size: 11px;
     color: #FFFFFF;
 }
+.footer .languages {
+    padding-top: 7px;
+    font-size: 11px;
+    color: #FFFFFF;
+    text-align: left;
+}
+.contact-line .contact-email {
+    user-select: all;
+}
+.contact-line a.contact-mail {
+    text-decoration: none;
+    color: inherit;
+}

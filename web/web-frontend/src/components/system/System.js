@@ -24,10 +24,53 @@ class System extends PureComponent {
         super(props);
 
         this.state = {
-            system: {}
+            system: {},
+            contactName: "",
+            contactEmail: "",
+            contactSaved: false,
+            contactError: ""
         };
+        this.onSaveContactClick = this.onSaveContactClick.bind(this);
 
-        this.getSystem()
+        this.getSystem();
+        this.getContact();
+    }
+
+    getContact() {
+        axios
+            .get(process.env.PUBLIC_URL + "/api/rest/core/contact")
+            .then(response => {
+                this.setState({
+                    contactName: response.data.name || "",
+                    contactEmail: response.data.email || ""
+                });
+            })
+            .catch(error => {
+                validateErrorResponse(error)
+            });
+    }
+
+    onSaveContactClick() {
+        axios
+            .put(process.env.PUBLIC_URL + "/api/rest/core/contact", {
+                name: this.state.contactName,
+                email: this.state.contactEmail
+            })
+            .then(response => {
+                this.setState({
+                    contactName: response.data.name || "",
+                    contactEmail: response.data.email || "",
+                    contactSaved: true,
+                    contactError: ""
+                });
+            })
+            .catch(error => {
+                if (error.response && error.response.status === 400 && error.response.data && error.response.data.message) {
+                    this.setState({contactSaved: false, contactError: error.response.data.message});
+                    return;
+                }
+                validateErrorResponse(error)
+            });
     }
 
     getSystem() {
@@ -99,6 +142,31 @@ class System extends PureComponent {
                             <dt className="col-sm-2 content-title">Home directory</dt>
                             <dd className="col-sm-9">{this.state.system.castleMockHomeDirectory}</dd>
                         </dl>
+                    </div>
+                    <div className="content-top">
+                        <div className="title">
+                            <h2>Contact</h2>
+                        </div>
+                    </div>
+                    <div className="content-summary" id="contactSettings">
+                        <p>The team that the users ask for an account, a role or help. It is shown at the bottom of every page and on the login page. Both fields can be empty.</p>
+                        {this.state.contactError !== "" &&
+                            <div className="alert alert-danger" id="contactError">{this.state.contactError}</div>
+                        }
+                        {this.state.contactSaved &&
+                            <div className="alert alert-success" id="contactSaved">The contact is saved. The pages show it after they are loaded again.</div>
+                        }
+                        <dl className="row">
+                            <dt className="col-sm-2 content-title">Team</dt>
+                            <dd className="col-sm-6"><input type="text" className="form-control" id="contactName" maxLength="100" placeholder="For example DevOps"
+                                                           value={this.state.contactName} onChange={event => this.setState({contactName: event.target.value, contactSaved: false})}/></dd>
+                        </dl>
+                        <dl className="row">
+                            <dt className="col-sm-2 content-title">E-mail</dt>
+                            <dd className="col-sm-6"><input type="text" className="form-control" id="contactEmail" maxLength="254" placeholder="For example devops@example.com"
+                                                           value={this.state.contactEmail} onChange={event => this.setState({contactEmail: event.target.value, contactSaved: false})}/></dd>
+                        </dl>
+                        <button className="btn btn-success" id="contactSaveButton" onClick={this.onSaveContactClick}>Save the contact</button>
                     </div>
                 </section>
             </div>

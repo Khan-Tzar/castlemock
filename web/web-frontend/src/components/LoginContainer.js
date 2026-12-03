@@ -22,6 +22,7 @@ import {Redirect} from "react-router-dom";
 import AuthenticationContext from "../context/AuthenticationContext";
 import VersionContext from "../context/VersionContext";
 import ContextContext from "../context/ContextContext";
+import ContactLine from "./ContactLine";
 import {faSignInAlt} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 
@@ -295,6 +296,9 @@ class LoginContainer extends PureComponent {
 
 
                                 <div id="login-footer">
+                                    <div id="login-contact">
+                                        <ContactLine id="loginContact"/>
+                                    </div>
                                     <VersionContext.Consumer>
                                         {version => (
                                             <div id="login-footer-info">
