@@ -43,6 +43,10 @@ public class TemporaryResponses {
     public static final int MAX_MINUTES = 24 * 60;
     private static final int MAX_CALLERS_PER_TARGET = 30;
     private static final int MAX_TARGETS = 5000;
+    /** More active ones than people can run tests at the same time: a script that runs away stops here */
+    static final int MAX_ACTIVE = 500;
+    /** The ids of Castle Mock: letters, digits, '-' and '_' */
+    private static final java.util.regex.Pattern ID = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
     public enum CallerKind {
         /** The mark that the caller put into the address of the mock */
@@ -64,6 +68,8 @@ public class TemporaryResponses {
     }
 
     private final Map<String, Entry> entries = new LinkedHashMap<>();
+    /** Read without the lock on every call of a mock: with nothing active the call goes on at once */
+    private volatile boolean anyActive;
     private final Map<String, Map<String, SeenCaller>> seen = new LinkedHashMap<>(16, 0.75f, true);
     private LongSupplier clock = System::currentTimeMillis;
 
@@ -82,19 +88,31 @@ public class TemporaryResponses {
         if (isBlank(targetId) || isBlank(mockResponseId) || callerKind == null || cleanCaller.isEmpty()) {
             throw new IllegalArgumentException("The operation or method, the mock response and the caller are needed");
         }
+        // The ids end in the log and in the events: only what an id of Castle Mock can be
+        if (!ID.matcher(targetId).matches() || !ID.matcher(mockResponseId).matches()
+                || (!isBlank(projectId) && !ID.matcher(projectId).matches())) {
+            throw new IllegalArgumentException("The id of the project, the operation or method or the mock response is not valid");
+        }
+        if (!"REST".equals(kind) && !"SOAP".equals(kind)) {
+            throw new IllegalArgumentException("The kind is REST or SOAP");
+        }
         final int time = minutes == null ? DEFAULT_MINUTES : minutes;
         if (time < 1 || time > MAX_MINUTES) {
             throw new IllegalArgumentException("The time is between 1 minute and one day (" + MAX_MINUTES + " minutes)");
         }
         removeExpired();
         // One caller has one temporary response on an operation: a new one takes the place of the old
-        entries.values().removeIf(entry -> entry.targetId().equals(targetId)
+        entries.values().removeIf(entry -> entry.kind().equals(kind) && entry.targetId().equals(targetId)
                 && entry.callerKind() == callerKind && entry.caller().equalsIgnoreCase(cleanCaller));
+        if (entries.size() >= MAX_ACTIVE) {
+            throw new IllegalArgumentException("There are " + MAX_ACTIVE + " active temporary responses, stop some first");
+        }
         final long now = clock.getAsLong();
-        final Entry entry = new Entry(UUID.randomUUID().toString(), MockCaller.clean(kind), MockCaller.clean(projectId),
+        final Entry entry = new Entry(UUID.randomUUID().toString(), kind, MockCaller.clean(projectId),
                 targetId, mockResponseId, MockCaller.clean(mockResponseName), callerKind, cleanCaller,
                 MockCaller.clean(username), now, now + time * 60_000L);
         entries.put(entry.id(), entry);
+        anyActive = true;
         return entry;
     }
 
@@ -110,24 +128,29 @@ public class TemporaryResponses {
     }
 
     public synchronized Optional<Entry> stop(final String id) {
-        return Optional.ofNullable(entries.remove(id));
+        final Optional<Entry> stopped = Optional.ofNullable(entries.remove(id));
+        anyActive = !entries.isEmpty();
+        return stopped;
     }
 
     /**
      * The temporary response for one call. A call with a mark is matched by its mark only; the
      * address counts only for a call that has no mark.
      */
-    public synchronized Optional<Entry> find(final String targetId, final Optional<String> mark, final String host) {
-        if (entries.isEmpty()) {
+    public Optional<Entry> find(final String kind, final String targetId, final Optional<String> mark, final String host) {
+        if (!anyActive) {
             return Optional.empty();
         }
-        removeExpired();
-        final CallerKind kind = mark.isPresent() ? CallerKind.MARK : CallerKind.HOST;
-        final String caller = mark.orElse(host);
-        return entries.values().stream()
-                .filter(entry -> entry.targetId().equals(targetId) && entry.callerKind() == kind
-                        && entry.caller().equalsIgnoreCase(caller))
-                .findFirst();
+        synchronized (this) {
+            removeExpired();
+            final CallerKind callerKind = mark.isPresent() ? CallerKind.MARK : CallerKind.HOST;
+            final String caller = mark.orElse(host);
+            // The kind as well: an id of a REST method and of a SOAP operation can be the same
+            return entries.values().stream()
+                    .filter(entry -> entry.kind().equals(kind) && entry.targetId().equals(targetId)
+                            && entry.callerKind() == callerKind && entry.caller().equalsIgnoreCase(caller))
+                    .findFirst();
+        }
     }
 
     /**
@@ -162,6 +185,7 @@ public class TemporaryResponses {
     private void removeExpired() {
         final long now = clock.getAsLong();
         entries.values().removeIf(entry -> entry.until() <= now);
+        anyActive = !entries.isEmpty();
     }
 
     /** The maps are in access order: the first entries are the ones that were not used for the longest time */

@@ -68,7 +68,7 @@ public class SoapMockStrategyResultFactory {
         // given, enabled or not. The strategy is not asked and the sequence does not move on
         final Optional<SoapMockResponse> chosen;
         try {
-            chosen = mockChoice.choose(request.getHttpHeaders(), httpServletRequest, operation.getId(),
+            chosen = mockChoice.choose("SOAP", request.getHttpHeaders(), httpServletRequest, operation.getId(),
                     "the operation " + operation.getName(), operation.getMockResponses(), SoapMockResponse::getId,
                     SoapMockResponse::getName, candidate -> SoapMockResponseStatus.ENABLED.equals(candidate.getStatus()));
         } catch (MockChoice.NoSuchResponseException exception) {

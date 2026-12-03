@@ -410,7 +410,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
         // given, enabled or not. The strategy is not asked and the sequence does not move on
         final Optional<RestMockResponse> chosen;
         try {
-            chosen = mockChoice.choose(restRequest.getHttpHeaders(), httpServletRequest, restMethod.getId(),
+            chosen = mockChoice.choose("REST", restRequest.getHttpHeaders(), httpServletRequest, restMethod.getId(),
                     "the method " + restMethod.getName(), restMethod.getMockResponses(), RestMockResponse::getId,
                     RestMockResponse::getName, candidate -> RestMockResponseStatus.ENABLED.equals(candidate.getStatus()));
         } catch (MockChoice.NoSuchResponseException exception) {

@@ -50,16 +50,16 @@ public class TemporaryResponsesTest {
         final TemporaryResponses responses = responses();
         responses.create("SOAP", "p", "op", "r2", "Inactive company", CallerKind.MARK, " Aiki ", "ivan", 60);
 
-        Assertions.assertEquals("r2", responses.find("op", Optional.of("aiki"), "10.0.0.1").orElseThrow().mockResponseId());
+        Assertions.assertEquals("r2", responses.find("SOAP", "op", Optional.of("aiki"), "10.0.0.1").orElseThrow().mockResponseId());
         // Another mark, no mark, another operation
-        Assertions.assertTrue(responses.find("op", Optional.of("other"), "10.0.0.1").isEmpty());
-        Assertions.assertTrue(responses.find("op", Optional.empty(), "aiki").isEmpty());
-        Assertions.assertTrue(responses.find("op2", Optional.of("aiki"), "10.0.0.1").isEmpty());
+        Assertions.assertTrue(responses.find("SOAP", "op", Optional.of("other"), "10.0.0.1").isEmpty());
+        Assertions.assertTrue(responses.find("SOAP", "op", Optional.empty(), "aiki").isEmpty());
+        Assertions.assertTrue(responses.find("SOAP", "op2", Optional.of("aiki"), "10.0.0.1").isEmpty());
         Assertions.assertEquals(1, responses.active("op").size());
         Assertions.assertEquals("ivan", responses.active(null).get(0).username());
 
         now.addAndGet(60 * 60_000L);
-        Assertions.assertTrue(responses.find("op", Optional.of("aiki"), "10.0.0.1").isEmpty());
+        Assertions.assertTrue(responses.find("SOAP", "op", Optional.of("aiki"), "10.0.0.1").isEmpty());
         Assertions.assertTrue(responses.active("op").isEmpty());
     }
 
@@ -68,10 +68,10 @@ public class TemporaryResponsesTest {
         final TemporaryResponses responses = responses();
         responses.create("REST", "p", "m", "r1", "Active company", CallerKind.HOST, "10.0.0.1", "ivan", null);
 
-        Assertions.assertTrue(responses.find("m", Optional.empty(), "10.0.0.1").isPresent());
-        Assertions.assertTrue(responses.find("m", Optional.empty(), "10.0.0.2").isEmpty());
+        Assertions.assertTrue(responses.find("REST", "m", Optional.empty(), "10.0.0.1").isPresent());
+        Assertions.assertTrue(responses.find("REST", "m", Optional.empty(), "10.0.0.2").isEmpty());
         // A system with a mark on the same host is not caught by the address
-        Assertions.assertTrue(responses.find("m", Optional.of("aiki"), "10.0.0.1").isEmpty());
+        Assertions.assertTrue(responses.find("REST", "m", Optional.of("aiki"), "10.0.0.1").isEmpty());
         // The default time is one hour
         Assertions.assertEquals(now.get() + 60 * 60_000L, responses.active("m").get(0).until());
     }
@@ -84,10 +84,10 @@ public class TemporaryResponsesTest {
                 responses.create("SOAP", "p", "op", "r2", "Inactive company", CallerKind.MARK, "AIKI", "maria", 15);
 
         Assertions.assertEquals(1, responses.active("op").size());
-        Assertions.assertEquals("r2", responses.find("op", Optional.of("aiki"), "x").orElseThrow().mockResponseId());
+        Assertions.assertEquals("r2", responses.find("SOAP", "op", Optional.of("aiki"), "x").orElseThrow().mockResponseId());
         Assertions.assertTrue(responses.stop(second.id()).isPresent());
         Assertions.assertTrue(responses.stop(second.id()).isEmpty());
-        Assertions.assertTrue(responses.find("op", Optional.of("aiki"), "x").isEmpty());
+        Assertions.assertTrue(responses.find("SOAP", "op", Optional.of("aiki"), "x").isEmpty());
     }
 
     @Test
@@ -104,6 +104,34 @@ public class TemporaryResponsesTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> responses.create("SOAP", "p", "op", "r1", "n", null, "aiki", "ivan", 60));
         Assertions.assertEquals(24 * 60 * 60_000L, responses.create("SOAP", "p", "op", "r1", "n", CallerKind.MARK, "aiki", "ivan", 24 * 60).until() - now.get());
+    }
+
+    @Test
+    public void testKindIdsAndTheLimit() {
+        final TemporaryResponses responses = responses();
+        responses.create("REST", "p", "same", "r1", "n", CallerKind.MARK, "aiki", "ivan", 60);
+        // A SOAP operation with the same id as the REST method is not touched
+        Assertions.assertTrue(responses.find("SOAP", "same", Optional.of("aiki"), "h").isEmpty());
+        Assertions.assertTrue(responses.find("REST", "same", Optional.of("aiki"), "h").isPresent());
+
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> responses.create("REST", "p", "bad\nid", "r1", "n", CallerKind.MARK, "aiki", "ivan", 60));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> responses.create("REST", "p", "m", "r1 x", "n", CallerKind.MARK, "aiki", "ivan", 60));
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> responses.create("GRPC", "p", "m", "r1", "n", CallerKind.MARK, "aiki", "ivan", 60));
+
+        for (int index = 1; index < TemporaryResponses.MAX_ACTIVE; index++) {
+            responses.create("REST", "p", "m" + index, "r1", "n", CallerKind.MARK, "aiki", "ivan", 60);
+        }
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> responses.create("REST", "p", "one-more", "r1", "n", CallerKind.MARK, "aiki", "ivan", 60));
+        // Replacing an existing one is still possible at the limit
+        responses.create("REST", "p", "m1", "r2", "n", CallerKind.MARK, "aiki", "maria", 60);
+        // After the time is over all of them are gone, and the next call does not take the lock
+        now.addAndGet(61 * 60_000L);
+        Assertions.assertTrue(responses.active(null).isEmpty());
+        Assertions.assertTrue(responses.find("REST", "m1", Optional.of("aiki"), "h").isEmpty());
     }
 
     @Test
@@ -183,7 +211,7 @@ public class TemporaryResponsesTest {
     }
 
     private static Optional<Response> choose(final MockChoice choice, final Set<HttpHeader> headers, final HttpServletRequest request) {
-        return choice.choose(headers, request, "op", "the operation Add", RESPONSES, Response::id, Response::name, Response::enabled);
+        return choice.choose("SOAP", headers, request, "op", "the operation Add", RESPONSES, Response::id, Response::name, Response::enabled);
     }
 
     private static HttpParameter parameter(final String name, final String value) {
