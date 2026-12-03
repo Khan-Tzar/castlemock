@@ -101,6 +101,27 @@
                 <artifactId>micrometer-core</artifactId>
                 <version>1.15.12</version>
             </dependency>
+            <!-- The health check and the Prometheus metrics -->
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-actuator</artifactId>
+                <version>${spring.boot.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.apache.logging.log4j</groupId>
+                        <artifactId>log4j-to-slf4j</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>ch.qos.logback</groupId>
+                        <artifactId>logback-classic</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+            <dependency>
+                <groupId>io.micrometer</groupId>
+                <artifactId>micrometer-registry-prometheus</artifactId>
+                <version>1.15.12</version>
+            </dependency>
             <!-- Castle Mock dependencies -->
             <dependency>
                 <groupId>com.castlemock.model</groupId>

@@ -33,6 +33,7 @@ import com.castlemock.service.mock.soap.project.output.IdentifySoapOperationOutp
 import com.castlemock.service.mock.soap.project.output.LoadSoapResourceOutput;
 import com.castlemock.service.mock.soap.project.output.ReadSoapProjectOutput;
 import com.castlemock.web.core.controller.AbstractController;
+import com.castlemock.web.core.monitoring.MockMetrics;
 import com.castlemock.web.mock.soap.converter.HttpServletRequestConverter;
 import com.castlemock.web.mock.soap.factory.SoapStrategyFactory;
 import com.castlemock.web.mock.soap.model.SoapException;
@@ -45,6 +46,7 @@ import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -69,6 +71,7 @@ public abstract class AbstractSoapServiceController extends AbstractController {
     private static final Logger LOGGER = LoggerFactory.getLogger(AbstractSoapServiceController.class);
     private final String contextPath;
     private final SoapStrategyFactory strategyFactory;
+    private MockMetrics mockMetrics;
 
     protected AbstractSoapServiceController(final ServiceProcessor serviceProcessor,
                                             final ServletContext servletContext,
@@ -90,6 +93,9 @@ public abstract class AbstractSoapServiceController extends AbstractController {
      */
     protected ResponseEntity<?> process(final String projectId,
                                         final HttpServletRequest httpServletRequest) {
+        final long started = System.nanoTime();
+        String metricProject = MockMetrics.UNKNOWN_PROJECT;
+        String metricResult = MockMetrics.FAULT;
         try {
             Preconditions.checkNotNull(projectId, "THe project id cannot be null");
             Preconditions.checkNotNull(httpServletRequest, "The HTTP Servlet Request cannot be null");
@@ -102,9 +108,14 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                     .type(request.getSoapVersion())
                     .build());
             final SoapOperation operation = output.getOperation();
+            // The project is known from here on
+            metricProject = projectId;
             try {
-                return process(projectId, output.getPortId(), operation, request, httpServletRequest);
+                final ResponseEntity<?> answer = process(projectId, output.getPortId(), operation, request, httpServletRequest);
+                metricResult = operation.getStatus().name();
+                return answer;
             } catch (SoapMockResponseNotFoundException exception) {
+                metricResult = MockMetrics.NO_RESPONSE;
                 // A gap in the mock configuration, not a failure of the server: one line in the
                 // log, without the request, and a fault that tells the client what is missing
                 LOGGER.warn("{} (project: {}, port: {}, operation: {})", exception.getMessage(),
@@ -114,7 +125,17 @@ public abstract class AbstractSoapServiceController extends AbstractController {
         } catch (Exception exception) {
             LOGGER.debug("SOAP service exception: " + exception.getMessage(), exception);
             throw new SoapException(exception);
+        } finally {
+            if (mockMetrics != null) {
+                mockMetrics.recordCall("SOAP", metricProject, metricResult, System.nanoTime() - started);
+            }
         }
+    }
+
+    /** The numbers for the monitoring. Not set in tests that build the controller by hand */
+    @Autowired(required = false)
+    public void setMockMetrics(final MockMetrics mockMetrics) {
+        this.mockMetrics = mockMetrics;
     }
 
     protected ResponseEntity<?> processGet(final String projectId, final HttpServletRequest httpServletRequest) {
