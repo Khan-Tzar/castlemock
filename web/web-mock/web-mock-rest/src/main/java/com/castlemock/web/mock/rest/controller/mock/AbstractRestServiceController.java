@@ -43,7 +43,7 @@ import com.castlemock.service.mock.rest.project.input.UpdateRestMethodsStatusInp
 import com.castlemock.service.mock.rest.project.output.IdentifyRestMethodOutput;
 import com.castlemock.web.core.controller.AbstractController;
 import com.castlemock.web.core.utility.HttpMessageSupport;
-import com.castlemock.web.core.scenario.MockScenario;
+import com.castlemock.web.core.scenario.MockChoice;
 import com.castlemock.web.core.monitoring.MockMetrics;
 import com.castlemock.web.mock.rest.model.RestException;
 import com.castlemock.web.mock.rest.model.RestMockResponseNotFoundException;
@@ -100,7 +100,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
 
     private final ServletContext servletContext;
     private MockMetrics mockMetrics;
-    private MockScenario mockScenario = new MockScenario();
+    private MockChoice mockChoice = new MockChoice();
     private final RestClient restClient;
 
     protected AbstractRestServiceController(final ServiceProcessor serviceProcessor,
@@ -171,14 +171,8 @@ public abstract class AbstractRestServiceController extends AbstractController {
     }
 
     @Autowired(required = false)
-    public void setMockScenario(final MockScenario mockScenario) {
-        this.mockScenario = mockScenario;
-    }
-
-    /** A value of a request header, made safe for a message and a line of the log */
-    private static String printable(final String value) {
-        final String cleaned = value.replaceAll("[\\p{Cntrl}]", "?");
-        return cleaned.length() > 100 ? cleaned.substring(0, 100) + "..." : cleaned;
+    public void setMockChoice(final MockChoice mockChoice) {
+        this.mockChoice = mockChoice;
     }
 
     /** The numbers for the monitoring. Not set in tests that build the controller by hand */
@@ -205,7 +199,8 @@ public abstract class AbstractRestServiceController extends AbstractController {
         final String incomingRequestUri = httpServletRequest.getRequestURI();
         final String restResourceUri = incomingRequestUri.replace(servletContext.getContextPath() + SLASH + MOCK + SLASH + REST +
                 SLASH + PROJECT + SLASH + projectId + SLASH + APPLICATION + SLASH + applicationId, EMPTY);
-        final Set<HttpParameter> httpParameters = HttpMessageSupport.extractParameters(httpServletRequest);
+        // Without the mark of the caller: query matching and forwarding see the request as it was meant
+        final Set<HttpParameter> httpParameters = mockChoice.withoutMark(HttpMessageSupport.extractParameters(httpServletRequest));
         final Set<HttpHeader> httpHeaders = HttpMessageSupport.extractHttpHeaders(httpServletRequest);
         return RestRequest.builder()
                 .body(body)
@@ -286,6 +281,8 @@ public abstract class AbstractRestServiceController extends AbstractController {
                     .applicationId(applicationId)
                     .resourceId(resourceId)
                     .methodId(restMethod.getId())
+                    .caller(mockChoice.seen(httpServletRequest, restMethod.getId()))
+                    .chosenBy(mockChoice.chosenBy(httpServletRequest))
                     .startDate(startDate)
                     .endDate(new Date())
                     .build();
@@ -409,15 +406,18 @@ public abstract class AbstractRestServiceController extends AbstractController {
                                         final RestMethod restMethod,
                                         final Map<String, Set<String>> pathParameters,
                                         final HttpServletRequest httpServletRequest) {
-        // A request that names its response gets that one, enabled or not. The strategy of the
-        // method is not asked and the sequence does not move on
-        final Optional<String> scenario = mockScenario.requested(restRequest.getHttpHeaders());
-        if (scenario.isPresent()) {
-            final RestMockResponse named = MockScenario.find(restMethod.getMockResponses(), RestMockResponse::getName,
-                            candidate -> RestMockResponseStatus.ENABLED.equals(candidate.getStatus()), scenario.get())
-                    .orElseThrow(() -> new RestMockResponseNotFoundException("No mock response named \"" + printable(scenario.get())
-                            + "\" for the method " + restMethod.getName() + " (asked for with the header " + mockScenario.getHeader() + ")"));
-            return toRestResponse(named, restRequest, pathParameters, httpServletRequest);
+        // The request names its response, or its caller has a temporary one: that response is
+        // given, enabled or not. The strategy is not asked and the sequence does not move on
+        final Optional<RestMockResponse> chosen;
+        try {
+            chosen = mockChoice.choose(restRequest.getHttpHeaders(), httpServletRequest, restMethod.getId(),
+                    "the method " + restMethod.getName(), restMethod.getMockResponses(), RestMockResponse::getId,
+                    RestMockResponse::getName, candidate -> RestMockResponseStatus.ENABLED.equals(candidate.getStatus()));
+        } catch (MockChoice.NoSuchResponseException exception) {
+            throw new RestMockResponseNotFoundException(exception.getMessage());
+        }
+        if (chosen.isPresent()) {
+            return toRestResponse(chosen.get(), restRequest, pathParameters, httpServletRequest);
         }
 
         // Extract the accept-header value.

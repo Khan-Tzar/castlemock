@@ -19,6 +19,7 @@ import ToolkitProvider from "react-bootstrap-table2-toolkit";
 import BootstrapTable from "react-bootstrap-table-next";
 import PaginationFactory from "react-bootstrap-table2-paginator";
 import axios from "axios";
+import {responsesSwitchedOff} from "../../../utility/MyTestResponse";
 import validateErrorResponse from "../../../../../utility/HttpResponseValidator";
 import {mockResponseStatusFormatter} from "../../utility/RestFormatter";
 import {faCheckCircle} from "@fortawesome/free-solid-svg-icons";
@@ -69,6 +70,9 @@ class UpdateStatusModal extends PureComponent {
                 status: this.state.updateStatus
             })
             .then(response => {
+                if (this.state.updateStatus === "DISABLED") {
+                    responsesSwitchedOff();
+                }
                 this.props.getMethod();
             })
             .catch(error => {

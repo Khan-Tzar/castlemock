@@ -113,6 +113,8 @@ public class SoapEvent extends Event {
                 .startDate(this.startDate)
                 .endDate(this.endDate)
                 .resourceName(this.resourceName)
+                .caller(this.caller)
+                .chosenBy(this.chosenBy)
                 .portId(this.portId)
                 .operationId(this.operationId)
                 .request(this.request)

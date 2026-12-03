@@ -16,6 +16,7 @@
 
 import React, {PureComponent} from "react";
 import axios from "axios";
+import {responsesSwitchedOff} from "../../../utility/MyTestResponse";
 import validateErrorResponse from "../../../../../utility/HttpResponseValidator";
 import ToolkitProvider from "react-bootstrap-table2-toolkit";
 import BootstrapTable from "react-bootstrap-table-next";
@@ -80,6 +81,9 @@ class UpdateStatusModal extends PureComponent {
                 mockResponseIds: mockResponseIds
             })
             .then(response => {
+                if (this.state.updateStatus === "DISABLED") {
+                    responsesSwitchedOff();
+                }
                 this.setState({confirmed: false});
                 this.props.getOperation();
             })

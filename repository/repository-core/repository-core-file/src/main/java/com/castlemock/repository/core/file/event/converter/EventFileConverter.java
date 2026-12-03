@@ -30,7 +30,9 @@ public final class EventFileConverter {
                 .id(eventFile.getId())
                 .resourceName(eventFile.getResourceName())
                 .startDate(eventFile.getStartDate())
-                .endDate(eventFile.getEndDate());
+                .endDate(eventFile.getEndDate())
+                .caller(eventFile.getCaller())
+                .chosenBy(eventFile.getChosenBy());
     }
 
 }

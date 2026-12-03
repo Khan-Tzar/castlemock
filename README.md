@@ -148,6 +148,33 @@ An LDAP account can be connected to one user only. When its name is already the 
 
 Remove `CASTLEMOCK_LDAP_URL` or leave it empty and start again. The users that are not connected sign in with their local password as before, and users can be created again. A connected user has no local password that anybody knows: it was replaced when the user was connected, and the users that LDAP created never had one. Such a user cannot sign in while LDAP is off until an administrator sets a new password for it in the user page. The mark that a user is connected stays, so the user signs in with the domain account again when LDAP is switched back on. A password that was set for a connected user meanwhile stops working then: with LDAP on a connected user signs in with the domain account only.
 
+### A response only for your test
+
+When you need one mock response for a test, you do not have to switch the other responses off. Switching off changes the answer for everybody who calls the mock, and a response that is left switched off stays that way. Two ways give a response to your test only:
+
+**Your test is run by a system that calls the mock** (the usual case):
+
+1. Open the operation (SOAP) or the method (REST) and press **Use for my test** on the row of the response.
+2. Choose the caller, the system that runs your test, and for how long: 15 minutes up to one day.
+3. Run the test. Only the calls of that caller get the response. It ends by itself, and *Stop* on the page ends it earlier.
+
+The page shows the active ones to everybody: "ivan uses *Inactive company* for test-env-3 until 15:00". Nothing is switched on or off; a disabled response can be used as well.
+
+Castle Mock tells the callers apart by a mark that the calling system puts into the address of the mock, once, in its configuration:
+
+    http://castlemock.example.com/castlemock/mock/soap/project/<id>/<port>?mockCaller=test-env-3
+
+- The mark is optional. A call without it is answered exactly as before.
+- The mark is taken out of the request before a response is chosen. Query matching, parameter queries and a forwarded request do not see it.
+- The dialog lists the callers that were seen on the operation or method since the start of Castle Mock. A caller without a mark is listed by its address, the one that the proxy in front passes on in `X-Forwarded-For`. An address stands for every system on that host, so use the mark where several systems share a host.
+- A temporary response applies only to the calls with that mark, or, when it is set for an address, to the calls from that address that have no mark.
+- The temporary responses are kept in memory: a restart of Castle Mock ends them.
+- `CASTLEMOCK_MOCK_CALLER_PARAMETER` sets another name for the parameter. Choose a name that no mocked service uses as a parameter of its own.
+
+**You send the request yourself**: add one header to it, see the next section. The dialog of *Use for my test* shows the header line as well.
+
+The page of an event shows the caller and what chose the response. An administrator sees on the page *System* how often each way was used, and how often responses were still switched off. REST API: `GET`, `POST` and `DELETE /api/rest/core/mock/temporary`, `GET /api/rest/core/mock/callers`, `GET /api/rest/core/mock/usage`.
+
 ### A response for one request only
 
 A request can name the mock response that it wants with the header `X-Mock-Scenario`:

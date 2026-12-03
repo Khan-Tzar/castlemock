@@ -23,6 +23,7 @@ import com.castlemock.service.mock.soap.project.input.UpdateSoapMockResponseStat
 import com.castlemock.service.mock.soap.project.input.UpdateSoapOperationInput;
 import com.castlemock.service.mock.soap.project.output.ReadSoapOperationOutput;
 import com.castlemock.service.mock.soap.project.output.UpdateSoapOperationOutput;
+import com.castlemock.web.core.scenario.ResponseChoiceCounter;
 import com.castlemock.web.core.controller.rest.AbstractRestController;
 import com.castlemock.web.mock.soap.model.UpdateSoapMockResponseStatusesRequest;
 import com.castlemock.web.mock.soap.model.UpdateSoapOperationRequest;
@@ -127,7 +128,19 @@ public class SoapOperationRestController extends AbstractRestController {
                         .mockResponseId(mockResponseId)
                         .mockResponseStatus(request.getStatus())
                         .build()));
+        // Switching responses off changes the answer for everybody: it is counted, to see how
+        // often it is still done next to the response for one test
+        if (responseChoiceCounter != null && "DISABLED".equals(String.valueOf(request.getStatus()))) {
+            request.getMockResponseIds().forEach(id -> responseChoiceCounter.count(ResponseChoiceCounter.Way.SWITCHED_OFF));
+        }
         return ResponseEntity.ok().build();
+    }
+
+    private ResponseChoiceCounter responseChoiceCounter;
+
+    @Autowired(required = false)
+    public void setResponseChoiceCounter(final ResponseChoiceCounter responseChoiceCounter) {
+        this.responseChoiceCounter = responseChoiceCounter;
     }
 
 }

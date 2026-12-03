@@ -16,6 +16,8 @@
 
 package com.castlemock.model.core.event;
 
+import java.util.Optional;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
 
@@ -49,11 +51,31 @@ public abstract class Event {
     @XmlElement
     protected final Date endDate;
 
+    /** The mark of the caller, or its address when the call had no mark. Not set for older events */
+    @XmlElement
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    protected final String caller;
+
+    /** What gave the response when it was not the strategy: the header of the request or a temporary response */
+    @XmlElement
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    protected final String chosenBy;
+
     protected Event(final Builder<?> builder){
         this.resourceName = Objects.requireNonNull(builder.resourceName, "resourceName");
         this.id = Objects.requireNonNull(builder.id, "id");
         this.startDate = Objects.requireNonNull(builder.startDate, "startDate");
         this.endDate = Objects.requireNonNull(builder.endDate, "endDate");
+        this.caller = builder.caller;
+        this.chosenBy = builder.chosenBy;
+    }
+
+    public Optional<String> getCaller() {
+        return Optional.ofNullable(caller);
+    }
+
+    public Optional<String> getChosenBy() {
+        return Optional.ofNullable(chosenBy);
     }
 
 
@@ -81,6 +103,8 @@ public abstract class Event {
         private String resourceName;
         private Date startDate;
         private Date endDate;
+        private String caller;
+        private String chosenBy;
 
         protected Builder() {
         }
@@ -102,6 +126,16 @@ public abstract class Event {
 
         public B endDate(final Date endDate) {
             this.endDate = endDate;
+            return (B) this;
+        }
+
+        public B caller(final String caller) {
+            this.caller = caller;
+            return (B) this;
+        }
+
+        public B chosenBy(final String chosenBy) {
+            this.chosenBy = chosenBy;
             return (B) this;
         }
 

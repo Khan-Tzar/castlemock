@@ -28,7 +28,7 @@ import com.castlemock.model.mock.soap.domain.SoapRequest;
 import com.castlemock.model.mock.soap.domain.SoapResponse;
 import com.castlemock.model.mock.soap.domain.SoapResponseStrategy;
 import com.castlemock.service.mock.soap.project.input.UpdateCurrentMockResponseSequenceIndexInput;
-import com.castlemock.web.core.scenario.MockScenario;
+import com.castlemock.web.core.scenario.MockChoice;
 import com.castlemock.web.mock.soap.model.SoapMockResponseNotFoundException;
 import com.castlemock.web.mock.soap.converter.SoapMockResponseConverter;
 import com.castlemock.web.mock.soap.stategy.SoapStrategyResult;
@@ -51,35 +51,32 @@ public class SoapMockStrategyResultFactory {
     private static final SoapMockResponseNameComparator MOCK_RESPONSE_NAME_COMPARATOR =
             new SoapMockResponseNameComparator();
 
-    private MockScenario mockScenario = new MockScenario();
+    private MockChoice mockChoice = new MockChoice();
 
     public SoapMockStrategyResultFactory() {
     }
 
     @Autowired(required = false)
-    public void setMockScenario(final MockScenario mockScenario) {
-        this.mockScenario = mockScenario;
-    }
-
-    /** A value of a request header, made safe for a message and a line of the log */
-    private static String printable(final String value) {
-        final String cleaned = value.replaceAll("[\\p{Cntrl}]", "?");
-        return cleaned.length() > 100 ? cleaned.substring(0, 100) + "..." : cleaned;
+    public void setMockChoice(final MockChoice mockChoice) {
+        this.mockChoice = mockChoice;
     }
 
     public SoapStrategyResult getResponse(final SoapRequest request, final String projectId,
                                           final String portId, final SoapOperation operation,
                                           final HttpServletRequest httpServletRequest) {
-        // A request that names its response gets that one, enabled or not. The strategy of the
-        // operation is not asked and the sequence does not move on
-        final Optional<String> scenario = mockScenario.requested(request.getHttpHeaders());
-        if (scenario.isPresent()) {
-            final SoapMockResponse named = MockScenario.find(operation.getMockResponses(), SoapMockResponse::getName,
-                            candidate -> SoapMockResponseStatus.ENABLED.equals(candidate.getStatus()), scenario.get())
-                    .orElseThrow(() -> new SoapMockResponseNotFoundException("No mock response named \"" + printable(scenario.get())
-                            + "\" for the operation " + operation.getName() + " (asked for with the header " + mockScenario.getHeader() + ")"));
+        // The request names its response, or its caller has a temporary one: that response is
+        // given, enabled or not. The strategy is not asked and the sequence does not move on
+        final Optional<SoapMockResponse> chosen;
+        try {
+            chosen = mockChoice.choose(request.getHttpHeaders(), httpServletRequest, operation.getId(),
+                    "the operation " + operation.getName(), operation.getMockResponses(), SoapMockResponse::getId,
+                    SoapMockResponse::getName, candidate -> SoapMockResponseStatus.ENABLED.equals(candidate.getStatus()));
+        } catch (MockChoice.NoSuchResponseException exception) {
+            throw new SoapMockResponseNotFoundException(exception.getMessage());
+        }
+        if (chosen.isPresent()) {
             return SoapStrategyResult.builder()
-                    .response(SoapMockResponseConverter.toSoapResponse(named, getBody(named, request, httpServletRequest)))
+                    .response(SoapMockResponseConverter.toSoapResponse(chosen.get(), getBody(chosen.get(), request, httpServletRequest)))
                     .build();
         }
 

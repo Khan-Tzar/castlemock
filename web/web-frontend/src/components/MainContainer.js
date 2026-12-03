@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react'
 import { HashRouter as Router, Route, Switch, Redirect } from "react-router-dom";
 import '../css/Main.css';
+import {NewMyTestLine, SwitchedOffNote} from "./project/utility/MyTestResponse";
 import Footer from './Footer'
 import Header from './Header'
 import ProjectOverview from './project/overview/ProjectOverview'
@@ -71,6 +72,8 @@ class MainContainer extends PureComponent {
             <div>
                 <Router>
                 <Header/>
+                <NewMyTestLine/>
+                <SwitchedOffNote/>
                     <div id="main-body">
                         <Switch>
                             <Route path="/web/rest/project/:projectId/application/:applicationId/resource/:resourceId/method/:methodId/mockresponse/:mockResponseId" component={RestMockResponse} /> } />
