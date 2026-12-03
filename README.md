@@ -148,6 +148,48 @@ An LDAP account can be connected to one user only. When its name is already the 
 
 Remove `CASTLEMOCK_LDAP_URL` or leave it empty and start again. The users that are not connected sign in with their local password as before, and users can be created again. A connected user has no local password that anybody knows: it was replaced when the user was connected, and the users that LDAP created never had one. Such a user cannot sign in while LDAP is off until an administrator sets a new password for it in the user page. The mark that a user is connected stays, so the user signs in with the domain account again when LDAP is switched back on. A password that was set for a connected user meanwhile stops working then: with LDAP on a connected user signs in with the domain account only.
 
+### Health check and metrics
+
+Two addresses for the monitoring answer without a sign-in:
+
+| Address | What it gives |
+|---|---|
+| `/castlemock/actuator/health` | `{"status":"UP"}` with the HTTP status 200 while Castle Mock can serve, `DOWN` with 503 when it cannot |
+| `/castlemock/actuator/prometheus` | Metrics in the format of Prometheus |
+
+The health is `DOWN` when the data folder cannot be read and written (`dataFolder`), when the projects cannot be read (`mocks`), or when the disk of the data folder is full (`diskSpace`). With the LDAP login on, `ldapServers` says for each server whether it can be reached. That part is information only and is always `UP`: the mocks and the local users work without LDAP, and a restart of Castle Mock does not bring an LDAP server back.
+
+For docker compose:
+
+    services:
+      castlemock:
+        image: ghcr.io/khan-tzar/castlemock:1.79
+        healthcheck:
+          test: ["CMD", "curl", "-fsS", "http://localhost:8080/castlemock/actuator/health"]
+          interval: 30s
+          timeout: 5s
+          retries: 3
+          start_period: 2m
+
+The metrics of Castle Mock itself:
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `castlemock_mock_calls_seconds_count`, `_sum`, `_max` | `kind` (`REST`, `SOAP`), `project` (the id), `result` | The calls of the mocks and the time it took to answer them |
+| `castlemock_logins_total` | `kind` (`local`, `ldap`), `result` (`ok`, `refused`) | The sign-ins |
+
+`result` of a call is the status of the method or operation that answered (`mocked`, `forwarded`, `recording`, `record_once`, `echo`, `disabled`), `no_response` when the mock has no response for the request, or `fault` when the call ended with an error. The label `project` holds the id of a project, and only for a call that reached a method or an operation of it; a call for an id or a path that does not exist is counted under `unknown`, so that made-up addresses do not create new series. No name, path or value of a request is a label. Next to these come the usual values of the Java runtime, Tomcat and the HTTP requests (`jvm_*`, `tomcat_*`, `process_*`, `http_server_requests_*`).
+
+A scrape job for Prometheus:
+
+    scrape_configs:
+      - job_name: castlemock
+        metrics_path: /castlemock/actuator/prometheus
+        static_configs:
+          - targets: ["castlemock.example.com:8080"]
+
+Nothing else of the actuator is opened. `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` sets which addresses are (`health,prometheus` by default; `health` alone closes the metrics), and `MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS=never` reduces the health answer to its status. Both addresses are open to everybody who can reach Castle Mock: the health answer names the data folder and the LDAP servers, the metrics name the ids of the projects. Close them in the proxy in front of Castle Mock when that is too much.
+
 ### Contact of the team that runs Castle Mock
 
 An administrator sets the name of the team and an e-mail address on the page *System*, under *Contact*. Both are optional. When one of them is set, every page shows `Contact: <team>, <address>` at the bottom, and so does the login page. A user with the role READER also reads there whom to ask for more rights.

@@ -22,6 +22,7 @@ import org.springframework.context.annotation.PropertySource;
 @Configuration
 @PropertySource({
         "classpath:file-repository.properties",
+        "classpath:monitoring.properties",
         "classpath:spring.properties",
         "classpath:swagger.properties",
         "classpath:version.properties",

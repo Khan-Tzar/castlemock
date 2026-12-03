@@ -43,6 +43,7 @@ import com.castlemock.service.mock.rest.project.input.UpdateRestMethodsStatusInp
 import com.castlemock.service.mock.rest.project.output.IdentifyRestMethodOutput;
 import com.castlemock.web.core.controller.AbstractController;
 import com.castlemock.web.core.utility.HttpMessageSupport;
+import com.castlemock.web.core.monitoring.MockMetrics;
 import com.castlemock.web.mock.rest.model.RestException;
 import com.castlemock.web.mock.rest.model.RestMockResponseNotFoundException;
 import com.castlemock.web.mock.rest.utility.RestClient;
@@ -55,6 +56,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -96,6 +98,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
             new RestMockResponseNameComparator();
 
     private final ServletContext servletContext;
+    private MockMetrics mockMetrics;
     private final RestClient restClient;
 
     protected AbstractRestServiceController(final ServiceProcessor serviceProcessor,
@@ -119,6 +122,9 @@ public abstract class AbstractRestServiceController extends AbstractController {
                                              final HttpMethod httpMethod,
                                              final HttpServletRequest httpServletRequest,
                                              final HttpServletResponse httpServletResponse) {
+        final long started = System.nanoTime();
+        String metricProject = MockMetrics.UNKNOWN_PROJECT;
+        String metricResult = MockMetrics.FAULT;
         try {
             Preconditions.checkNotNull(projectId, "The project id cannot be null");
             Preconditions.checkNotNull(applicationId, "The application id cannot be null");
@@ -135,11 +141,16 @@ public abstract class AbstractRestServiceController extends AbstractController {
                     .httpParameters(restRequest.getHttpParameters())
                     .build());
             final String resourceId = output.getResourceId();
+            // The project is known from here on
+            metricProject = projectId;
 
-            return process(restRequest, projectId, applicationId, resourceId,
+            final ResponseEntity<String> answer = process(restRequest, projectId, applicationId, resourceId,
                     output.getMethod(), output.getPathParameters(),
                     httpServletRequest);
+            metricResult = output.getMethod().getStatus().name();
+            return answer;
         } catch (RestMethodNotFoundException | RestMockResponseNotFoundException exception) {
+            metricResult = MockMetrics.NO_RESPONSE;
             // A gap in the mock configuration, not a failure of the server:
             // one line in the log and an answer that tells the client what is missing
             LOGGER.warn("{} (project: {}, application: {}, request: {} {})", exception.getMessage(),
@@ -150,7 +161,17 @@ public abstract class AbstractRestServiceController extends AbstractController {
         } catch (Exception exception) {
             LOGGER.error("REST service exception: " + exception.getMessage(), exception);
             throw new RestException(exception);
+        } finally {
+            if (mockMetrics != null) {
+                mockMetrics.recordCall("REST", metricProject, metricResult, System.nanoTime() - started);
+            }
         }
+    }
+
+    /** The numbers for the monitoring. Not set in tests that build the controller by hand */
+    @Autowired(required = false)
+    public void setMockMetrics(final MockMetrics mockMetrics) {
+        this.mockMetrics = mockMetrics;
     }
 
     /**

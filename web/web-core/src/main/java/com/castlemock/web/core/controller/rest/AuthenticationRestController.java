@@ -27,6 +27,7 @@ import com.castlemock.web.core.model.authentication.AuthenticationRequest;
 import com.castlemock.web.core.model.authentication.AuthenticationResponse;
 import com.castlemock.web.core.model.authentication.LinkLdapAccountRequest;
 import com.castlemock.web.core.model.authentication.LoginSettingsResponse;
+import com.castlemock.web.core.monitoring.MockMetrics;
 import com.castlemock.web.core.security.DomainAccountException;
 import com.castlemock.web.core.security.LdapAccountLinkException;
 import com.castlemock.web.core.security.LdapAccountLinker;
@@ -61,6 +62,7 @@ import java.util.Objects;
 public class AuthenticationRestController extends AbstractRestController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AuthenticationRestController.class);
+    private MockMetrics mockMetrics;
 
     private final AuthenticationManager authenticationManager;
     private final JWTEncoderDecoder jwtEncoderDecoder;
@@ -97,6 +99,12 @@ public class AuthenticationRestController extends AbstractRestController {
             authentication = authenticationManager.authenticate(token);
         } catch (AuthenticationException exception) {
             final LdapAccountLinker linker = ldapAccountLinker.getIfAvailable();
+            if (mockMetrics != null) {
+                // A refused login is counted where it was tried: against LDAP or against the local users
+                final boolean ldap = linker != null && !linker.isLocalUser(request.getUsername())
+                        && !LdapAccountLinker.LOCAL_ACCOUNT.equals(request.getAccountType().orElse(null));
+                mockMetrics.recordLogin(ldap ? "ldap" : "local", false);
+            }
             if (linker == null) {
                 LOGGER.warn("Login refused for the user {}: {}", printable(request.getUsername()), printable(exception.getMessage()));
                 throw exception;
@@ -130,6 +138,9 @@ public class AuthenticationRestController extends AbstractRestController {
 
             final User user = output.getUser().get();
             LOGGER.info("The user {} logged in", user.getUsername());
+            if (mockMetrics != null) {
+                mockMetrics.recordLogin(user.getLdapLinked().isPresent() ? "ldap" : "local", true);
+            }
             // A local user whose name is also in LDAP: the login page offers to connect the two.
             // The user is logged in already, the offer can be passed by
             final LdapAccountLinker linker = ldapAccountLinker.getIfAvailable();
@@ -183,6 +194,12 @@ public class AuthenticationRestController extends AbstractRestController {
             return ResponseEntity.status(status)
                     .body(new AuthenticationFailureResponse(true, exception.getReason().name()));
         }
+    }
+
+    /** The numbers for the monitoring. Not set in tests that build the controller by hand */
+    @Autowired(required = false)
+    public void setMockMetrics(final MockMetrics mockMetrics) {
+        this.mockMetrics = mockMetrics;
     }
 
     /**
