@@ -14,6 +14,8 @@
 
 package com.castlemock.app.config.ldap;
 
+import com.castlemock.web.core.security.DomainAccountException;
+import com.castlemock.web.core.security.DomainAccountException.State;
 import com.castlemock.model.core.ServiceProcessor;
 import com.castlemock.model.core.user.Role;
 import com.castlemock.model.core.user.Status;
@@ -69,6 +71,8 @@ public class LdapUserAuthenticationProviderTest {
     @org.junit.jupiter.api.io.TempDir
     java.nio.file.Path photoDirectory;
     private final Map<String, User> users = new HashMap<>();
+    /** The DN of an account and the reason that the directory gives for refusing it */
+    private final Map<String, String> refusals = new HashMap<>();
 
     @BeforeEach
     public void setup() throws Exception {
@@ -76,6 +80,18 @@ public class LdapUserAuthenticationProviderTest {
         config.setListenerConfigs(InMemoryListenerConfig.createLDAPConfig("test", 0));
         config.addAdditionalBindCredentials("cn=search,dc=example,dc=com", "search-secret");
         config.setSchema(null);
+        // Active Directory names the reason of a refused bind in the text of the error 49
+        config.addInMemoryOperationInterceptor(new com.unboundid.ldap.listener.interceptor.InMemoryOperationInterceptor() {
+            @Override
+            public void processSimpleBindRequest(final com.unboundid.ldap.listener.interceptor.InMemoryInterceptedSimpleBindRequest request)
+                    throws com.unboundid.ldap.sdk.LDAPException {
+                final String data = refusals.get(request.getRequest().getBindDN());
+                if (data != null) {
+                    throw new com.unboundid.ldap.sdk.LDAPException(com.unboundid.ldap.sdk.ResultCode.INVALID_CREDENTIALS,
+                            "80090308: LdapErr: DSID-0C090446, comment: AcceptSecurityContext error, data " + data + ", v2580");
+                }
+            }
+        });
         server = new InMemoryDirectoryServer(config);
         server.add("dn: dc=example,dc=com", "objectClass: top", "objectClass: domain", "dc: example");
         server.add("dn: ou=people,dc=example,dc=com", "objectClass: organizationalUnit", "ou: people");
@@ -264,6 +280,63 @@ public class LdapUserAuthenticationProviderTest {
     private void withDefaultRole(final String role) {
         properties.getDefault().setRole(role);
         provider = new LdapSecurityConfig().ldapUserAuthenticationProvider(contextSource, properties, serviceProcessor, lookup, details);
+    }
+
+    @Test
+    public void testLockedExpiredAndDisabledAccountsAreToldApart() {
+        final String dave = "uid=dave,ou=people,dc=example,dc=com";
+        final Map<String, State> expected = Map.of(
+                "775", State.LDAP_ACCOUNT_LOCKED,
+                "532", State.LDAP_PASSWORD_EXPIRED,
+                "773", State.LDAP_PASSWORD_EXPIRED,
+                "533", State.LDAP_ACCOUNT_NOT_ACTIVE,
+                "701", State.LDAP_ACCOUNT_NOT_ACTIVE);
+        expected.forEach((data, state) -> {
+            refusals.put(dave, data);
+            // Whatever the password is: the directory answers with the state of the account
+            Assertions.assertEquals(state, Assertions.assertThrows(DomainAccountException.class,
+                    () -> login("dave", "dave-secret")).getState(), data);
+            Assertions.assertEquals(state, Assertions.assertThrows(DomainAccountException.class,
+                    () -> login("dave", "wrong")).getState(), data);
+        });
+        Assertions.assertTrue(users.isEmpty());
+
+        // A wrong password and a reason that is not known stay what they were
+        refusals.put(dave, "52e");
+        Assertions.assertNull(login("dave", "dave-secret"));
+        refusals.put(dave, "530");
+        Assertions.assertNull(login("dave", "dave-secret"));
+        refusals.clear();
+        Assertions.assertNull(login("dave", "wrong"));
+        // The other accounts are not touched
+        refusals.put(dave, "775");
+        Assertions.assertEquals("[ADMIN]", login("alice", "alice-secret").getAuthorities().toString());
+    }
+
+    @Test
+    public void testLockedAccountWhenALocalUserIsConnected() {
+        addLocalUser("bob", "local-secret", Role.MODIFIER);
+        refusals.put("uid=bob,ou=people,dc=example,dc=com", "775");
+
+        final LdapAccountLinkException exception = Assertions.assertThrows(LdapAccountLinkException.class,
+                () -> linker.link("bob", "local-secret", "bob", "bob-secret"));
+
+        Assertions.assertEquals(LdapAccountLinkException.Reason.LDAP_ACCOUNT_LOCKED, exception.getReason());
+        Assertions.assertTrue(users.get("bob").getLdapLinked().isEmpty());
+    }
+
+    @Test
+    public void testReasonInTheTextOfTheDirectory() {
+        Assertions.assertEquals(Optional.of(State.LDAP_ACCOUNT_LOCKED), DomainAccountBindAuthenticator.toState(
+                "[LDAP: error code 49 - 80090308: LdapErr: DSID-0C090446, comment: AcceptSecurityContext error, data 775, v2580]"));
+        Assertions.assertEquals(Optional.empty(), DomainAccountBindAuthenticator.toState(
+                "[LDAP: error code 49 - 80090308: LdapErr: DSID-0C090446, comment: AcceptSecurityContext error, data 52e, v2580]"));
+        // Only the answer to a bind counts, not a number in another error
+        Assertions.assertEquals(Optional.empty(), DomainAccountBindAuthenticator.toState("[LDAP: error code 32 - data 775]"));
+        Assertions.assertEquals(Optional.empty(), DomainAccountBindAuthenticator.toState("[LDAP: error code 49 - Invalid Credentials]"));
+        Assertions.assertEquals(Optional.empty(), DomainAccountBindAuthenticator.toState((String) null));
+        Assertions.assertEquals(Optional.of(State.LDAP_ACCOUNT_NOT_ACTIVE), DomainAccountBindAuthenticator.toState(
+                new RuntimeException("outer", new RuntimeException("[LDAP: error code 49 - x, data 533, v1]"))));
     }
 
     @Test

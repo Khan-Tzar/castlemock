@@ -21,6 +21,7 @@ import com.castlemock.service.core.user.input.ReadUserByUsernameInput;
 import com.castlemock.service.core.user.input.UpdateUserInput;
 import com.castlemock.service.core.user.output.ReadUserByUsernameOutput;
 import com.castlemock.service.core.user.output.UpdateUserOutput;
+import com.castlemock.web.core.security.DomainAccountException;
 import com.castlemock.web.core.security.LdapAccountLinkException;
 import com.castlemock.web.core.security.LdapAccountLinkException.Reason;
 import com.castlemock.web.core.security.LdapAccountLinker;
@@ -112,6 +113,9 @@ public class LdapAccountLinkService implements LdapAccountLinker {
         try {
             entry = authenticator.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(ldapName, ldapPassword));
+        } catch (DomainAccountException exception) {
+            throw new LdapAccountLinkException(Reason.valueOf(exception.getState().name()),
+                    "LDAP refused the account: " + exception.getState().getText());
         } catch (AuthenticationException exception) {
             LOGGER.debug("LDAP did not accept the user {}: {}", ldapName, exception.getMessage());
             throw new LdapAccountLinkException(Reason.LDAP_CREDENTIALS, "LDAP did not accept the name and password");

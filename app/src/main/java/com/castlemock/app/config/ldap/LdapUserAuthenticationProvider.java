@@ -16,6 +16,7 @@ package com.castlemock.app.config.ldap;
 
 import com.castlemock.model.core.ServiceProcessor;
 import com.castlemock.model.core.user.Role;
+import com.castlemock.web.core.security.DomainAccountException;
 import com.castlemock.model.core.user.Status;
 import com.castlemock.model.core.user.User;
 import com.castlemock.service.core.user.input.CreateUserInput;
@@ -170,6 +171,10 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
                     defaultRole = role != null;
                 }
             }
+        } catch (DomainAccountException exception) {
+            // Not a wrong password: the login page tells the user what to do
+            LOGGER.warn("LDAP refused the user {}: {}{}", username, exception.getState().getText(), notConnected ? NOT_CONNECTED : "");
+            throw exception;
         } catch (UsernameNotFoundException exception) {
             LOGGER.warn("The user {} was not found in LDAP{}", username, notConnected ? NOT_CONNECTED : "");
             return null;

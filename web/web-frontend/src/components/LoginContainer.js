@@ -25,6 +25,19 @@ import ContextContext from "../context/ContextContext";
 import {faSignInAlt} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 
+// The directory refused the login and it was not a wrong password. No time is named for a
+// locked account: when it unlocks is a rule of the domain
+const domainAccountMessage = (reason) => {
+    if (reason === "LDAP_ACCOUNT_LOCKED") {
+        return "Your domain account is locked after too many wrong passwords. It unlocks by itself after some time, or ask the helpdesk.";
+    } else if (reason === "LDAP_PASSWORD_EXPIRED") {
+        return "Your domain password has expired. Change it in Windows and sign in again.";
+    } else if (reason === "LDAP_ACCOUNT_NOT_ACTIVE") {
+        return "Your domain account is not active. Ask the helpdesk.";
+    }
+    return null;
+};
+
 class LoginContainer extends PureComponent {
 
     constructor(props) {
@@ -119,6 +132,7 @@ class LoginContainer extends PureComponent {
                 const data = (error.response && error.response.data) || {};
                 this.setState({
                     loginFailed: true,
+                    failedReason: data.reason,
                     failedAccountType: accountType,
                     ldapLogin: this.state.ldapLogin || data.ldapLogin === true
                 })
@@ -147,7 +161,9 @@ class LoginContainer extends PureComponent {
             .catch(error => {
                 const data = (error.response && error.response.data) || {};
                 let message = "Unable to connect the domain account. Please try again.";
-                if (data.reason === "LDAP_CREDENTIALS") {
+                if (domainAccountMessage(data.reason) !== null) {
+                    message = domainAccountMessage(data.reason);
+                } else if (data.reason === "LDAP_CREDENTIALS") {
                     message = "The domain username or password is wrong. Please try again.";
                 } else if (data.reason === "USERNAME_TAKEN") {
                     message = "This domain account is already used by another Castle Mock user. Please contact an administrator.";
@@ -248,7 +264,12 @@ class LoginContainer extends PureComponent {
                                     </div>
                                     }
 
-                                    <div className="alert alert-danger" role="alert" hidden={this.state.loginFailed ? '' : 'hidden'}>
+                                    {this.state.loginFailed && domainAccountMessage(this.state.failedReason) !== null &&
+                                        <div className="alert alert-danger" role="alert" id="domainAccountState">
+                                            {domainAccountMessage(this.state.failedReason)}
+                                        </div>
+                                    }
+                                    <div className="alert alert-danger" role="alert" hidden={this.state.loginFailed && domainAccountMessage(this.state.failedReason) === null ? '' : 'hidden'}>
                                         Invalid credentials. Please try again.
                                         {this.state.ldapLogin && this.state.failedAccountType === "DOMAIN" &&
                                             <span> Use the username and password of your domain account. If they are right and you had a Castle Mock user before,

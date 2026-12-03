@@ -138,6 +138,8 @@ The same name does not prove the same person, and a shared or technical account 
 
 After a user is connected it signs in with the LDAP account, and the local password does not work any more. The user page shows for every user whether it is local or connected, and since when (column *Account*), so the local users are easy to review and to remove over time. The users in `CASTLEMOCK_LDAP_LOCAL_USERS` are never connected and are not asked.
 
+When Active Directory refuses a login because the domain account is locked, its password has expired or must be changed, or the account is disabled or has expired, the login page says so in place of the general message, and the log names the reason. The same holds when a local user is connected to a domain account. Active Directory gives this reason in the text of its answer (error 49 with `data 775`, `532`, `773`, `533` or `701`); another directory does not, and there every refused login stays a wrong name or password. Note that Active Directory answers this way whatever password was typed, so the message also tells somebody who only knows the name that the account is locked.
+
 A refused login is written to the log as a warning with its reason: the user was not found in LDAP, LDAP did not accept the password, the local user is not connected and the e-mail does not match, the user is in no group that gives a role and no default role is set, or the local password of a user with a local login is wrong. With *Local account* the password is not sent to the LDAP server.
 
 An LDAP account can be connected to one user only. When its name is already the name of another user, the request is refused and an administrator has to rename or delete one of the two.
