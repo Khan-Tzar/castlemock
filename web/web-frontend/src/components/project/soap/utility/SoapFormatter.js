@@ -73,7 +73,11 @@ const operationStatusFormatter = (status) => {
     return status;
 };
 
+// A mocked operation that has no enabled mock response answers every request with a fault
+const operationNoResponseText = "No enabled response: every request is answered with a fault";
+
 export {
+    operationNoResponseText,
     mockResponseStatusFormatter,
     operationIdentifyStrategy,
     operationResponseStrategy,

@@ -3,6 +3,16 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Fixed
+- A SOAP request for a mocked operation that has no enabled mock response was answered with the HTTP status 500 and the general error page, and the log got two errors with a stack of about a hundred lines each. The client now gets a SOAP fault in the SOAP version of the request (`Server` in SOAP 1.1, `Receiver` in SOAP 1.2) with the reason `No enabled mock response for the operation <name>`, and the log gets one warning line with the ids of the project, the port and the operation.
+- The body, the envelope and the values of the HTTP headers of a SOAP request are no longer part of its text form, so they do not end in the log or in the message of an error. Before, the error above wrote the whole request to the log, the `Cookie` and `Authorization` headers among them.
+
+### Added
+- The list of operations of a port and the page of an operation mark a mocked operation that has no enabled mock response: such an operation answers every request with a fault. An operation that forwards what it cannot answer is not marked. The REST API gives the mark as `noEnabledMockResponse` of an operation.
+- Switching off the last enabled mock response of a mocked operation asks for a confirmation, in the *Update status* dialog of the operation and on the page of the mock response.
+
 ## 1.78
 
 ### Added

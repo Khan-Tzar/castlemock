@@ -175,6 +175,59 @@ class SoapServiceControllerTest {
 
 
     @Test
+    public void testNoEnabledMockResponseIsAnsweredWithAFault() throws IOException {
+        final ServiceProcessor serviceProcessor = Mockito.mock(ServiceProcessor.class);
+        final ServletContext servletContext = Mockito.mock(ServletContext.class);
+        final SoapStrategyFactory strategyFactory = Mockito.mock(SoapStrategyFactory.class);
+        final SoapStrategy strategy = Mockito.mock(SoapStrategy.class);
+
+        final HttpServletRequest httpServletRequest = getMockedMultipartHttpServletRequest(REQUEST_MTOM_BODY);
+        final SoapOperation soapOperation = SoapOperationTestBuilder.builder()
+                .name("Get<Product>")
+                .build();
+        when(serviceProcessor.process(any(IdentifySoapOperationInput.class)))
+                .thenReturn(IdentifySoapOperationOutput.builder()
+                        .projectId(PROJECT_ID)
+                        .portId(SOAP_PORT_ID)
+                        .operationId(SOAP_OPERATION_ID)
+                        .operation(soapOperation)
+                        .build());
+        when(httpServletRequest.getRequestURI()).thenReturn("http://localhost:8080/");
+        when(servletContext.getContextPath()).thenReturn(CONTEXT);
+        when(strategyFactory.getStrategy(any())).thenReturn(strategy);
+        // None of the mock responses is enabled
+        when(strategy.process(any(), any(), any(), any(), any())).thenReturn(SoapStrategyResult.builder().build());
+
+        final SoapServiceController controller = new SoapServiceController(serviceProcessor, servletContext, strategyFactory);
+        final ResponseEntity<?> responseEntity = controller.postMethod(PROJECT_ID, httpServletRequest);
+
+        Assertions.assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, responseEntity.getStatusCode());
+        final String body = String.valueOf(responseEntity.getBody());
+        Assertions.assertTrue(body.contains("Fault>"), body);
+        Assertions.assertTrue(body.contains("No enabled mock response for the operation Get&lt;Product&gt;"), body);
+        // Nothing of the request goes back or into the message
+        Assertions.assertFalse(body.contains("Input1"), body);
+        // The event of the request is still stored
+        Mockito.verify(serviceProcessor).processAsync(any(com.castlemock.service.mock.soap.event.input.CreateSoapEventInput.class));
+    }
+
+    @Test
+    public void testFaultInTheVersionOfTheRequest() {
+        final ResponseEntity<String> soap11 = AbstractSoapServiceController.fault(
+                com.castlemock.model.mock.soap.domain.SoapVersion.SOAP11, "a & b");
+        Assertions.assertTrue(soap11.getBody().contains("http://schemas.xmlsoap.org/soap/envelope/"));
+        Assertions.assertTrue(soap11.getBody().contains("<faultstring>a &amp; b</faultstring>"));
+        Assertions.assertTrue(String.valueOf(soap11.getHeaders().getFirst(CONTENT_TYPE_HEADER)).startsWith("text/xml"));
+
+        final ResponseEntity<String> soap12 = AbstractSoapServiceController.fault(
+                com.castlemock.model.mock.soap.domain.SoapVersion.SOAP12, "a & b");
+        Assertions.assertTrue(soap12.getBody().contains("http://www.w3.org/2003/05/soap-envelope"));
+        Assertions.assertTrue(soap12.getBody().contains("<env:Text xml:lang=\"en\">a &amp; b</env:Text>"));
+        Assertions.assertTrue(String.valueOf(soap12.getHeaders().getFirst(CONTENT_TYPE_HEADER)).startsWith("application/soap+xml"));
+        Assertions.assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, soap12.getStatusCode());
+    }
+
+    @Test
     public void testMTOMWithXPath() throws IOException {
         final ServiceProcessor serviceProcessor = Mockito.mock(ServiceProcessor.class);
         final ServletContext servletContext = Mockito.mock(ServletContext.class);

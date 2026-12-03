@@ -27,7 +27,7 @@ import {isOnlyReader} from "../../../../utility/AuthorizeUtility";
 import DeletePortModal from "./modal/DeletePortModal"
 import UpdateEndpointModal from "./modal/UpdateEndpointModal";
 import UpdateStatusModal from "./modal/UpdateStatusModal";
-import {operationStatusFormatter, operationResponseStrategy} from "../utility/SoapFormatter"
+import {operationStatusFormatter, operationResponseStrategy, operationNoResponseText} from "../utility/SoapFormatter"
 import ContextContext from "../../../../context/ContextContext";
 import {faTrash, faEdit, faCodeBranch} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
@@ -173,9 +173,17 @@ class SoapPort extends PureComponent {
         return operationResponseStrategy(cell);
     }
 
-    statusFormat(cell) {
+    statusFormat(cell, row) {
         if(cell == null){
             return;
+        }
+
+        if(row != null && row.noEnabledMockResponse === true){
+            return (
+                <span title={operationNoResponseText}>
+                    {operationStatusFormatter(cell)} <span className="badge badge-warning operation-no-response">No enabled response</span>
+                </span>
+            );
         }
 
         return operationStatusFormatter(cell);

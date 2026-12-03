@@ -45,7 +45,14 @@ public class ReadSoapPortService extends AbstractSoapProjectService implements S
         final ReadSoapPortInput input = serviceTask.getInput();
         final Optional<SoapPort> result = this.portRepository.findOne(input.getPortId())
                 .map(soapPort -> soapPort.toBuilder()
-                        .operations(this.operationRepository.findWithPortId(input.getPortId()))
+                        .operations(this.operationRepository.findWithPortId(input.getPortId())
+                                .stream()
+                                // The list marks the operations that cannot answer
+                                .map(operation -> operation.toBuilder()
+                                        .noEnabledMockResponse(hasNoEnabledMockResponse(operation,
+                                                this.mockResponseRepository.findWithOperationId(operation.getId())))
+                                        .build())
+                                .toList())
                         .build());
         return createServiceResult(ReadSoapPortOutput.builder()
                 .port(result.orElse(null))
