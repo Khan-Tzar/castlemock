@@ -7,6 +7,7 @@ Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of
 
 ### Fixed
 - The login of the REST API (`POST /api/rest/core/login`) reads the field `accountType` without regard to upper and lower case. `"local"` was not taken as the local account before, and the password was sent on to LDAP, where a failed login was counted on the domain account with that name. A value other than `LOCAL` and `DOMAIN` is refused with 400 and the allowed values, and nothing is sent to LDAP. The field and its values are in the README.
+- A GET on the address of a SOAP mock that does not ask for the WSDL is answered `405 Method Not Allowed` with the header `Allow: POST` and a short text that names the address of the WSDL. It was answered 500 with a stack trace in the log; the log gets one WARN line now. A GET with `?wsdl` works as before.
 
 ## 1.81
 

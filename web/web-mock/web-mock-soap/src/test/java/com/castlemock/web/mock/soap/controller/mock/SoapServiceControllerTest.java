@@ -343,6 +343,27 @@ class SoapServiceControllerTest {
     }
 
     @Test
+    public void testGetWithoutWsdl() {
+        final ServiceProcessor serviceProcessor = Mockito.mock(ServiceProcessor.class);
+        final ServletContext servletContext = Mockito.mock(ServletContext.class);
+        final SoapStrategyFactory strategyFactory = Mockito.mock(SoapStrategyFactory.class);
+        final HttpServletRequest httpServletRequest = Mockito.mock(HttpServletRequest.class);
+        final String address = "http://localhost:8080" + CONTEXT + SLASH + MOCK + SLASH + SOAP +
+                SLASH + PROJECT + SLASH + PROJECT_ID + SLASH + SOAP_PORT_ID;
+        when(httpServletRequest.getParameterNames()).thenReturn(Collections.emptyEnumeration());
+        when(servletContext.getContextPath()).thenReturn(CONTEXT);
+        when(httpServletRequest.getRequestURL()).thenReturn(new StringBuffer(address));
+
+        final SoapServiceController controller = new SoapServiceController(serviceProcessor, servletContext, strategyFactory);
+        final ResponseEntity<?> responseEntity = controller.getWildcardMethod(PROJECT_ID, httpServletRequest);
+
+        Assertions.assertEquals(HttpStatus.METHOD_NOT_ALLOWED, responseEntity.getStatusCode());
+        Assertions.assertEquals(List.of("POST"), responseEntity.getHeaders().get("Allow"));
+        Assertions.assertTrue(String.valueOf(responseEntity.getBody()).contains(address + "?wsdl"));
+        Mockito.verifyNoInteractions(serviceProcessor);
+    }
+
+    @Test
     public void testGetWsdlWildcard() {
         final ServiceProcessor serviceProcessor = Mockito.mock(ServiceProcessor.class);
         final ServletContext servletContext = Mockito.mock(ServletContext.class);
