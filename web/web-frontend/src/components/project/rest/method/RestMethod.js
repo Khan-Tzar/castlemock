@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
+import FaultPanel from "../../utility/FaultPanel";
 import {loadProjectUsage, withUsage, usageColumns} from "../../utility/Usage";
 import {MyTestPanel, myTestColumn} from "../../utility/MyTestResponse";
 import ToolkitProvider, {Search} from "react-bootstrap-table2-toolkit";
@@ -240,6 +241,8 @@ class RestMethod extends PureComponent {
                             <dd className="col-sm-9">{this.state.method.defaultResponseName}</dd>
                         </dl>
                     </div>
+                    <FaultPanel kind="REST" target="method" projectId={this.state.projectId} targetId={this.state.methodId} mockResponses={this.state.method.mockResponses}
+                                networkDelay={this.state.method.simulateNetworkDelay ? this.state.method.networkDelay : null}/>
                     <MyTestPanel ref={this.myTestPanel} kind="REST" target="method" projectId={this.state.projectId} targetId={this.state.methodId}/>
                     <div className="panel panel-primary table-panel">
                         <div className="panel-heading table-panel-heading">

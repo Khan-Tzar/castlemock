@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
+import FaultPanel from "../../utility/FaultPanel";
 import {loadProjectUsage, withUsage, usageColumns} from "../../utility/Usage";
 import {MyTestPanel, myTestColumn} from "../../utility/MyTestResponse";
 import ToolkitProvider, {Search} from "react-bootstrap-table2-toolkit";
@@ -310,6 +311,8 @@ class SoapOperation extends PureComponent {
                             <dd className="col-sm-9"><input type="checkbox" checked={this.state.operation.mockOnFailure} disabled={true}/></dd>
                         </dl>
                     </div>
+                    <FaultPanel kind="SOAP" target="operation" projectId={this.state.projectId} targetId={this.state.operationId} mockResponses={this.state.operation.mockResponses}
+                                networkDelay={this.state.operation.simulateNetworkDelay ? this.state.operation.networkDelay : null}/>
                     <MyTestPanel ref={this.myTestPanel} kind="SOAP" target="operation" projectId={this.state.projectId} targetId={this.state.operationId}/>
                     <div className="panel panel-primary table-panel">
                         <div className="panel-heading table-panel-heading">

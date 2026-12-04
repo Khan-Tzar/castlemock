@@ -46,6 +46,7 @@ import com.castlemock.web.core.utility.HttpMessageSupport;
 import com.castlemock.web.core.scenario.MockChoice;
 import com.castlemock.web.core.usage.MockUsage;
 import com.castlemock.web.core.event.EventSecrets;
+import com.castlemock.web.core.fault.MockFaults;
 import com.castlemock.web.core.monitoring.MockMetrics;
 import com.castlemock.web.mock.rest.model.RestException;
 import com.castlemock.web.mock.rest.model.RestMockResponseNotFoundException;
@@ -105,6 +106,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
     private MockChoice mockChoice = new MockChoice();
     private MockUsage mockUsage = new MockUsage();
     private EventSecrets eventSecrets = new EventSecrets();
+    private MockFaults mockFaults = new MockFaults();
     private final RestClient restClient;
 
     protected AbstractRestServiceController(final ServiceProcessor serviceProcessor,
@@ -172,6 +174,11 @@ public abstract class AbstractRestServiceController extends AbstractController {
                 mockMetrics.recordCall("REST", metricProject, metricResult, System.nanoTime() - started);
             }
         }
+    }
+
+    @Autowired(required = false)
+    public void setMockFaults(final MockFaults mockFaults) {
+        this.mockFaults = mockFaults;
     }
 
     @Autowired(required = false)
@@ -283,6 +290,18 @@ public abstract class AbstractRestServiceController extends AbstractController {
         final Date startDate = new Date();
         RestResponse response = null;
         try {
+            // A fault that is set on the method or asked for by the request: a delay or a silence
+            // is waited here, and a closed connection ends the call without an answer
+            final MockFaults.Finish finish;
+            try {
+                finish = mockFaults.before("REST", restMethod.getId(), restRequest.getHttpHeaders(), httpServletRequest);
+            } catch (MockFaults.UnknownFaultException exception) {
+                throw new RestMockResponseNotFoundException(exception.getMessage());
+            }
+            if (finish == MockFaults.Finish.DROP) {
+                mockFaults.drop(httpServletRequest);
+                return null;
+            }
             if (RestMethodStatus.DISABLED.equals(restMethod.getStatus())) {
                 throw new RestException("The requested REST method, " + restMethod.getName() + ", is disabled");
             } else if (RestMethodStatus.FORWARDED.equals(restMethod.getStatus())) {
@@ -317,7 +336,14 @@ public abstract class AbstractRestServiceController extends AbstractController {
                 }
             }
 
-            return new ResponseEntity<>(response.getBody().orElse(null), responseHeaders,
+            if (finish == MockFaults.Finish.CUT) {
+                final Map<String, String> headers = new java.util.LinkedHashMap<>();
+                responseHeaders.forEach((name, values) -> headers.put(name, values.isEmpty() ? "" : values.get(0)));
+                mockFaults.cut(httpServletRequest, response.getHttpStatusCode(), headers, null,
+                        response.getBody().orElse("").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                return null;
+            }
+            return new ResponseEntity<>(finish == MockFaults.Finish.EMPTY ? null : response.getBody().orElse(null), responseHeaders,
                     HttpStatus.valueOf(response.getHttpStatusCode()));
         } finally {
             final RestEvent event = RestEvent.builder()
@@ -331,6 +357,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
                     .methodId(restMethod.getId())
                     .caller(mockChoice.seen(httpServletRequest, restMethod.getId()))
                     .chosenBy(mockChoice.chosenBy(httpServletRequest))
+                    .fault(mockFaults.played(httpServletRequest))
                     .startDate(startDate)
                     .endDate(new Date())
                     .build();

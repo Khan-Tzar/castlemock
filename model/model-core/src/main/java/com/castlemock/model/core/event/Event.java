@@ -61,6 +61,11 @@ public abstract class Event {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     protected final String chosenBy;
 
+    /** The fault that the mock played for this request, when it played one */
+    @XmlElement
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    protected final String fault;
+
     protected Event(final Builder<?> builder){
         this.resourceName = Objects.requireNonNull(builder.resourceName, "resourceName");
         this.id = Objects.requireNonNull(builder.id, "id");
@@ -68,6 +73,11 @@ public abstract class Event {
         this.endDate = Objects.requireNonNull(builder.endDate, "endDate");
         this.caller = builder.caller;
         this.chosenBy = builder.chosenBy;
+        this.fault = builder.fault;
+    }
+
+    public Optional<String> getFault() {
+        return Optional.ofNullable(fault);
     }
 
     public Optional<String> getCaller() {
@@ -105,6 +115,7 @@ public abstract class Event {
         private Date endDate;
         private String caller;
         private String chosenBy;
+        private String fault;
 
         protected Builder() {
         }
@@ -136,6 +147,11 @@ public abstract class Event {
 
         public B chosenBy(final String chosenBy) {
             this.chosenBy = chosenBy;
+            return (B) this;
+        }
+
+        public B fault(final String fault) {
+            this.fault = fault;
             return (B) this;
         }
 

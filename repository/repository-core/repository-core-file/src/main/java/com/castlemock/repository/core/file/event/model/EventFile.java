@@ -41,6 +41,8 @@ public abstract class EventFile implements Saveable<String> {
     private String caller;
     @XmlElement
     private String chosenBy;
+    @XmlElement
+    private String fault;
 
     protected EventFile() {
     }
@@ -52,6 +54,11 @@ public abstract class EventFile implements Saveable<String> {
         this.endDate = Objects.requireNonNull(builder.endDate, "endDate");
         this.caller = builder.caller;
         this.chosenBy = builder.chosenBy;
+        this.fault = builder.fault;
+    }
+
+    public String getFault() {
+        return fault;
     }
 
     public String getCaller() {
@@ -87,6 +94,7 @@ public abstract class EventFile implements Saveable<String> {
         private Date endDate;
         private String caller;
         private String chosenBy;
+        private String fault;
 
         protected Builder() {
         }
@@ -118,6 +126,11 @@ public abstract class EventFile implements Saveable<String> {
 
         public B chosenBy(final String chosenBy) {
             this.chosenBy = chosenBy;
+            return (B) this;
+        }
+
+        public B fault(final String fault) {
+            this.fault = fault;
             return (B) this;
         }
 
