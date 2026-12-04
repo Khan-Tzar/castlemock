@@ -19,6 +19,7 @@ import { HashRouter as Router, Route, Switch, Redirect } from "react-router-dom"
 import '../css/Main.css';
 import {NewMyTestLine, SwitchedOffNote} from "./project/utility/MyTestResponse";
 import ReceivedRequests from "./project/events/ReceivedRequests";
+import HistoryPage from "./system/HistoryPage";
 import Footer from './Footer'
 import Header from './Header'
 import ProjectOverview from './project/overview/ProjectOverview'
@@ -91,6 +92,7 @@ class MainContainer extends PureComponent {
                             <Route path="/web/user/:userId" component={User} />
                             <Route path="/web/user" component={UserOverview} />
                             <Route path="/web/profile" component={Profile} />
+                            <Route path="/web/history" component={HistoryPage} />
                             <Route path="/web/system" component={System} />
                             <Route path="/web/rest/event/:eventId" component={RestEvent} />
                             <Route path="/web/soap/event/:eventId" component={SoapEvent} />

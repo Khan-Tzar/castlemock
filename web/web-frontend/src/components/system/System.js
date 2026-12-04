@@ -16,6 +16,7 @@
 
 import React, {PureComponent} from 'react';
 import axios from "axios";
+import {Link} from "react-router-dom";
 import validateErrorResponse from "../../utility/HttpResponseValidator";
 
 class System extends PureComponent {
@@ -166,6 +167,15 @@ class System extends PureComponent {
                             <dt className="col-sm-2 content-title">Home directory</dt>
                             <dd className="col-sm-9">{this.state.system.castleMockHomeDirectory}</dd>
                         </dl>
+                    </div>
+                    <div className="content-top">
+                        <div className="title">
+                            <h2>History of the changes</h2>
+                        </div>
+                    </div>
+                    <div className="content-summary">
+                        <p>Every change of a project is recorded with the user, the time and the values before and after.{" "}
+                            <Link id="historyLink" to={"/web/history"}>Open the latest changes of all projects</Link></p>
                     </div>
                     {this.state.usage &&
                         <div>

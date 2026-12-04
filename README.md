@@ -149,6 +149,31 @@ An LDAP account can be connected to one user only. When its name is already the 
 
 Remove `CASTLEMOCK_LDAP_URL` or leave it empty and start again. The users that are not connected sign in with their local password as before, and users can be created again. A connected user has no local password that anybody knows: it was replaced when the user was connected, and the users that LDAP created never had one. Such a user cannot sign in while LDAP is off until an administrator sets a new password for it in the user page. The mark that a user is connected stays, so the user signs in with the domain account again when LDAP is switched back on. A password that was set for a connected user meanwhile stops working then: with LDAP on a connected user signs in with the domain account only.
 
+### History of the changes
+
+**Castle Mock** records every change of a project, port or application, resource, operation or method and mock response: who made it, when, what kind of change it was (created, changed, switched on or off, deleted, imported, restored) and the object as it was stored before and after. It does not matter how the change was made: on the pages, with the REST API or with an import. The user is the **Castle Mock** user that was logged in; what a mock call stores by itself is recorded as `(mock call)`.
+
+- The page of each of these objects has the panel **History** at the bottom. *Show the history* lists the changes, the newest first. *View* opens one change with every field before and after it; the fields that differ are marked. Select two lines and *Compare the two selected versions* shows the two versions next to each other.
+- *Restore this version* puts the object back as it was after that change. A user with the role MODIFIER or ADMIN can do it, and the restore is a change in the history like any other. Only that object is put back, not what is inside it: restoring an operation does not touch its mock responses.
+- On the page of a project the box *With everything in the project, also what was deleted* shows the changes of the whole project. *Restore* on a line that deleted an object brings it back, together with what was deleted with it: a deleted port comes back with its operations and their mock responses. An object cannot come back while the one that it belongs to is missing; restore that one first.
+- Administrators find *Open the latest changes of all projects* on the page *System*: all changes with a filter by user, project and date. A deleted project is restored from there.
+- The history is kept for 90 days. `CASTLEMOCK_HISTORY_DAYS` sets another number, and `0` switches the history off. It is in the folder `history` of the data folder, one file per day; the files of older days are deleted at the start and every six hours.
+- A save that changes nothing is not recorded, and neither is the counter that the response strategy *Sequence* moves at each call.
+
+The REST API gives the same, for a signed in user:
+
+| Request | Answer |
+|---|---|
+| `GET /api/rest/core/history/object/{rest\|soap}/{level}/{id}` | The changes of one object. The level is `project`, `application`, `resource`, `method` or `mockresponse` for REST and `project`, `port`, `resource`, `operation` or `mockresponse` for SOAP |
+| `GET /api/rest/core/history/project/{rest\|soap}/{projectId}` | The changes of a project and of everything in it |
+| `GET /api/rest/core/history/latest?user=&project=&from=&to=&limit=` | The latest changes of all projects, for administrators. `from` and `to` are in milliseconds |
+| `GET /api/rest/core/history/change/{id}` | One change with the fields before and after |
+| `GET /api/rest/core/history/compare?first={id}&second={id}` | Two versions of one object, field by field |
+| `POST /api/rest/core/history/change/{id}/restore` | Restores that version; role MODIFIER or ADMIN |
+| `GET /api/rest/core/history/settings` | The number of days and the time of the oldest change |
+
+The history starts with the version that brings it: what was changed before is not in it. The history holds the full objects, so the bodies of the mock responses are in its files like they are in the data folder.
+
 ### Simulating faults
 
 A mock can play the faults of a real partner, to test how the calling system behaves when the partner is slow, does not answer, cuts the connection or fails now and then.

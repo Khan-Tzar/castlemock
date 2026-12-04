@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Added
+- The history of the changes. Every change of a project, port or application, resource, operation or method and mock response is recorded with the user, the time, the kind of change and the object before and after, whether it was made on a page, with the REST API or with an import. The page of each object has the panel *History*: the list of its changes, one change field by field, and two versions next to each other. A user with the role MODIFIER or ADMIN puts an earlier version back with one button, and the restore is recorded too. A deleted object is restored from the history of its project, with what was deleted together with it; a deleted project from the page *History of the changes* that administrators open from *System*, which lists the changes of all projects with a filter by user, project and date. The history is kept for 90 days in the folder `history` of the data folder; `CASTLEMOCK_HISTORY_DAYS` sets another number and `0` switches it off. REST API: `/api/rest/core/history`. See *History of the changes* in the README.
+
 ## 1.82
 
 ### Fixed

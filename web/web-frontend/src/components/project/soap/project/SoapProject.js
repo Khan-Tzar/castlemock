@@ -14,6 +14,7 @@
  limitations under the License.
  */
 
+import HistoryPanel from "../../utility/HistoryPanel";
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
@@ -377,6 +378,7 @@ class SoapProject extends PureComponent {
                             </ToolkitProvider>
                         </div>
                     </div>
+                    <HistoryPanel scope="project" kind="soap" level="project" objectId={this.props.match.params.projectId} onRestored={() => window.location.reload()}/>
                 </section>
 
                 <DeletePortsModal projectId={this.state.projectId} selectedPorts={this.state.selectedPorts} getProject={this.getProject}/>

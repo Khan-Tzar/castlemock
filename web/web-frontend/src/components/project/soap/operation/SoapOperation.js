@@ -14,6 +14,7 @@
  limitations under the License.
  */
 
+import HistoryPanel from "../../utility/HistoryPanel";
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
@@ -356,6 +357,7 @@ class SoapOperation extends PureComponent {
                             </AuthenticationContext.Consumer>
                         </div>
                     </div>
+                    <HistoryPanel scope="object" kind="soap" level="operation" objectId={this.props.match.params.operationId} onRestored={() => window.location.reload()}/>
                 </section>
 
                 <UpdateStatusModal projectId={this.state.projectId} portId={this.state.portId} operationId={this.state.operationId} getOperation={this.getOperation} selectedMockResponses={this.state.selectedMockResponses} operation={this.state.operation}/>

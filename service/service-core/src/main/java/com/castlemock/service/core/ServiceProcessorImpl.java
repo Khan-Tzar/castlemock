@@ -16,6 +16,7 @@
 
 package com.castlemock.service.core;
 
+import com.castlemock.repository.history.ChangeContext;
 import com.castlemock.model.core.Input;
 import com.castlemock.model.core.Message;
 import com.castlemock.model.core.Output;
@@ -76,9 +77,17 @@ public class ServiceProcessorImpl implements ServiceProcessor {
 
         final ServiceTask<I> serviceTask = ServiceTask.of(input, getLoggedInUsername());
         LOGGER.debug(getLoggedInUsername() + " is requesting " + service.getClass().getSimpleName() + " to process the following input message: " + input.getClass().getSimpleName());
-        final ServiceResult<O> serviceResult = service.process(serviceTask);
-        validateMessage(serviceResult.getOutput());
-        return serviceResult.getOutput();
+        // Everything that this service saves and deletes belongs to one change in the history
+        final boolean started = ChangeContext.begin(input.getClass().getSimpleName(), false);
+        try {
+            final ServiceResult<O> serviceResult = service.process(serviceTask);
+            validateMessage(serviceResult.getOutput());
+            return serviceResult.getOutput();
+        } finally {
+            if (started) {
+                ChangeContext.end();
+            }
+        }
     }
 
     /**

@@ -18,6 +18,7 @@ package com.castlemock.repository.core.file;
 
 import com.castlemock.model.core.Saveable;
 import com.castlemock.repository.Repository;
+import com.castlemock.repository.history.RepositoryChangeListener;
 import com.google.common.base.Function;
 import com.google.common.base.Preconditions;
 import org.slf4j.Logger;
@@ -55,6 +56,10 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
     @Autowired
     protected FileRepositorySupport fileRepositorySupport;
 
+    /** Keeps the history of the changes. There is none in the tests and for the types that have no history */
+    @Autowired(required = false)
+    private RepositoryChangeListener changeListener;
+
     private final Function<T, D> typeConverter;
     private final Function<D, T> objectConverter;
 
@@ -90,6 +95,26 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
         final Collection<T> loadedFiles = loadFiles();
         for(T type : loadedFiles){
             collection.put(type.getId(), type);
+        }
+        if(tracked()){
+            final String name = entityClass.getSimpleName();
+            changeListener.register(name, new RepositoryChangeListener.Restorer() {
+                @Override
+                public void restore(final RepositoryChangeListener.State state) {
+                    final T type = fileRepositorySupport.parse(entityClass, state.content());
+                    save(type, () -> {
+                        if(state.attachment() != null){
+                            restoreAttachment(type.getId(), state.attachment());
+                        }
+                    });
+                }
+
+                @Override
+                public boolean exists(final String id) {
+                    return collection.keySet().stream().anyMatch(key -> String.valueOf(key).equals(id));
+                }
+            });
+            loadedFiles.forEach(type -> changeListener.loaded(name, type));
         }
 
         postInitiate();
@@ -151,6 +176,14 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
      *         have an identifier, then the method will generate a new identifier for the type.
      */
     protected D save(final T type){
+        return save(type, null);
+    }
+
+    /**
+     * Saves the type and runs what else belongs to the same change, a second file of the object
+     * for example, before the change is given to the history.
+     */
+    protected D save(final T type, final Runnable more){
         final I id = type.getId();
         this.checkType(type);
         final String filename = getFilename(id);
@@ -159,8 +192,13 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
 
         try {
             writeLock.acquire();
+            final RepositoryChangeListener.State before = stateBefore(id);
             this.fileRepositorySupport.save(type, filename);
             this.collection.put(id, type);
+            if(more != null){
+                more.run();
+            }
+            recordChange(id, before, false);
             return this.typeConverter.apply(type);
         } catch (InterruptedException e) {
             throw new IllegalStateException("Unable to acquire the write lock", e);
@@ -215,7 +253,9 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
         final Semaphore writeLock = getWriteLock(id);
         try {
             writeLock.acquire();
+            final RepositoryChangeListener.State before = stateBefore(id);
             this.fileRepositorySupport.delete(filename);
+            recordChange(id, before, true);
             LOGGER.debug("Deletion of " + entityClass.getSimpleName() + " with id " + id + " was successfully completed");
 
             return Optional.ofNullable(collection.remove(id))
@@ -242,6 +282,63 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
      * @param id The id will be the foundation of the generated file name.
      * @return A file name based on the provided id.
      */
+    private boolean tracked(){
+        return changeListener != null && changeListener.tracks(entityClass.getSimpleName());
+    }
+
+    /**
+     * The stored state of an object before it is changed, for the history. Null when the type has
+     * no history or the object is not stored yet. The history never stops a change: what goes
+     * wrong here is logged and the change goes on.
+     */
+    protected RepositoryChangeListener.State stateBefore(final I id){
+        if(!tracked()){
+            return null;
+        }
+        try {
+            return state(id);
+        } catch (RuntimeException exception){
+            LOGGER.warn("The state of " + entityClass.getSimpleName() + " " + id + " could not be read for the history: " + exception.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Gives a change to the history, after the object was saved or deleted.
+     */
+    protected void recordChange(final I id, final RepositoryChangeListener.State before, final boolean deleted){
+        if(!tracked()){
+            return;
+        }
+        try {
+            final RepositoryChangeListener.State after = deleted ? null : state(id);
+            if(before == null && after == null){
+                return;
+            }
+            changeListener.changed(new RepositoryChangeListener.Change(entityClass.getSimpleName(), String.valueOf(id), before, after));
+        } catch (RuntimeException exception){
+            LOGGER.warn("The change of " + entityClass.getSimpleName() + " " + id + " could not be written to the history: " + exception.getMessage());
+        }
+    }
+
+    private RepositoryChangeListener.State state(final I id){
+        final String content = fileRepositorySupport.read(getFilename(id));
+        return content == null ? null : new RepositoryChangeListener.State(content, attachment(id));
+    }
+
+    /**
+     * The content of the second file of an object, for the types that have one.
+     */
+    protected String attachment(final I id){
+        return null;
+    }
+
+    /**
+     * Writes the second file of an object back when an earlier state is restored.
+     */
+    protected void restoreAttachment(final I id, final String attachment){
+    }
+
     private String getFilename(final I id){
         final String directory = getFileDirectory();
         final String postfix = getFileExtension();

@@ -14,6 +14,7 @@
  limitations under the License.
  */
 
+import HistoryPanel from "../../utility/HistoryPanel";
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import {ScenarioLine} from "../../utility/ScenarioHeader";
@@ -376,6 +377,7 @@ class RestMockResponse extends PureComponent {
                             </div>
                         )}
                     </AuthenticationContext.Consumer>
+                    <HistoryPanel scope="object" kind="rest" level="mockresponse" objectId={this.props.match.params.mockResponseId} onRestored={() => window.location.reload()}/>
                 </section>
 
                 <DeleteMockResponseModal projectId={this.state.projectId} portId={this.state.portId} operationId={this.state.operationId} mockResponseId={this.state.mockResponseId}/>
