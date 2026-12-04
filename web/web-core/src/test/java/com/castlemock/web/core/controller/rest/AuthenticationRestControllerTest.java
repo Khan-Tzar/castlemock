@@ -133,6 +133,34 @@ class AuthenticationRestControllerTest {
     }
 
     @Test
+    @DisplayName("The account type is read without regard to upper and lower case")
+    void testLoginAccountTypeLowerCase(){
+        final AuthenticationRequest request = AuthenticationRequestTestBuilder.builder().accountType(" local ").build();
+        when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("Bad credentials"));
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(ldapAccountLinker);
+
+        final ResponseEntity<?> responseEntity = authenticationRestController.login(request, mock(HttpServletResponse.class));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, responseEntity.getStatusCode());
+        final org.mockito.ArgumentCaptor<org.springframework.security.core.Authentication> token =
+                org.mockito.ArgumentCaptor.forClass(org.springframework.security.core.Authentication.class);
+        verify(authenticationManager).authenticate(token.capture());
+        assertEquals(LdapAccountLinker.LOCAL_ACCOUNT, token.getValue().getDetails());
+    }
+
+    @Test
+    @DisplayName("An account type that is not known is refused before anybody is asked")
+    void testLoginAccountTypeUnknown(){
+        final AuthenticationRequest request = AuthenticationRequestTestBuilder.builder().accountType("internal").build();
+
+        final ResponseEntity<?> responseEntity = authenticationRestController.login(request, mock(HttpServletResponse.class));
+
+        assertEquals(HttpStatus.BAD_REQUEST, responseEntity.getStatusCode());
+        assertTrue(String.valueOf(responseEntity.getBody()).contains("LOCAL, DOMAIN"));
+        verify(authenticationManager, never()).authenticate(any());
+    }
+
+    @Test
     @DisplayName("Refused login with LDAP tells the login page that LDAP is on")
     void testLoginRefusedWithLdap(){
         final AuthenticationRequest request = AuthenticationRequestTestBuilder.builder().build();

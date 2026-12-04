@@ -90,19 +90,33 @@ public class AuthenticationRestController extends AbstractRestController {
     @Operation(summary =  "Login", description = "Authenticate user")
     @RequestMapping(method = RequestMethod.POST, value = "/login")
     public @ResponseBody ResponseEntity<?> login(@RequestBody final AuthenticationRequest request, final HttpServletResponse httpServletResponse) {
+        // The account type is read without regard to upper and lower case. A value that is not
+        // known is refused here, before any password is sent anywhere
+        final String accountType = request.getAccountType()
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .map(value -> value.toUpperCase(java.util.Locale.ROOT))
+                .orElse(null);
+        if (accountType != null && !LdapAccountLinker.LOCAL_ACCOUNT.equals(accountType)
+                && !LdapAccountLinker.DOMAIN_ACCOUNT.equals(accountType)) {
+            LOGGER.warn("Login refused for the user {}: the account type is not known", printable(request.getUsername()));
+            return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("message", "Unknown accountType. Allowed values: "
+                            + LdapAccountLinker.LOCAL_ACCOUNT + ", " + LdapAccountLinker.DOMAIN_ACCOUNT));
+        }
         final Authentication authentication;
         try {
             final UsernamePasswordAuthenticationToken token =
                     new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword());
             // The choice of the login page, "LOCAL" keeps the password away from the LDAP server
-            token.setDetails(request.getAccountType().orElse(null));
+            token.setDetails(accountType);
             authentication = authenticationManager.authenticate(token);
         } catch (AuthenticationException exception) {
             final LdapAccountLinker linker = ldapAccountLinker.getIfAvailable();
             if (mockMetrics != null) {
                 // A refused login is counted where it was tried: against LDAP or against the local users
                 final boolean ldap = linker != null && !linker.isLocalUser(request.getUsername())
-                        && !LdapAccountLinker.LOCAL_ACCOUNT.equals(request.getAccountType().orElse(null));
+                        && !LdapAccountLinker.LOCAL_ACCOUNT.equals(accountType);
                 mockMetrics.recordLogin(ldap ? "ldap" : "local", false);
             }
             if (linker == null) {
@@ -117,7 +131,7 @@ public class AuthenticationRestController extends AbstractRestController {
             }
             if (linker.isLocalUser(request.getUsername())) {
                 LOGGER.warn("Login refused for the user {}: it has a local login and the local password is wrong", printable(request.getUsername()));
-            } else if (LdapAccountLinker.LOCAL_ACCOUNT.equals(request.getAccountType().orElse(null))) {
+            } else if (LdapAccountLinker.LOCAL_ACCOUNT.equals(accountType)) {
                 LOGGER.warn("Login refused for the user {}: \"Local account\" was chosen, so LDAP was not asked, and the local password is wrong, the user does not exist or it is connected to a domain account",
                         printable(request.getUsername()));
             } else {
