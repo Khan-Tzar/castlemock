@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 1.81
 
 ### Added
 - Simulating faults: an operation or method can play a delay (fixed or random), no answer, a dropped connection, an answer with an empty body, an answer cut in the middle, or a share of errors that gives a chosen mock response to a percentage of the calls. A fault is set on the page of the operation or method for everybody, with an end time or without, and the page says in red that it is on, by whom and until when. One request asks for a fault of its own with the header `X-Mock-Fault`, without changing anything for the others. The page of an event shows the fault that was played. See *Simulating faults* in the README.
