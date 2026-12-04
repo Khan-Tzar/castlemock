@@ -157,35 +157,57 @@ public class SoapResourceFileRepository extends FileRepository<SoapResourceFile,
      */
     @Override
     public SoapResource saveSoapResource(final SoapResource soapResource, final String resource) {
-        final SoapResource saveSoapResource = save(soapResource);
-
-        if(resource != null) {
-            final SoapResourceFile resourceFile = SoapResourceConverter.toSoapResourceFile(soapResource);
-            final StringBuilder path = new StringBuilder(this.fileDirectory)
-                    .append(File.separator);
-            if(SoapResourceType.WSDL.equals(resourceFile.getType())){
-                path.append(WSDL_DIRECTORY);
-            } else if(SoapResourceType.SCHEMA.equals(resourceFile.getType())){
-                path.append(SCHEMA_DIRECTORY);
+        final SoapResourceFile resourceFile = SoapResourceConverter.toSoapResourceFile(soapResource);
+        // The content is written as a part of the same save, so that the history gets one change
+        // with the content in it
+        return save(resourceFile, () -> {
+            if(resource != null) {
+                try {
+                    this.fileRepositorySupport.save(contentDirectory(resourceFile), resourceFile.getId() + this.fileExtension, resource);
+                } catch (Exception e){
+                    LOGGER.error("Unable to upload SOAP resource", e);
+                }
             }
-            try {
-                this.fileRepositorySupport.save(path.toString(), saveSoapResource.getId() + this.fileExtension, resource);
-            } catch (Exception e){
-                LOGGER.error("Unable to upload SOAP resource", e);
-            }
-        }
-
-        return saveSoapResource;
+        });
     }
 
     /**
      * Delete an instance that match the provided id
      * @param id The instance that matches the provided id will be deleted in the database
      */
+    private String contentDirectory(final SoapResourceFile soapResource){
+        String path = this.fileDirectory + File.separator;
+        if(SoapResourceType.WSDL.equals(soapResource.getType())){
+            path += WSDL_DIRECTORY;
+        } else if(SoapResourceType.SCHEMA.equals(soapResource.getType())){
+            path += SCHEMA_DIRECTORY;
+        }
+        return path;
+    }
+
+    /** The content of the WSDL or schema, kept in the history next to the resource itself */
+    @Override
+    protected String attachment(final String id) {
+        final SoapResourceFile soapResource = this.collection.get(id);
+        if(soapResource == null){
+            return null;
+        }
+        return this.fileRepositorySupport.read(contentDirectory(soapResource) + File.separator + id + this.fileExtension);
+    }
+
+    @Override
+    protected void restoreAttachment(final String id, final String attachment) {
+        final SoapResourceFile soapResource = this.collection.get(id);
+        if(soapResource != null){
+            this.fileRepositorySupport.save(contentDirectory(soapResource), id + this.fileExtension, attachment);
+        }
+    }
+
     @Override
     public Optional<SoapResource> delete(final String id) {
         Preconditions.checkNotNull(id, "Resource id cannot be null");
 
+        final com.castlemock.repository.history.RepositoryChangeListener.State before = stateBefore(id);
         SoapResourceFile soapResource = this.collection.remove(id);
 
         if(soapResource != null){
@@ -208,7 +230,7 @@ public class SoapResourceFileRepository extends FileRepository<SoapResourceFile,
             } catch (IllegalStateException e){
                 LOGGER.warn("Unable to delete the following SOAP resource: " + id);
             }
-
+            recordChange(id, before, true);
         }
         return Optional.ofNullable(soapResource)
                 .map(SoapResourceFileConverter::toSoapResource);

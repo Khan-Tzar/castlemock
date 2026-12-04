@@ -73,6 +73,34 @@ public class FileRepositorySupport {
         }
     }
 
+    /**
+     * The content of a file as it is on the disk, or null when there is no such file.
+     */
+    public String read(final String filename){
+        final File file = new File(filename);
+        if(!file.isFile()){
+            return null;
+        }
+        try {
+            return Files.readString(file.toPath(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException("Unable to read the following file: " + filename, e);
+        }
+    }
+
+    /**
+     * Reads an object from the content of its file.
+     */
+    @SuppressWarnings("unchecked")
+    public <T> T parse(final Class<T> entityClass, final String content){
+        try {
+            final JAXBContext jaxbContext = JAXBContext.newInstance(entityClass, HttpHeaderFile.class, HttpParameterFile.class);
+            return (T) jaxbContext.createUnmarshaller().unmarshal(new java.io.StringReader(content));
+        } catch (JAXBException e) {
+            throw new IllegalStateException("Unable to parse the stored state of " + entityClass.getSimpleName() + ": " + rootMessage(e), e);
+        }
+    }
+
     public void save(final String directory, final String filename, final String data){
         final Path path = FileSystems.getDefault().getPath(directory);
         this.createDirectory(path);

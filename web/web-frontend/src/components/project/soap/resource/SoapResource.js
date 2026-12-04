@@ -14,6 +14,7 @@
  limitations under the License.
  */
 
+import HistoryPanel from "../../utility/HistoryPanel";
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
@@ -92,6 +93,7 @@ class SoapResource extends PureComponent {
                     <div>
                         <textarea className="form-control" rows="20" value={this.state.resourceContent}/>
                     </div>
+                    <HistoryPanel scope="object" kind="soap" level="resource" objectId={this.props.match.params.resourceId} onRestored={() => window.location.reload()}/>
                 </section>
             </div>
         )

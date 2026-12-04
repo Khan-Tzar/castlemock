@@ -151,3 +151,16 @@
     margin-top: 5px;
     margin-right: 10px;
 }
+
+.history-value {
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 320px;
+    overflow: auto;
+    margin: 0;
+    font-size: 85%;
+}
+
+.history-compare td {
+    vertical-align: top;
+}

@@ -14,6 +14,7 @@
  limitations under the License.
  */
 
+import HistoryPanel from "../../utility/HistoryPanel";
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
@@ -286,6 +287,7 @@ class RestMethod extends PureComponent {
                             </AuthenticationContext.Consumer>
                         </div>
                     </div>
+                    <HistoryPanel scope="object" kind="rest" level="method" objectId={this.props.match.params.methodId} onRestored={() => window.location.reload()}/>
                 </section>
 
                 <CreateMockResponseModal projectId={this.state.projectId} applicationId={this.state.applicationId} resourceId={this.state.resourceId} methodId={this.state.methodId}/>

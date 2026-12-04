@@ -14,6 +14,7 @@
  limitations under the License.
  */
 
+import HistoryPanel from "../../utility/HistoryPanel";
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
@@ -249,6 +250,7 @@ class RestApplication extends PureComponent {
                             </AuthenticationContext.Consumer>
                         </div>
                     </div>
+                    <HistoryPanel scope="object" kind="rest" level="application" objectId={this.props.match.params.applicationId} onRestored={() => window.location.reload()}/>
                 </section>
 
                 <CreateResourceModal projectId={this.state.projectId} applicationId={this.state.applicationId}/>
