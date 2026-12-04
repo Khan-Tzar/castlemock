@@ -224,7 +224,16 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                 }
             }
 
-            throw new IllegalArgumentException("Unable to parse incoming message");
+            // A GET that does not ask for the WSDL: somebody opened the address of the mock in a
+            // browser. It is the mistake of the caller, not an error of the server
+            final String address = httpServletRequest.getRequestURL().toString();
+            LOGGER.warn("GET on the address of a SOAP mock without ?wsdl is answered 405: {}",
+                    address.replaceAll("[\\r\\n\\t]", "_"));
+            final HttpHeaders responseHeaders = new HttpHeaders();
+            responseHeaders.put(HttpHeaders.ALLOW, List.of("POST"));
+            responseHeaders.put(CONTENT_TYPE, List.of("text/plain; " + DEFAULT_CHAR_SET));
+            return new ResponseEntity<>("This is the address of a SOAP mock. Send the request with POST. The WSDL is at "
+                    + address + "?wsdl\n", responseHeaders, HttpStatus.METHOD_NOT_ALLOWED);
         } catch (Exception exception) {
             LOGGER.debug("SOAP service exception: " + exception.getMessage(), exception);
             throw new SoapException(exception);
