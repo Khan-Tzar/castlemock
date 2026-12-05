@@ -179,6 +179,15 @@ class System extends PureComponent {
                     </div>
                     <div className="content-top">
                         <div className="title">
+                            <h2>Backup and restore</h2>
+                        </div>
+                    </div>
+                    <div className="content-summary">
+                        <p>A backup of every project, the users and the settings as one file, and the restore of everything or of chosen projects from such a file.{" "}
+                            <Link id="backupLink" to={"/web/backup"}>Open backup and restore</Link></p>
+                    </div>
+                    <div className="content-top">
+                        <div className="title">
                             <h2>Owner teams of the projects</h2>
                         </div>
                     </div>

@@ -149,8 +149,16 @@ public final class EventRetention {
         return shared.size() > sharedMax ? List.copyOf(shared.subList(sharedMax, shared.size())) : List.of();
     }
 
+    /**
+     * Reads the file again, after it was put back from a backup.
+     */
+    public synchronized void reload() {
+        rules.clear();
+        read();
+    }
+
     private void read() {
-        if (!Files.isRegularFile(file)) {
+        if (file == null || !Files.isRegularFile(file)) {
             return;
         }
         final Properties properties = new Properties();

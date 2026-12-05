@@ -21,6 +21,7 @@ import com.castlemock.model.core.project.OverviewProject;
 import com.castlemock.model.core.project.Project;
 
 import java.util.List;
+import java.util.Optional;
 
 
 /**
@@ -35,4 +36,19 @@ import java.util.List;
 public interface ProjectServiceFacade extends ServiceFacade<Project, String> {
 
     List<OverviewProject> findAll();
+
+    /**
+     * The project in the format of an exported project, empty when it is not there.
+     */
+    Optional<String> exportProject(String type, String projectId);
+
+    /**
+     * Creates a project of the given type from an exported project, as it is in the file.
+     */
+    void importProject(String type, String exportedProject);
+
+    /**
+     * Deletes the project of the given type and everything in it.
+     */
+    void deleteProject(String type, String projectId);
 }

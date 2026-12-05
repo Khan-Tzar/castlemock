@@ -18,6 +18,7 @@ package com.castlemock.repository.core.file;
 
 import com.castlemock.model.core.Saveable;
 import com.castlemock.repository.Repository;
+import com.castlemock.repository.backup.RepositoryStores;
 import com.castlemock.repository.history.RepositoryChangeListener;
 import com.google.common.base.Function;
 import com.google.common.base.Preconditions;
@@ -31,6 +32,7 @@ import java.lang.reflect.ParameterizedType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -59,6 +61,10 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
     /** Keeps the history of the changes. There is none in the tests and for the types that have no history */
     @Autowired(required = false)
     private RepositoryChangeListener changeListener;
+
+    /** Reads and writes the stored files for a backup. There is none in the tests */
+    @Autowired(required = false)
+    private RepositoryStores repositoryStores;
 
     private final Function<T, D> typeConverter;
     private final Function<D, T> objectConverter;
@@ -95,6 +101,26 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
         final Collection<T> loadedFiles = loadFiles();
         for(T type : loadedFiles){
             collection.put(type.getId(), type);
+        }
+        if(repositoryStores != null){
+            repositoryStores.register(entityClass.getSimpleName(), new RepositoryStores.Store() {
+                @Override
+                public Map<String, String> all() {
+                    final Map<String, String> files = new TreeMap<>();
+                    for(I id : collection.keySet()){
+                        final String content = fileRepositorySupport.read(getFilename(id));
+                        if(content != null){
+                            files.put(String.valueOf(id), content);
+                        }
+                    }
+                    return files;
+                }
+
+                @Override
+                public void restore(final String content) {
+                    save(fileRepositorySupport.parse(entityClass, content));
+                }
+            });
         }
         if(tracked()){
             final String name = entityClass.getSimpleName();

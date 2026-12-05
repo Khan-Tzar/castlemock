@@ -16,6 +16,11 @@
 
 package com.castlemock.service.mock.soap.project.adapter;
 
+import com.castlemock.service.mock.soap.project.input.DeleteSoapProjectInput;
+import com.castlemock.service.mock.soap.project.input.ExportSoapProjectInput;
+import com.castlemock.service.mock.soap.project.input.ImportSoapProjectInput;
+import com.castlemock.service.mock.soap.project.output.ExportSoapProjectOutput;
+import java.util.Optional;
 import com.castlemock.model.core.ServiceProcessor;
 import com.castlemock.model.core.service.project.ProjectServiceAdapter;
 import com.castlemock.model.mock.soap.domain.SoapProject;
@@ -52,6 +57,28 @@ public class SoapProjectServiceAdapter implements ProjectServiceAdapter<SoapProj
     @Override
     public String getType() {
         return "soap";
+    }
+
+    @Override
+    public Optional<String> exportProject(final String projectId) {
+        final ExportSoapProjectOutput output = serviceProcessor.process(ExportSoapProjectInput.builder()
+                .projectId(projectId)
+                .build());
+        return output.getProject();
+    }
+
+    @Override
+    public void importProject(final String exportedProject) {
+        serviceProcessor.process(ImportSoapProjectInput.builder()
+                .projectRaw(exportedProject)
+                .build());
+    }
+
+    @Override
+    public void deleteProject(final String projectId) {
+        serviceProcessor.process(DeleteSoapProjectInput.builder()
+                .projectId(projectId)
+                .build());
     }
 
 }
