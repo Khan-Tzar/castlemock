@@ -53,7 +53,7 @@ public class SoapPortConverter {
                                                      final String projectId,
                                        final boolean generateResponse){
         final Map<String, WSDLDocument> documents = this.getDocuments(files, SoapResourceType.WSDL);
-        return getResults(documents, projectId, generateResponse);
+        return getResults(mainAndImported(documents), projectId, generateResponse);
     }
 
     public Set<SoapPortConverterResult> getSoapPorts(final String location,
@@ -74,6 +74,27 @@ public class SoapPortConverter {
         } catch (Exception e){
             throw new RuntimeException(e.getMessage(), e);
         }
+    }
+
+    /**
+     * Several WSDL files that were uploaded together: the ones with a service are the WSDL of the
+     * project, the others are files that it imports. When no file has a service, all stay as they are.
+     */
+    private static Map<String, WSDLDocument> mainAndImported(final Map<String, WSDLDocument> documents){
+        if(documents.size() < 2){
+            return documents;
+        }
+        final Map<String, WSDLDocument> sorted = new HashMap<>();
+        boolean main = false;
+        for(Map.Entry<String, WSDLDocument> entry : documents.entrySet()){
+            final boolean service = !DocumentUtility.getElements(entry.getValue().getDocument(), WSDL_NAMESPACE, "service").isEmpty();
+            main = main || service;
+            sorted.put(entry.getKey(), service ? entry.getValue() : WSDLDocument.builder()
+                    .document(entry.getValue().getDocument())
+                    .definition(SoapResourceType.WSDL_IMPORT)
+                    .build());
+        }
+        return main ? sorted : documents;
     }
 
     private Set<SoapPortConverterResult> getResults(final Map<String, WSDLDocument> documents,

@@ -216,6 +216,45 @@ The REST API, for an administrator:
 | `POST /api/rest/core/backup/plan` (the file as `file`) | What a restore would do, and a `token` that names the uploaded file for one hour |
 | `POST /api/rest/core/backup/restore` | `{"token": "...", "everything": true}` or `{"token": "...", "projects": ["rest/<id>", "soap/<id>"]}` |
 
+### Checking against the WSDL
+
+A mock answers whatever it is sent, so a test can pass against the mock and fail against the real
+service. A SOAP project can be checked against the WSDL that it was created from. The setting is on the
+page of the project, *Check against the WSDL*:
+
+| Setting | A request that does not match the WSDL |
+|---|---|
+| Off (the default) | Is answered as always. Nothing is checked. |
+| Warn | Is answered as always. Its event under *Received requests* says what did not match. |
+| Refuse | Gets a SOAP fault (`Client`, in SOAP 1.2 `Sender`) with what did not match. The event is kept too. |
+
+What is checked is the element in the SOAP body, against the schemas of the WSDL: that the element is
+known, that the elements inside it are the expected ones in the expected order, and that the values have
+the right type and are allowed (numbers, dates, patterns, lists of values, lengths). SOAP headers and
+attachments are not checked. A project keeps answering during a check that fails for a reason of its
+own: the check never takes an answer away.
+
+A **mock response** is checked every time it is saved, whatever the setting of the project. When it does
+not match, the page stays open and lists the problems; the response is saved and answered as it is,
+because a test sometimes needs a wrong answer on purpose. A SOAP fault is never a problem, and a value
+that is an expression (`${RANDOM_INTEGER()}`) is not checked.
+
+The WSDL has to be usable for the check, and the page says whether it is. Two cases are not:
+
+- The WSDL uses schema files (`<xs:import schemaLocation="types.xsd"/>`) that were not uploaded. Upload
+  the WSDL together with its `.xsd` files as **one zip archive** (*Upload* on the page of the project);
+  the folders inside the archive are kept, and nothing has to be merged by hand. A zip archive can have
+  up to 300 files and 30 MB.
+- A binding of the WSDL has the style `rpc`. Only the style `document` is checked.
+
+With *Refuse* and a WSDL that cannot be used, requests are answered and the event says that they were
+not checked. A new upload of the WSDL replaces the old one, and the check uses the new files at once.
+
+REST API: `GET` and `PUT /api/rest/soap/project/{projectId}/definition` (`{"mode": "OFF" | "WARN" | "REFUSE"}`,
+set by a Modifier or an Admin), and `GET .../operation/{operationId}/mockresponse/{responseId}/definition`
+for the check of a saved mock response. The settings are kept in `definition-checks.json` in the data
+folder.
+
 ### Simulating faults
 
 A mock can play the faults of a real partner, to test how the calling system behaves when the partner is slow, does not answer, cuts the connection or fails now and then.

@@ -3,6 +3,15 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Added
+- A SOAP project can be checked against its WSDL. The setting is on the page of the project: *Off* (the default, nothing changes), *Warn* (a request that does not match is answered as before, and its event under *Received requests* says what did not match: an unknown element, a missing element, a wrong type or value) or *Refuse* (such a request gets a SOAP fault of the caller with the reason). The element in the SOAP body is checked against the schemas of the WSDL; headers and attachments are not. A mock response is checked when it is saved: the page shows what does not match, and the response is saved and answered as it is. A value that is an expression (`${...}`) and a SOAP fault are never a problem. When the WSDL cannot be used for the check (a schema file is missing, the style is rpc), the page says why and nothing is refused. REST API: `/api/rest/soap/project/{projectId}/definition`. See *Checking against the WSDL* in the README.
+- A WSDL that uses external schema files is uploaded as one zip archive with the WSDL and the `.xsd` files, in their folders; the files no longer have to be merged into one by hand.
+
+### Fixed
+- A SOAP resource that was deleted, for example the old WSDL when a newer one is uploaded, came back after a restart as a resource without content, and the WSDL of the mock (`?wsdl`) could then fail. The entry of the resource is now deleted together with its content.
+
 ## 1.85
 
 ### Added

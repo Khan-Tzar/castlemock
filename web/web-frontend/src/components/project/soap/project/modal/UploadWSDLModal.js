@@ -85,6 +85,11 @@ class UploadWSDLModal extends PureComponent {
                 this.props.getProject();
             })
             .catch(error => {
+                if (error.response && error.response.status === 400 && error.response.data && error.response.data.message) {
+                    // The reason comes from the server: the archive has no WSDL, is too large ...
+                    window.alert(error.response.data.message);
+                    return;
+                }
                 validateErrorResponse(error)
             });
     }
@@ -151,10 +156,11 @@ class UploadWSDLModal extends PureComponent {
                                 <div className="form-group row">
                                     <div className="input-group mb-3">
                                         <div className="custom-file">
-                                            <input type="file" className="custom-file-input" onChange={this.setFile}/>
+                                            <input type="file" className="custom-file-input" id="uploadWsdlFile" accept=".wsdl,.xml,.zip" onChange={this.setFile}/>
                                             <label className="custom-file-label" >{this.state.selectedFileName}</label>
                                         </div>
                                     </div>
+                                    <small className="form-text text-muted" id="uploadWsdlHint">A WSDL file, or a zip archive with the WSDL and the schema files (.xsd) that it uses.</small>
                                 </div>
                                 <div className="form-group row">
                                     <label className="col-sm-5 col-form-label">Generate responses for each operation</label>

@@ -34,7 +34,10 @@ import com.castlemock.service.mock.soap.project.output.LoadSoapResourceOutput;
 import com.castlemock.service.mock.soap.project.output.ReadSoapProjectOutput;
 import com.castlemock.web.core.controller.AbstractController;
 import com.castlemock.web.core.event.EventSecrets;
+import com.castlemock.web.core.definition.DefinitionChecks;
 import com.castlemock.web.core.fault.MockFaults;
+import com.castlemock.web.mock.soap.definition.SoapDefinition;
+import com.castlemock.web.mock.soap.definition.SoapDefinitionCheck;
 import com.castlemock.web.core.monitoring.MockMetrics;
 import com.castlemock.web.core.scenario.MockChoice;
 import com.castlemock.web.core.usage.MockUsage;
@@ -73,6 +76,7 @@ import java.util.Set;
 public abstract class AbstractSoapServiceController extends AbstractController {
     private static final String CONTENT_ENCODING = "Content-Encoding";
     private static final String DEFAULT_CHAR_SET = "charset=\"utf-8\"";
+    private static final String NOT_CHECKED = "Not checked: ";
     private static final Logger LOGGER = LoggerFactory.getLogger(AbstractSoapServiceController.class);
     private final String contextPath;
     private final SoapStrategyFactory strategyFactory;
@@ -81,6 +85,8 @@ public abstract class AbstractSoapServiceController extends AbstractController {
     private MockUsage mockUsage = new MockUsage();
     private EventSecrets eventSecrets = new EventSecrets();
     private MockFaults mockFaults = new MockFaults();
+    private DefinitionChecks definitionChecks = new DefinitionChecks();
+    private SoapDefinitionCheck soapDefinitionCheck;
 
     protected AbstractSoapServiceController(final ServiceProcessor serviceProcessor,
                                             final ServletContext servletContext,
@@ -138,6 +144,39 @@ public abstract class AbstractSoapServiceController extends AbstractController {
             if (mockMetrics != null) {
                 mockMetrics.recordCall("SOAP", metricProject, metricResult, System.nanoTime() - started);
             }
+        }
+    }
+
+    /** The setting of the projects that are checked against their WSDL; without it no project is checked */
+    @Autowired(required = false)
+    public void setDefinitionChecks(final DefinitionChecks definitionChecks) {
+        this.definitionChecks = definitionChecks;
+    }
+
+    @Autowired(required = false)
+    public void setSoapDefinitionCheck(final SoapDefinitionCheck soapDefinitionCheck) {
+        this.soapDefinitionCheck = soapDefinitionCheck;
+    }
+
+    /**
+     * What of the request does not match the WSDL of the project; empty for a project that is not
+     * checked. A definition that cannot be used is one entry that says so, and is never a reason
+     * to refuse a request.
+     */
+    private List<String> definitionProblems(final DefinitionChecks.Mode mode, final String projectId, final SoapRequest request) {
+        if (mode == DefinitionChecks.Mode.OFF || soapDefinitionCheck == null) {
+            return List.of();
+        }
+        try {
+            final SoapDefinition definition = soapDefinitionCheck.of(projectId);
+            if (!definition.usable()) {
+                return List.of(NOT_CHECKED + definition.reason());
+            }
+            return definition.request(request.getEnvelope());
+        } catch (RuntimeException exception) {
+            // The check never takes the answer of the mock away
+            LOGGER.warn("The request to the project {} could not be checked against the WSDL: {}", projectId, exception.toString());
+            return List.of(NOT_CHECKED + exception.getMessage());
         }
     }
 
@@ -281,7 +320,22 @@ public abstract class AbstractSoapServiceController extends AbstractController {
         }
         final Date startDate = new Date();
         SoapResponse response = null;
+        String definition = null;
         try {
+            final DefinitionChecks.Mode check = definitionChecks.mode("SOAP", soapProjectId);
+            final List<String> problems = definitionProblems(check, soapProjectId, request);
+            definition = DefinitionChecks.text(problems);
+            if (check == DefinitionChecks.Mode.REFUSE && !problems.isEmpty() && !problems.get(0).startsWith(NOT_CHECKED)) {
+                final ResponseEntity<String> refused = fault(request.getSoapVersion(),
+                        "The request does not match the WSDL of the mock: " + definition.replace('\n', ' '), true);
+                response = SoapResponse.builder()
+                        .body(refused.getBody())
+                        .httpStatusCode(refused.getStatusCode().value())
+                        .httpHeaders(List.of())
+                        .contentEncodings(List.of())
+                        .build();
+                return refused;
+            }
             // A fault that is set on the operation or asked for by the request: a delay or a silence
             // is waited here, and a closed connection ends the call without an answer
             final MockFaults.Finish finish;
@@ -328,6 +382,7 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                     .caller(mockChoice.seen(httpServletRequest, soapOperation.getId()))
                     .chosenBy(mockChoice.chosenBy(httpServletRequest))
                     .fault(mockFaults.played(httpServletRequest))
+                    .definition(definition)
                     .build();
             this.serviceProcessor.processAsync(CreateSoapEventInput.builder()
                     .soapEvent(event)
@@ -341,6 +396,13 @@ public abstract class AbstractSoapServiceController extends AbstractController {
      * status 500 in both versions; the reason is the text that the client shows.
      */
     static ResponseEntity<String> fault(final SoapVersion version, final String reason) {
+        return fault(version, reason, false);
+    }
+
+    /**
+     * @param caller True when the request is at fault (Client, Sender), false when the mock is (Server, Receiver)
+     */
+    static ResponseEntity<String> fault(final SoapVersion version, final String reason, final boolean caller) {
         final String text = reason
                 .replace("&", "&amp;")
                 .replace("<", "&lt;")
@@ -349,13 +411,13 @@ public abstract class AbstractSoapServiceController extends AbstractController {
         if (SoapVersion.SOAP12.equals(version)) {
             body = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
                     + "<env:Envelope xmlns:env=\"http://www.w3.org/2003/05/soap-envelope\"><env:Body><env:Fault>"
-                    + "<env:Code><env:Value>env:Receiver</env:Value></env:Code>"
+                    + "<env:Code><env:Value>env:" + (caller ? "Sender" : "Receiver") + "</env:Value></env:Code>"
                     + "<env:Reason><env:Text xml:lang=\"en\">" + text + "</env:Text></env:Reason>"
                     + "</env:Fault></env:Body></env:Envelope>";
         } else {
             body = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
                     + "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"><soapenv:Body><soapenv:Fault>"
-                    + "<faultcode>soapenv:Server</faultcode>"
+                    + "<faultcode>soapenv:" + (caller ? "Client" : "Server") + "</faultcode>"
                     + "<faultstring>" + text + "</faultstring>"
                     + "</soapenv:Fault></soapenv:Body></soapenv:Envelope>";
         }

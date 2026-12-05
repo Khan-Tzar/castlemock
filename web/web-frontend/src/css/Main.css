@@ -198,3 +198,19 @@
 .backup-confirm {
     margin-top: 12px;
 }
+
+.definition-check-mode {
+    max-width: 640px;
+}
+
+.definition-event {
+    white-space: pre-line;
+}
+
+.definition-problems {
+    margin: 10px 0;
+}
+
+.definition-problems ul {
+    margin: 6px 0 0;
+}

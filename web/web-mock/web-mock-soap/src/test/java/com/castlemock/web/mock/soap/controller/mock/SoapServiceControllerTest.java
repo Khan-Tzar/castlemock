@@ -211,6 +211,106 @@ class SoapServiceControllerTest {
         Mockito.verify(serviceProcessor).processAsync(any(com.castlemock.service.mock.soap.event.input.CreateSoapEventInput.class));
     }
 
+    private static final String CHECKED_WSDL = """
+            <wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                              targetNamespace="http://castlemock.com/">
+              <wsdl:types>
+                <xs:schema targetNamespace="http://castlemock.com/">
+                  <xs:element name="TestService">
+                    <xs:complexType><xs:sequence><xs:element name="Variable1" type="xs:int"/></xs:sequence></xs:complexType>
+                  </xs:element>
+                </xs:schema>
+              </wsdl:types>
+            </wsdl:definitions>""";
+
+    private static String checkedRequest(final String value) {
+        return "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:cas=\"http://castlemock.com/\">"
+                + "<soapenv:Body><cas:TestService><Variable1>" + value + "</Variable1></cas:TestService></soapenv:Body></soapenv:Envelope>";
+    }
+
+    /** The answer and the event of one request to a project with this check, the WSDL above and a mock response that is found */
+    private Object[] callChecked(final com.castlemock.web.core.definition.DefinitionChecks.Mode mode, final String value) {
+        final ServiceProcessor serviceProcessor = Mockito.mock(ServiceProcessor.class);
+        final ServletContext servletContext = Mockito.mock(ServletContext.class);
+        final SoapStrategyFactory strategyFactory = Mockito.mock(SoapStrategyFactory.class);
+        final SoapStrategy strategy = Mockito.mock(SoapStrategy.class);
+        final HttpServletRequest httpServletRequest = getMockedHttpServletRequest(checkedRequest(value));
+        when(serviceProcessor.process(any(IdentifySoapOperationInput.class)))
+                .thenReturn(IdentifySoapOperationOutput.builder()
+                        .projectId(PROJECT_ID)
+                        .portId(SOAP_PORT_ID)
+                        .operationId(SOAP_OPERATION_ID)
+                        .operation(SoapOperationTestBuilder.builder().build())
+                        .build());
+        when(serviceProcessor.process(any(ReadSoapProjectInput.class)))
+                .thenReturn(ReadSoapProjectOutput.builder()
+                        .project(com.castlemock.model.mock.soap.domain.SoapProjectTestBuilder.builder()
+                                .resources(List.of(com.castlemock.model.mock.soap.domain.SoapResourceTestBuilder.builder()
+                                        .type(com.castlemock.model.mock.soap.domain.SoapResourceType.WSDL)
+                                        .build()))
+                                .build())
+                        .build());
+        when(serviceProcessor.process(any(LoadSoapResourceInput.class)))
+                .thenReturn(LoadSoapResourceOutput.builder().resource(CHECKED_WSDL).build());
+        when(servletContext.getContextPath()).thenReturn(CONTEXT);
+        when(strategyFactory.getStrategy(any())).thenReturn(strategy);
+        when(strategy.process(any(), any(), any(), any(), any())).thenReturn(SoapStrategyResult.builder()
+                .response(SoapResponse.builder()
+                        .body(RESPONSE_BODY)
+                        .httpStatusCode(200)
+                        .httpHeaders(List.of())
+                        .contentEncodings(List.of())
+                        .build())
+                .build());
+
+        final com.castlemock.web.core.definition.DefinitionChecks checks = new com.castlemock.web.core.definition.DefinitionChecks();
+        checks.set("SOAP", PROJECT_ID, mode);
+        final SoapServiceController controller = new SoapServiceController(serviceProcessor, servletContext, strategyFactory);
+        controller.setDefinitionChecks(checks);
+        controller.setSoapDefinitionCheck(new com.castlemock.web.mock.soap.definition.SoapDefinitionCheck(serviceProcessor));
+        final ResponseEntity<?> answer = controller.postMethod(PROJECT_ID, httpServletRequest);
+        final org.mockito.ArgumentCaptor<com.castlemock.service.mock.soap.event.input.CreateSoapEventInput> event =
+                org.mockito.ArgumentCaptor.forClass(com.castlemock.service.mock.soap.event.input.CreateSoapEventInput.class);
+        Mockito.verify(serviceProcessor).processAsync(event.capture());
+        return new Object[]{answer, event.getValue().getSoapEvent(), strategy};
+    }
+
+    @Test
+    public void testACheckThatIsOffChangesNothing() {
+        final Object[] call = callChecked(com.castlemock.web.core.definition.DefinitionChecks.Mode.OFF, "not a number");
+        Assertions.assertEquals(HttpStatus.OK, ((ResponseEntity<?>) call[0]).getStatusCode());
+        Assertions.assertTrue(((com.castlemock.model.mock.soap.domain.SoapEvent) call[1]).getDefinition().isEmpty());
+    }
+
+    @Test
+    public void testWarnAnswersAsUsualAndTheEventSaysWhatDidNotMatch() {
+        final Object[] bad = callChecked(com.castlemock.web.core.definition.DefinitionChecks.Mode.WARN, "not a number");
+        Assertions.assertEquals(HttpStatus.OK, ((ResponseEntity<?>) bad[0]).getStatusCode());
+        Assertions.assertEquals(RESPONSE_BODY, ((ResponseEntity<?>) bad[0]).getBody());
+        final String note = ((com.castlemock.model.mock.soap.domain.SoapEvent) bad[1]).getDefinition().orElse("");
+        Assertions.assertTrue(note.contains("not a number"), note);
+
+        final Object[] good = callChecked(com.castlemock.web.core.definition.DefinitionChecks.Mode.WARN, "7");
+        Assertions.assertTrue(((com.castlemock.model.mock.soap.domain.SoapEvent) good[1]).getDefinition().isEmpty());
+    }
+
+    @Test
+    public void testRefuseAnswersWithAFaultOfTheCallerAndAsksNoMockResponse() {
+        final Object[] bad = callChecked(com.castlemock.web.core.definition.DefinitionChecks.Mode.REFUSE, "not a number");
+        final ResponseEntity<?> answer = (ResponseEntity<?>) bad[0];
+        Assertions.assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, answer.getStatusCode());
+        final String body = String.valueOf(answer.getBody());
+        Assertions.assertTrue(body.contains("<faultcode>soapenv:Client</faultcode>"), body);
+        Assertions.assertTrue(body.contains("The request does not match the WSDL of the mock"), body);
+        final com.castlemock.model.mock.soap.domain.SoapEvent event = (com.castlemock.model.mock.soap.domain.SoapEvent) bad[1];
+        Assertions.assertTrue(event.getDefinition().isPresent());
+        Assertions.assertEquals(500, event.getResponse().orElseThrow().getHttpStatusCode().intValue());
+        Mockito.verify((SoapStrategy) bad[2], Mockito.never()).process(any(), any(), any(), any(), any());
+
+        final Object[] good = callChecked(com.castlemock.web.core.definition.DefinitionChecks.Mode.REFUSE, "7");
+        Assertions.assertEquals(HttpStatus.OK, ((ResponseEntity<?>) good[0]).getStatusCode());
+    }
+
     @Test
     public void testFaultInTheVersionOfTheRequest() {
         final ResponseEntity<String> soap11 = AbstractSoapServiceController.fault(

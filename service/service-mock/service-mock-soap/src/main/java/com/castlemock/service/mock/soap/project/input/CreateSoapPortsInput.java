@@ -20,6 +20,7 @@ import com.castlemock.model.core.Input;
 
 import java.io.File;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -37,6 +38,7 @@ public final class CreateSoapPortsInput implements Input {
 
     private final List<File> files;
     private final String location;
+    private final Map<String, String> schemas;
 
 
     private CreateSoapPortsInput(final Builder builder) {
@@ -45,6 +47,15 @@ public final class CreateSoapPortsInput implements Input {
         this.generateResponse = builder.generateResponse;
         this.files = builder.files;
         this.location = builder.location;
+        this.schemas = builder.schemas == null ? null : Map.copyOf(builder.schemas);
+    }
+
+    /**
+     * The schema files that came with the WSDL, by their path in the upload. Present: they replace
+     * the schema files of the project. Absent: the schema files of the project stay as they are.
+     */
+    public Optional<Map<String, String>> getSchemas() {
+        return Optional.ofNullable(schemas);
     }
 
     public String getProjectId() {
@@ -105,10 +116,16 @@ public final class CreateSoapPortsInput implements Input {
         private boolean includeImports;
         private Boolean generateResponse;
         private List<File> files;
+        private Map<String, String> schemas;
         private String location;
 
         private Builder(){
 
+        }
+
+        public Builder schemas(final Map<String, String> schemas){
+            this.schemas = schemas;
+            return this;
         }
 
         public Builder projectId(final String projectId){

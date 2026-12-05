@@ -66,6 +66,11 @@ public abstract class Event {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     protected final String fault;
 
+    /** What of the request did not match the definition of the project, one problem per line; only when the project is checked */
+    @XmlElement
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    protected final String definition;
+
     protected Event(final Builder<?> builder){
         this.resourceName = Objects.requireNonNull(builder.resourceName, "resourceName");
         this.id = Objects.requireNonNull(builder.id, "id");
@@ -74,6 +79,11 @@ public abstract class Event {
         this.caller = builder.caller;
         this.chosenBy = builder.chosenBy;
         this.fault = builder.fault;
+        this.definition = builder.definition;
+    }
+
+    public Optional<String> getDefinition() {
+        return Optional.ofNullable(definition);
     }
 
     public Optional<String> getFault() {
@@ -116,6 +126,7 @@ public abstract class Event {
         private String caller;
         private String chosenBy;
         private String fault;
+        private String definition;
 
         protected Builder() {
         }
@@ -152,6 +163,11 @@ public abstract class Event {
 
         public B fault(final String fault) {
             this.fault = fault;
+            return (B) this;
+        }
+
+        public B definition(final String definition) {
+            this.definition = definition;
             return (B) this;
         }
 

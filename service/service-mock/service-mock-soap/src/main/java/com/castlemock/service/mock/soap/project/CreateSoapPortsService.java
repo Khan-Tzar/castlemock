@@ -32,6 +32,7 @@ import com.castlemock.service.mock.soap.project.output.CreateSoapPortsOutput;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.Collection;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -128,6 +129,21 @@ public class CreateSoapPortsService extends AbstractSoapProjectService implement
 
         for(SoapResource wsdlSoapResource : wsdlSoapResources){
             this.resourceRepository.delete(wsdlSoapResource.getId());
+        }
+
+        if(input.getSchemas().isPresent()){
+            // The upload brought its own schema files: they replace the ones of the project
+            for(SoapResource schema : this.resourceRepository.findSoapResources(soapProjectId, SoapResourceType.SCHEMA)){
+                this.resourceRepository.delete(schema.getId());
+            }
+            for(Map.Entry<String, String> schema : input.getSchemas().get().entrySet()){
+                this.resourceRepository.saveSoapResource(SoapResource.builder()
+                        .id(IdUtility.generateId())
+                        .projectId(soapProjectId)
+                        .name(schema.getKey())
+                        .type(SoapResourceType.SCHEMA)
+                        .build(), schema.getValue());
+            }
         }
 
         for(SoapPortConverterResult result : results){

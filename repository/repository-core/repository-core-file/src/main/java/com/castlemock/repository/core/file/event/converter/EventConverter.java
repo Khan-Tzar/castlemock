@@ -33,7 +33,8 @@ public final class EventConverter {
                 .endDate(event.getEndDate())
                 .caller(event.getCaller().orElse(null))
                 .chosenBy(event.getChosenBy().orElse(null))
-                .fault(event.getFault().orElse(null));
+                .fault(event.getFault().orElse(null))
+                .definition(event.getDefinition().orElse(null));
     }
 
 }
