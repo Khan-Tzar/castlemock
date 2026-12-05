@@ -16,6 +16,7 @@
 
 package com.castlemock.model.core.service.project;
 
+import java.util.Optional;
 import com.castlemock.model.core.ServiceAdapter;
 import com.castlemock.model.core.project.Project;
 
@@ -28,5 +29,20 @@ import com.castlemock.model.core.project.Project;
  * @see Project
  */
 public interface ProjectServiceAdapter<D extends Project> extends ServiceAdapter<Project, D, String> {
+
+    /**
+     * The project in the format of an exported project, empty when it is not there.
+     */
+    Optional<String> exportProject(String projectId);
+
+    /**
+     * Creates a project from an exported project, as it is in the file.
+     */
+    void importProject(String exportedProject);
+
+    /**
+     * Deletes the project and everything in it.
+     */
+    void deleteProject(String projectId);
 
 }

@@ -16,6 +16,11 @@
 
 package com.castlemock.service.mock.rest.project.adapter;
 
+import com.castlemock.service.mock.rest.project.input.DeleteRestProjectInput;
+import com.castlemock.service.mock.rest.project.input.ExportRestProjectInput;
+import com.castlemock.service.mock.rest.project.input.ImportRestProjectInput;
+import com.castlemock.service.mock.rest.project.output.ExportRestProjectOutput;
+import java.util.Optional;
 import com.castlemock.model.core.ServiceProcessor;
 import com.castlemock.model.core.service.project.ProjectServiceAdapter;
 import com.castlemock.model.mock.rest.domain.RestProject;
@@ -53,6 +58,28 @@ public class RestProjectServiceAdapter implements ProjectServiceAdapter<RestProj
     @Override
     public String getType() {
         return "rest";
+    }
+
+    @Override
+    public Optional<String> exportProject(final String projectId) {
+        final ExportRestProjectOutput output = serviceProcessor.process(ExportRestProjectInput.builder()
+                .projectId(projectId)
+                .build());
+        return output.getExportedProject();
+    }
+
+    @Override
+    public void importProject(final String exportedProject) {
+        serviceProcessor.process(ImportRestProjectInput.builder()
+                .projectRaw(exportedProject)
+                .build());
+    }
+
+    @Override
+    public void deleteProject(final String projectId) {
+        serviceProcessor.process(DeleteRestProjectInput.builder()
+                .projectId(projectId)
+                .build());
     }
 
 }

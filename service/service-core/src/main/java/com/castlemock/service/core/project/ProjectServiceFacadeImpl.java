@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -61,6 +62,28 @@ public class ProjectServiceFacadeImpl extends ServiceFacadeImpl<Project, String,
                         .collect(Collectors.toList()))
                 .flatMap(Collection::stream)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Optional<String> exportProject(final String type, final String projectId) {
+        return adapter(type).exportProject(projectId);
+    }
+
+    @Override
+    public void importProject(final String type, final String exportedProject) {
+        adapter(type).importProject(exportedProject);
+    }
+
+    @Override
+    public void deleteProject(final String type, final String projectId) {
+        adapter(type).deleteProject(projectId);
+    }
+
+    private ProjectServiceAdapter<Project> adapter(final String type) {
+        return services.stream()
+                .filter(adapter -> adapter.getType().equalsIgnoreCase(type))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("There is no project type " + type));
     }
 
 }
