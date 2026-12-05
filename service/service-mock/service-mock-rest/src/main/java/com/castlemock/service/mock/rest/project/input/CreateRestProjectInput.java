@@ -30,10 +30,12 @@ public final class CreateRestProjectInput implements Input {
     private final String name;
 
     private final String description;
+    private final String ownerTeam;
 
     private CreateRestProjectInput(final Builder builder) {
         this.name = Objects.requireNonNull(builder.name, "name");
         this.description = builder.description;
+        this.ownerTeam = builder.ownerTeam;
     }
 
     public String getName() {
@@ -42,6 +44,13 @@ public final class CreateRestProjectInput implements Input {
 
     public Optional<String> getDescription() {
         return Optional.ofNullable(description);
+    }
+
+    /**
+     * The owner team. Null when it was not given; an empty text takes the owner away.
+     */
+    public String getOwnerTeam() {
+        return ownerTeam;
     }
 
     @Override
@@ -73,6 +82,7 @@ public final class CreateRestProjectInput implements Input {
 
         private String name;
         private String description;
+        private String ownerTeam;
 
         private Builder(){
 
@@ -85,6 +95,11 @@ public final class CreateRestProjectInput implements Input {
 
         public Builder description(final String description){
             this.description = description;
+            return this;
+        }
+
+        public Builder ownerTeam(final String ownerTeam) {
+            this.ownerTeam = ownerTeam;
             return this;
         }
 

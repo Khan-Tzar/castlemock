@@ -46,9 +46,11 @@ public class UpdateSoapProjectService extends AbstractSoapProjectService impleme
         final UpdateSoapProjectInput input = serviceTask.getInput();
         final String soapProjectId = input.getProjectId();
         final Optional<SoapProject> updatedSoapProject = find(soapProjectId)
-                .flatMap(soapProject -> update(soapProjectId, soapProject.toBuilder()
+                .flatMap(project -> update(soapProjectId, project.toBuilder()
                     .name(input.getName())
                     .description(input.getDescription().orElse(null))
+                    .ownerTeam(input.getOwnerTeam() == null ? project.getOwnerTeam().orElse(null) : input.getOwnerTeam())
+                    .ownerOnly(input.getOwnerOnly() == null ? project.isOwnerOnly() : input.getOwnerOnly())
                     .updated(new Date())
                     .build()));
         return createServiceResult(UpdateSoapProjectOutput.builder()

@@ -17,12 +17,34 @@
 package com.castlemock.web.core.controller.rest;
 
 import com.castlemock.model.core.ServiceProcessor;
+import com.castlemock.web.core.access.ProjectAccess;
 import com.castlemock.web.core.controller.AbstractController;
+import org.springframework.beans.factory.annotation.Autowired;
 
 public abstract class AbstractRestController extends AbstractController {
 
     protected AbstractRestController(final ServiceProcessor serviceProcessor) {
         super(serviceProcessor);
+    }
+
+    /**
+     * Who changes a project. Not there in a test that builds the controller by hand, and then
+     * nothing is asked.
+     */
+    protected ProjectAccess projectAccess;
+
+    @Autowired(required = false)
+    public void setProjectAccess(final ProjectAccess projectAccess) {
+        this.projectAccess = projectAccess;
+    }
+
+    /**
+     * Refuses when only the owner team changes the project and the current user is not in it.
+     */
+    protected void requireChange(final String kind, final String projectId) {
+        if (projectAccess != null) {
+            projectAccess.requireChange(kind, projectId);
+        }
     }
 
 }

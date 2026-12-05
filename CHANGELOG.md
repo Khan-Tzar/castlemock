@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Added
+- The owner team of a project. A project has the optional field *Owner team*; every existing project starts without one and works as before. A new project gets the team of the user who creates it, which the user can change or empty. The owner team, or an administrator, can switch on *Only the owner team changes this project*: the other users still see the project and call its mocks, they only cannot change it, and they are told which team owns it and whom to ask, on the page of the project and when they try a change (`403` with the owner team in the REST API). An administrator always changes every project, and sets the owner of the projects that have none on the page *Owner teams of the projects*, opened from *System*. The owner and the setting are in the history of the project, in its export and in the REST API (`ownerTeam`, `ownerOnly`). The three roles are not changed, and a client that does not send the new fields changes nothing of them. See *Owner team of a project* in the README.
+
 ## 1.83
 
 ### Added

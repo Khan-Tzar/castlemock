@@ -102,6 +102,8 @@ public class SoapProject extends Project {
                 .created(created)
                 .updated(updated)
                 .description(description)
+                .ownerTeam(ownerTeam)
+                .ownerOnly(ownerOnly)
                 .ports(Optional.ofNullable(ports)
                         .map(ports -> ports.stream()
                                 .map(SoapPort::toBuilder)

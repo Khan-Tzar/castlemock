@@ -15,6 +15,7 @@
  */
 
 import HistoryPanel from "../../utility/HistoryPanel";
+import OwnerTeam from "../../utility/OwnerTeam";
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
@@ -237,6 +238,7 @@ class RestProject extends PureComponent {
                             <dt className="col-sm-2 content-title content-title">Description</dt>
                             <dd className="col-sm-9">{this.state.project.description}</dd>
                         </dl>
+                        <OwnerTeam kind="rest" projectId={this.props.match.params.projectId} version={this.state.project.ownerTeam + "|" + this.state.project.ownerOnly}/>
                         <dl className="row">
                             <dt className="col-sm-2 content-title">Type</dt>
                             <dd className="col-sm-9"><Badge bg="success" text="light">REST</Badge></dd>

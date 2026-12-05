@@ -54,12 +54,47 @@ public class Project {
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     protected final String description;
 
+    /**
+     * The team that owns the project. Empty for a project without an owner, which behaves as
+     * a project did before the owners were there.
+     */
+    @XmlElement
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    protected final String ownerTeam;
+
+    /**
+     * Only the owner team (and the administrators) changes the project. Never on without an owner.
+     */
+    @XmlElement
+    @JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    protected final boolean ownerOnly;
+
     protected Project(final Builder<?> builder){
         this.id = Objects.requireNonNull(builder.id, "id");
         this.name = Objects.requireNonNull(builder.name, "name");
         this.updated = Objects.requireNonNull(builder.updated, "updated");
         this.created = Objects.requireNonNull(builder.created, "created");
         this.description = builder.description;
+        this.ownerTeam = cleanTeam(builder.ownerTeam);
+        this.ownerOnly = this.ownerTeam != null && Boolean.TRUE.equals(builder.ownerOnly);
+    }
+
+    /**
+     * The name of a team as it is kept: without spaces around it, and null when there is none.
+     */
+    public static String cleanTeam(final String team) {
+        if (team == null || team.isBlank()) {
+            return null;
+        }
+        return team.trim();
+    }
+
+    public Optional<String> getOwnerTeam() {
+        return Optional.ofNullable(ownerTeam);
+    }
+
+    public boolean isOwnerOnly() {
+        return ownerOnly;
     }
 
     public String getId() {
@@ -91,12 +126,14 @@ public class Project {
                 Objects.equals(name, project.name) &&
                 Objects.equals(updated, project.updated) &&
                 Objects.equals(created, project.created) &&
-                Objects.equals(description, project.description);
+                Objects.equals(description, project.description) &&
+                Objects.equals(ownerTeam, project.ownerTeam) &&
+                ownerOnly == project.ownerOnly;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, updated, created, description);
+        return Objects.hash(id, name, updated, created, description, ownerTeam, ownerOnly);
     }
 
     @Override
@@ -119,6 +156,8 @@ public class Project {
         private Date updated;
         private Date created;
         private String description;
+        private String ownerTeam;
+        private Boolean ownerOnly;
 
         protected Builder() {
         }
@@ -145,6 +184,16 @@ public class Project {
 
         public B description(final String description) {
             this.description = description;
+            return (B) this;
+        }
+
+        public B ownerTeam(final String ownerTeam) {
+            this.ownerTeam = ownerTeam;
+            return (B) this;
+        }
+
+        public B ownerOnly(final Boolean ownerOnly) {
+            this.ownerOnly = ownerOnly;
             return (B) this;
         }
 

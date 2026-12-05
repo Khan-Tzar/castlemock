@@ -24,6 +24,7 @@ import com.castlemock.model.mock.rest.domain.RestProject;
 import com.castlemock.service.mock.rest.project.input.CreateRestProjectInput;
 import com.castlemock.service.mock.rest.project.output.CreateRestProjectOutput;
 
+import com.castlemock.model.core.project.Project;
 import java.util.Date;
 
 /**
@@ -48,6 +49,7 @@ public class CreateRestProjectService extends AbstractRestProjectService impleme
                 .id(IdUtility.generateId())
                 .name(input.getName())
                 .description(input.getDescription().orElse(null))
+                .ownerTeam(Project.cleanTeam(input.getOwnerTeam()))
                 .created(new Date())
                 .updated(new Date())
                 .build();

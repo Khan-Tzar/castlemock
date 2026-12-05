@@ -15,6 +15,9 @@
 
 package com.castlemock.web.core.controller.rest;
 
+import java.util.Locale;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.castlemock.web.core.access.ProjectAccess;
 import com.castlemock.web.core.history.MockHistory;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -50,6 +53,14 @@ public class HistoryRestController {
     private static final int MAX = 2000;
 
     private final MockHistory mockHistory;
+
+    // Who changes a project; not there in a test that builds the controller by hand
+    private ProjectAccess projectAccess;
+
+    @Autowired(required = false)
+    public void setProjectAccess(final ProjectAccess projectAccess) {
+        this.projectAccess = projectAccess;
+    }
 
     public HistoryRestController(final MockHistory mockHistory) {
         this.mockHistory = Objects.requireNonNull(mockHistory, "mockHistory");
@@ -116,6 +127,20 @@ public class HistoryRestController {
     @RequestMapping(method = RequestMethod.POST, value = "/change/{id}/restore")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody ResponseEntity<MockHistory.Restored> restore(@PathVariable("id") final String id) {
+        if (projectAccess != null) {
+            // A version is put back by who may change the project, and a version of the project with
+            // another owner or edit setting by who may set those
+            final MockHistory.Entry entry = mockHistory.detail(id).entry();
+            final boolean project = "PROJECT".equals(entry.level());
+            final String projectId = project ? entry.objectId() : entry.projectId();
+            final String kind = entry.kind() == null ? null : entry.kind().toLowerCase(Locale.ROOT);
+            projectAccess.requireChange(kind, projectId);
+            if (project) {
+                final Map<String, String> fields = mockHistory.restoredFields(id);
+                projectAccess.requireOwnerChange(kind, projectId, Objects.requireNonNullElse(fields.get("ownerTeam"), ""),
+                        Boolean.parseBoolean(fields.get("ownerOnly")));
+            }
+        }
         final MockHistory.Restored restored = mockHistory.restore(id);
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         LOGGER.info("The user {} restored the version {} from the history: {} objects written",

@@ -35,6 +35,7 @@ import com.castlemock.service.mock.rest.project.output.ExportRestProjectOutput;
 import com.castlemock.service.mock.rest.project.output.ImportRestProjectOutput;
 import com.castlemock.service.mock.rest.project.output.ReadRestProjectOutput;
 import com.castlemock.service.mock.rest.project.output.UpdateRestProjectOutput;
+import com.castlemock.web.core.access.ProjectAccess;
 import com.castlemock.web.core.controller.rest.AbstractRestController;
 import com.castlemock.web.core.model.project.CreateProjectRequest;
 import com.castlemock.web.core.model.project.UpdateProjectRequest;
@@ -66,6 +67,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 @Controller
 @RequestMapping("api/rest")
@@ -111,6 +113,7 @@ public class RestProjectRestController extends AbstractRestController {
         final CreateRestProjectOutput output = super.serviceProcessor.process(CreateRestProjectInput.builder()
                 .name(request.getName())
                 .description(request.getDescription().orElse(null))
+                .ownerTeam(projectAccess == null ? request.getOwnerTeam() : projectAccess.ownerOfNew(request.getOwnerTeam()))
                 .build());
 
         return ResponseEntity.ok(output.getProject());
@@ -127,10 +130,15 @@ public class RestProjectRestController extends AbstractRestController {
     public @ResponseBody ResponseEntity<RestProject> updateProject(@Parameter(name = "projectId", description = "The id of the project")
                                                                @PathVariable("projectId") final String projectId,
                                                                @RequestBody final UpdateProjectRequest request) {
+        if (projectAccess != null) {
+            projectAccess.requireOwnerChange("rest", projectId, request.getOwnerTeam(), request.getOwnerOnly());
+        }
         final UpdateRestProjectOutput output = super.serviceProcessor.process(UpdateRestProjectInput.builder()
                 .projectId(projectId)
                 .name(request.getName())
                 .description(request.getDescription().orElse(null))
+                .ownerTeam(request.getOwnerTeam())
+                .ownerOnly(request.getOwnerOnly())
                 .build());
         return output.getProject()
                 .map(ResponseEntity::ok)
@@ -308,8 +316,11 @@ public class RestProjectRestController extends AbstractRestController {
                 stringBuilder.append(line).append("\n");
             }
 
+            final Optional<ProjectAccess.Me> importer = projectAccess == null ? Optional.empty() : projectAccess.me();
             final ImportRestProjectOutput output = this.serviceProcessor.process(ImportRestProjectInput.builder()
                     .projectRaw(stringBuilder.toString())
+                    .importerTeam(importer.map(ProjectAccess.Me::team).orElse(null))
+                    .importerAdmin(importer.map(ProjectAccess.Me::admin).orElse(true))
                     .build());
 
             final RestProject project = output.getProject();

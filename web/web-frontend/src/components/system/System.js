@@ -177,6 +177,15 @@ class System extends PureComponent {
                         <p>Every change of a project is recorded with the user, the time and the values before and after.{" "}
                             <Link id="historyLink" to={"/web/history"}>Open the latest changes of all projects</Link></p>
                     </div>
+                    <div className="content-top">
+                        <div className="title">
+                            <h2>Owner teams of the projects</h2>
+                        </div>
+                    </div>
+                    <div className="content-summary">
+                        <p>A project can have an owner team, and the owner team can decide that only it changes the project.{" "}
+                            <Link id="ownersLink" to={"/web/owners"}>Open the projects without an owner team</Link></p>
+                    </div>
                     {this.state.usage &&
                         <div>
                             <div className="content-top">

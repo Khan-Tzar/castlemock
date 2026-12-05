@@ -174,6 +174,23 @@ The REST API gives the same, for a signed in user:
 
 The history starts with the version that brings it: what was changed before is not in it. The history holds the full objects, so the bodies of the mock responses are in its files like they are in the data folder.
 
+### Owner team of a project
+
+A project can have an owner team, and the owner team can decide that only it changes the project. Nothing changes for a project until its owner team decides so: a project without an owner team, and a project whose owner team did not switch the setting on, is changed by every user with the role MODIFIER or ADMIN, as before. Every existing project starts without an owner team.
+
+- **The team of a user** is read from LDAP at the login (see `CASTLEMOCK_LDAP_TEAM_ATTRIBUTE` above). A local user has no team.
+- **A new project** gets the team of the user who creates it. The dialog *New project* shows it in the field *Owner team*, where it can be changed or emptied. A project that is imported keeps the owner team of its file, and gets the team of the user who imports it when the file names none.
+- **The owner of an existing project** is set in the dialog *Update project* by a user of the owner team or by an administrator. A project without an owner team gets one from an administrator: the page *Owner teams of the projects*, opened from *System*, lists the projects without an owner team and sets the owner on the line of the project.
+- **Only the owner team changes this project** is a checkbox in the dialog *Update project*, off by default, and switched on and off by the owner team or an administrator. While it is on, the other users still see the project, export it and call its mocks, set *a response only for their test* and forget the received requests of a method; they cannot change the project or anything in it, switch a fault on, change the events it keeps or restore a version from its history. An administrator always can.
+- **The page of the project** shows the owner team and, while the setting is on, who changes the project and the users of the owner team to ask. A user who tries a change anyway gets the same message, on every page: the REST API answers `403` with `{"code": "PROJECT_OWNER", "message": "...", "ownerTeam": "..."}`.
+- **Giving a project away**: the owner team sets another team as the owner, with the setting off. The new owner team switches it on itself.
+
+The names of the teams are compared without regard to upper and lower case.
+
+In the REST API a project has the fields `ownerTeam` and `ownerOnly`. They are given by `GET /api/rest/{rest|soap}/project/<id>` and by the list `GET /api/rest/core/project`, left out when the project has no owner team and the setting is off. `POST /api/rest/{rest|soap}/project` takes `ownerTeam`: without the field the project gets the team of the user, with an empty text it gets none. `PUT /api/rest/{rest|soap}/project/<id>` takes `ownerTeam` and `ownerOnly`: a field that is not sent stays as it is, so a client that sends only the name and the description changes nothing of the owner; an empty `ownerTeam` takes the owner away and the setting with it. `GET /api/rest/core/project/{rest|soap}/<id>/access` tells whether the current user may change the project and set its owner, and `GET /api/rest/core/project/teams` lists the teams.
+
+The owner team and the setting are fields of the project, so every change of them is in the history of the project with the user and the time, and they are part of an exported project. The setting of an imported project comes with the file only when an administrator or a user of the owner team imports it.
+
 ### Simulating faults
 
 A mock can play the faults of a real partner, to test how the calling system behaves when the partner is slow, does not answer, cuts the connection or fails now and then.

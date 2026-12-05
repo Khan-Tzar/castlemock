@@ -44,6 +44,13 @@ public abstract class ProjectFile implements Saveable<String> {
     @XmlElement
     private Date created;
 
+    // Not written for a project without an owner, so the file of such a project stays as it was
+    @XmlElement
+    private String ownerTeam;
+
+    @XmlElement
+    private Boolean ownerOnly;
+
     protected ProjectFile() {
 
     }
@@ -54,6 +61,8 @@ public abstract class ProjectFile implements Saveable<String> {
         this.updated = Objects.requireNonNull(builder.updated, "updated");
         this.created = Objects.requireNonNull(builder.created, "created");
         this.description = builder.description;
+        this.ownerTeam = builder.ownerTeam;
+        this.ownerOnly = builder.ownerOnly;
     }
 
     @Override
@@ -77,6 +86,14 @@ public abstract class ProjectFile implements Saveable<String> {
         return created;
     }
 
+    public String getOwnerTeam() {
+        return ownerTeam;
+    }
+
+    public Boolean getOwnerOnly() {
+        return ownerOnly;
+    }
+
     @SuppressWarnings("unchecked")
     public static abstract class Builder<B extends Builder<B>> {
 
@@ -85,6 +102,8 @@ public abstract class ProjectFile implements Saveable<String> {
         private String description;
         private Date updated;
         private Date created;
+        private String ownerTeam;
+        private Boolean ownerOnly;
 
         protected Builder() {
         }
@@ -111,6 +130,16 @@ public abstract class ProjectFile implements Saveable<String> {
 
         public B created(final Date created) {
             this.created = created;
+            return (B) this;
+        }
+
+        public B ownerTeam(final String ownerTeam) {
+            this.ownerTeam = ownerTeam;
+            return (B) this;
+        }
+
+        public B ownerOnly(final Boolean ownerOnly) {
+            this.ownerOnly = ownerOnly;
             return (B) this;
         }
 

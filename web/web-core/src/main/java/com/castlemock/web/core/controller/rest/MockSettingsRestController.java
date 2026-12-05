@@ -15,6 +15,8 @@
 
 package com.castlemock.web.core.controller.rest;
 
+import java.util.Locale;
+import com.castlemock.web.core.access.ProjectAccess;
 import com.castlemock.web.core.fault.MockFaults;
 import com.castlemock.web.core.scenario.MockCaller;
 import com.castlemock.web.core.scenario.MockScenario;
@@ -92,6 +94,7 @@ public class MockSettingsRestController {
     @RequestMapping(method = RequestMethod.PUT, value = "/fault")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody ResponseEntity<?> setFault(@RequestBody final FaultRequest request, final Authentication authentication) {
+        requireChange(request.kind(), request.projectId());
         try {
             final MockFaults.Fault fault = mockFaults.set(new MockFaults.Fault(request.kind(), request.projectId(), request.targetId(),
                             request.type(), request.millisMin(), request.millisMax(), request.seconds(), request.percent(),
@@ -112,6 +115,7 @@ public class MockSettingsRestController {
     public @ResponseBody ResponseEntity<Void> stopFault(@RequestParam("kind") final String kind,
                                                         @RequestParam("targetId") final String targetId,
                                                         final Authentication authentication) {
+        mockFaults.active(kind, targetId).ifPresent(fault -> requireChange(fault.kind(), fault.projectId()));
         return mockFaults.stop(kind, targetId)
                 .map(fault -> {
                     LOGGER.warn("The user {} switched the fault {} of {} off for the {} {}",
@@ -120,6 +124,21 @@ public class MockSettingsRestController {
                     return ResponseEntity.ok().<Void>build();
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    // Who changes a project; not there in a test that builds the controller by hand
+    private ProjectAccess projectAccess;
+
+    @Autowired(required = false)
+    public void setProjectAccess(final ProjectAccess projectAccess) {
+        this.projectAccess = projectAccess;
+    }
+
+    // A fault is on for everybody who calls the mock, so it is set by who may change the project
+    private void requireChange(final String kind, final String projectId) {
+        if (projectAccess != null && kind != null && projectId != null && !projectId.isEmpty()) {
+            projectAccess.requireChange(kind.toLowerCase(Locale.ROOT), projectId);
+        }
     }
 
     public MockSettingsRestController(final MockScenario mockScenario, final MockCaller mockCaller,

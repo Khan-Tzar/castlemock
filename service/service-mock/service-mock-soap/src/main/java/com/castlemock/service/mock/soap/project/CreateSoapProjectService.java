@@ -24,6 +24,7 @@ import com.castlemock.model.mock.soap.domain.SoapProject;
 import com.castlemock.service.mock.soap.project.input.CreateSoapProjectInput;
 import com.castlemock.service.mock.soap.project.output.CreateSoapProjectOutput;
 
+import com.castlemock.model.core.project.Project;
 import java.util.Date;
 
 /**
@@ -48,6 +49,7 @@ public class CreateSoapProjectService extends AbstractSoapProjectService impleme
                 .id(IdUtility.generateId())
                 .name(input.getName())
                 .description(input.getDescription().orElse(null))
+                .ownerTeam(Project.cleanTeam(input.getOwnerTeam()))
                 .created(new Date())
                 .updated(new Date())
                 .build();
