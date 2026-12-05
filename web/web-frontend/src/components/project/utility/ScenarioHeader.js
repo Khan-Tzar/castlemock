@@ -115,6 +115,12 @@ class EventScenario extends PureComponent {
                         <dd className="col-sm-9" id="eventFault">{event.fault}</dd>
                     </dl>
                 }
+                {event.definition &&
+                    <dl className="row">
+                        <dt className="col-sm-3 content-title">Does not match the definition</dt>
+                        <dd className="col-sm-9 definition-event" id="eventDefinition">{event.definition}</dd>
+                    </dl>
+                }
                 {(given || asked) &&
                     <dl className="row">
                         <dt className="col-sm-3 content-title">Given response</dt>

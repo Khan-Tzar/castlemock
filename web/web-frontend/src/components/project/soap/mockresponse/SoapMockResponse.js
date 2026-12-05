@@ -15,6 +15,7 @@
  */
 
 import HistoryPanel from "../../utility/HistoryPanel";
+import DefinitionProblems from "../../utility/DefinitionProblems";
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import {ScenarioLine} from "../../utility/ScenarioHeader";
@@ -39,6 +40,7 @@ class SoapMockResponse extends PureComponent {
         this.getMockResponse = this.getMockResponse.bind(this);
         this.onUpdateMockResponseClick = this.onUpdateMockResponseClick.bind(this);
         this.updateMockResponse = this.updateMockResponse.bind(this);
+        this.onDefinitionChecked = this.onDefinitionChecked.bind(this);
         this.onDiscardChangesClick = this.onDiscardChangesClick.bind(this);
         this.setName = this.setName.bind(this);
         this.setHttpStatusCode = this.setHttpStatusCode.bind(this);
@@ -210,11 +212,27 @@ class SoapMockResponse extends PureComponent {
         axios
             .put(process.env.PUBLIC_URL + "/api/rest/soap/project/" + this.state.projectId + "/port/" + this.state.portId + "/operation/" + this.state.operationId + "/mockresponse/" + this.state.mockResponseId, this.state.updateMockResponse)
             .then(__ => {
-                this.props.history.push("/web/soap/project/" + this.state.projectId + "/port/" + this.state.portId + "/operation/" + this.state.operationId);
+                // The saved response is checked against the WSDL: with a problem the page stays and shows it
+                this.setState({saved: (this.state.saved || 0) + 1, leaveAfterCheck: true});
             })
             .catch(error => {
                 validateErrorResponse(error)
             });
+    }
+
+    definitionUrl() {
+        return process.env.PUBLIC_URL + "/api/rest/soap/project/" + this.state.projectId + "/port/" + this.state.portId
+            + "/operation/" + this.state.operationId + "/mockresponse/" + this.state.mockResponseId + "/definition";
+    }
+
+    onDefinitionChecked(check) {
+        if (!this.state.leaveAfterCheck) {
+            return;
+        }
+        this.setState({leaveAfterCheck: false});
+        if (!check || !check.checked || check.problems.length === 0) {
+            this.props.history.push("/web/soap/project/" + this.state.projectId + "/port/" + this.state.portId + "/operation/" + this.state.operationId);
+        }
     }
 
     render() {
@@ -265,6 +283,7 @@ class SoapMockResponse extends PureComponent {
                             <dd className="col-sm-9"><input type="checkbox" checked={this.state.updateMockResponse.usingExpressions} onChange={this.setUsingExpression}/></dd>
                         </dl>
                     </div>
+                    <DefinitionProblems url={this.definitionUrl()} version={this.state.saved || 0} name="WSDL" onChecked={this.onDefinitionChecked}/>
                     <div>
                         <Tabs defaultActiveKey="body">
                             <Tab eventKey="body" title="Body">

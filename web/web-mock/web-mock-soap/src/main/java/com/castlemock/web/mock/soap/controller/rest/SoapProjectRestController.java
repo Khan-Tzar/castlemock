@@ -38,6 +38,8 @@ import com.castlemock.web.core.access.ProjectAccess;
 import com.castlemock.web.core.controller.rest.AbstractRestController;
 import com.castlemock.web.core.model.project.CreateProjectRequest;
 import com.castlemock.web.core.model.project.UpdateProjectRequest;
+import com.castlemock.web.mock.soap.definition.SoapDefinitionCheck;
+import com.castlemock.web.mock.soap.definition.WsdlArchive;
 import com.castlemock.web.mock.soap.model.LinkWsdlRequest;
 import com.castlemock.web.mock.soap.model.UpdateSoapPortForwardedEndpointsRequest;
 import com.castlemock.web.mock.soap.model.UpdateSoapPortStatusesRequest;
@@ -60,6 +62,11 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.util.Set;
+import java.util.Map;
+import java.util.HashSet;
+import java.util.ArrayList;
+import java.nio.file.Files;
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.List;
@@ -176,24 +183,64 @@ public class SoapProjectRestController extends AbstractRestController {
     @RequestMapping(method = RequestMethod.POST, value = "/soap/project/{projectId}/wsdl/file")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
-    ResponseEntity<Void> uploadWSDL(
+    ResponseEntity<?> uploadWSDL(
             @Parameter(name = "projectId", description = "The id of the project")
             @PathVariable(value = "projectId") final String projectId,
             @RequestParam("file") final MultipartFile multipartFile,
             @RequestParam("generateResponse") final boolean generateResponse){
 
+        final List<File> files = new ArrayList<>();
+        File folder = null;
         try {
-            final File file = fileManager.uploadFile(multipartFile);
+            final byte[] content = multipartFile.getBytes();
+            Map<String, String> schemas = null;
+            if (WsdlArchive.isZip(content)) {
+                // A WSDL with the files that it needs, as one archive: nothing has to be merged by hand
+                final WsdlArchive archive = WsdlArchive.read(content);
+                folder = Files.createTempDirectory("castlemock-wsdl-").toFile();
+                final Set<String> names = new HashSet<>();
+                for (Map.Entry<String, byte[]> wsdl : archive.wsdls().entrySet()) {
+                    String name = wsdl.getKey().substring(wsdl.getKey().lastIndexOf('/') + 1);
+                    while (!names.add(name)) {
+                        name = "_" + name;
+                    }
+                    final File file = new File(folder, name);
+                    Files.write(file.toPath(), wsdl.getValue());
+                    files.add(file);
+                }
+                schemas = archive.schemas();
+            } else {
+                files.add(fileManager.uploadFile(multipartFile));
+            }
             super.serviceProcessor.process(CreateSoapPortsInput.builder()
                     .projectId(projectId)
-                    .files(List.of(file))
+                    .files(files)
+                    .schemas(schemas)
                     .generateResponse(generateResponse)
                     .includeImports(false)
                     .build());
+            if (soapDefinitionCheck != null) {
+                soapDefinitionCheck.forget(projectId);
+            }
             return ResponseEntity.ok().build();
+        } catch (WsdlArchive.Refused refused) {
+            return ResponseEntity.badRequest().body(Map.of("message", refused.getMessage()));
         } catch (IOException e) {
             return ResponseEntity.badRequest().build();
+        } finally {
+            if (folder != null) {
+                files.forEach(File::delete);
+                folder.delete();
+            }
         }
+    }
+
+    // The compiled WSDL of the projects that are checked; not there in a test that builds the controller by hand
+    private SoapDefinitionCheck soapDefinitionCheck;
+
+    @Autowired(required = false)
+    public void setSoapDefinitionCheck(final SoapDefinitionCheck soapDefinitionCheck) {
+        this.soapDefinitionCheck = soapDefinitionCheck;
     }
 
     @Operation(summary =  "Link WSDL")
@@ -211,6 +258,9 @@ public class SoapProjectRestController extends AbstractRestController {
                 .includeImports(request.getIncludeImports())
                 .generateResponse(request.getGenerateResponse())
                 .build());
+        if (soapDefinitionCheck != null) {
+            soapDefinitionCheck.forget(projectId);
+        }
         return ResponseEntity.ok().build();
     }
 

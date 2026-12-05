@@ -230,6 +230,13 @@ public class SoapResourceFileRepository extends FileRepository<SoapResourceFile,
             } catch (IllegalStateException e){
                 LOGGER.warn("Unable to delete the following SOAP resource: " + id);
             }
+            try {
+                // The entry of the resource itself. Without this the deleted resource is read again at
+                // the next start, as a resource without content
+                this.fileRepositorySupport.delete(this.fileDirectory, id + this.fileExtension);
+            } catch (IllegalStateException e){
+                LOGGER.warn("Unable to delete the entry of the following SOAP resource: " + id);
+            }
             recordChange(id, before, true);
         }
         return Optional.ofNullable(soapResource)

@@ -33,7 +33,8 @@ public final class EventFileConverter {
                 .endDate(eventFile.getEndDate())
                 .caller(eventFile.getCaller())
                 .chosenBy(eventFile.getChosenBy())
-                .fault(eventFile.getFault());
+                .fault(eventFile.getFault())
+                .definition(eventFile.getDefinition());
     }
 
 }

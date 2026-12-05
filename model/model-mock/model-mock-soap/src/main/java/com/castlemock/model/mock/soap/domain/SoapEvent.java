@@ -116,6 +116,7 @@ public class SoapEvent extends Event {
                 .caller(this.caller)
                 .chosenBy(this.chosenBy)
                 .fault(this.fault)
+                .definition(this.definition)
                 .portId(this.portId)
                 .operationId(this.operationId)
                 .request(this.request)

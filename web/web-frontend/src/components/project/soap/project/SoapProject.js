@@ -16,6 +16,7 @@
 
 import HistoryPanel from "../../utility/HistoryPanel";
 import OwnerTeam from "../../utility/OwnerTeam";
+import DefinitionCheck from "../../utility/DefinitionCheck";
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
@@ -314,6 +315,13 @@ class SoapProject extends PureComponent {
                             <dt className="col-sm-2 content-title">Type</dt>
                             <dd className="col-sm-9"><Badge bg="primary" text="light">SOAP</Badge></dd>
                         </dl>
+                        <AuthenticationContext.Consumer>
+                            {context => (
+                                <DefinitionCheck kind="soap" projectId={this.props.match.params.projectId}
+                                                 version={(this.state.project.resources || []).map(resource => resource.id).join(",")}
+                                                 readOnly={isOnlyReader(context.authentication.role)}/>
+                            )}
+                        </AuthenticationContext.Consumer>
                     </div>
                     <div className="panel panel-primary table-panel">
                         <div className="panel-heading table-panel-heading">
