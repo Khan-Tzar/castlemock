@@ -32,12 +32,14 @@ public class CreateProjectRequest {
 
     private final String name;
     private final String description;
+    private final String ownerTeam;
     private final String projectType;
 
 
     private CreateProjectRequest(final Builder builder){
         this.name = Objects.requireNonNull(builder.name, "name");
         this.description = builder.description;
+        this.ownerTeam = builder.ownerTeam;
         this.projectType = Objects.requireNonNull(builder.projectType, "projectType");
     }
 
@@ -51,6 +53,13 @@ public class CreateProjectRequest {
 
     public String getProjectType() {
         return projectType;
+    }
+
+    /**
+     * The owner team. Null when it was not given; an empty text takes the owner away.
+     */
+    public String getOwnerTeam() {
+        return ownerTeam;
     }
 
     @Override
@@ -85,6 +94,7 @@ public class CreateProjectRequest {
     public static final class Builder {
         private String name;
         private String description;
+        private String ownerTeam;
         private String projectType;
 
         private Builder() {
@@ -102,6 +112,11 @@ public class CreateProjectRequest {
 
         public Builder projectType(final String projectType) {
             this.projectType = projectType;
+            return this;
+        }
+
+        public Builder ownerTeam(final String ownerTeam) {
+            this.ownerTeam = ownerTeam;
             return this;
         }
 

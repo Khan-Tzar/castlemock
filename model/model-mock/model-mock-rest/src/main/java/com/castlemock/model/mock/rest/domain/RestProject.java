@@ -86,6 +86,8 @@ public class RestProject extends Project {
                 .created(created)
                 .updated(updated)
                 .description(description)
+                .ownerTeam(ownerTeam)
+                .ownerOnly(ownerOnly)
                 .applications(Optional.ofNullable(applications)
                         .map(applications -> applications.stream()
                                 .map(RestApplication::toBuilder)

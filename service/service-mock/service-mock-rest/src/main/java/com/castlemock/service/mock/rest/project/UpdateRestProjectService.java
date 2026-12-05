@@ -49,6 +49,8 @@ public class UpdateRestProjectService extends AbstractRestProjectService impleme
                 .map(project -> project.toBuilder()
                         .name(input.getName())
                         .description(input.getDescription().orElse(null))
+                        .ownerTeam(input.getOwnerTeam() == null ? project.getOwnerTeam().orElse(null) : input.getOwnerTeam())
+                        .ownerOnly(input.getOwnerOnly() == null ? project.isOwnerOnly() : input.getOwnerOnly())
                         .updated(new Date())
                         .build())
                 .flatMap(project -> update(restProjectId, project));

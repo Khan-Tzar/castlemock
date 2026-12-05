@@ -74,6 +74,10 @@ class ProjectOverview extends PureComponent {
             dataField: 'description',
             text: 'Description',
             sort: true
+        }, {
+            dataField: 'ownerTeam',
+            text: 'Owner team',
+            sort: true
         }, ...usageColumns(() => this.state.usage)];
 
         this.deleteColumns = [{
@@ -271,6 +275,11 @@ class ProjectOverview extends PureComponent {
 
     getProjects() {
         axios
+            .get(process.env.PUBLIC_URL + "/api/rest/core/project/teams")
+            .then(response => this.setState({teams: response.data.teams || [], myTeam: response.data.myTeam}))
+            .catch(() => {
+            });
+        axios
             .get(process.env.PUBLIC_URL + "/api/rest/core/project")
             .then(response => {
                 this.setState({
@@ -376,6 +385,18 @@ class ProjectOverview extends PureComponent {
                                         <label htmlFor="newProjectDescription" className="col-sm-2 col-form-label">Description</label>
                                         <div className="col-sm-10">
                                             <textarea className="form-control" name="newProjectDescription" id="newProjectDescription" onChange={event => this.setNewProjectDescription(event.target.value)}/>
+                                        </div>
+                                    </div>
+                                    <div className="form-group row">
+                                        <label htmlFor="newProjectOwnerTeam" className="col-sm-2 col-form-label">Owner team</label>
+                                        <div className="col-sm-10">
+                                            <input className="form-control" type="text" name="newProjectOwnerTeam" id="newProjectOwnerTeam" list="newProjectTeams" placeholder="No owner team"
+                                                   value={this.state.newProject.ownerTeam === undefined ? (this.state.myTeam || "") : this.state.newProject.ownerTeam}
+                                                   onChange={event => this.setState({newProject: {...this.state.newProject, ownerTeam: event.target.value}})} onKeyDown={preventEnterEvent}/>
+                                            <datalist id="newProjectTeams">
+                                                {(this.state.teams || []).map(team => <option key={team} value={team}/>)}
+                                            </datalist>
+                                            <small className="form-text text-muted">Your team by default. It can be changed or left empty; a project without an owner team works as before.</small>
                                         </div>
                                     </div>
                                     <div className="form-group row">

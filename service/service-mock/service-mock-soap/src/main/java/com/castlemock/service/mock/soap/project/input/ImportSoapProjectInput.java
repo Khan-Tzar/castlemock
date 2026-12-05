@@ -27,9 +27,13 @@ import java.util.Objects;
 public final class ImportSoapProjectInput implements Input {
 
     private final String projectRaw;
+    private final String importerTeam;
+    private final boolean importerAdmin;
 
     private ImportSoapProjectInput(final Builder builder) {
         this.projectRaw = Objects.requireNonNull(builder.projectRaw, "projectRaw");
+        this.importerTeam = builder.importerTeam;
+        this.importerAdmin = builder.importerAdmin;
     }
 
     public String getProjectRaw() {
@@ -56,12 +60,28 @@ public final class ImportSoapProjectInput implements Input {
                 '}';
     }
 
+    /**
+     * The team of the user who imports: the owner of the project when its file names none.
+     */
+    public String getImporterTeam() {
+        return importerTeam;
+    }
+
+    /**
+     * An administrator imports a project as it is in the file, with its edit setting.
+     */
+    public boolean isImporterAdmin() {
+        return importerAdmin;
+    }
+
     public static Builder builder(){
         return new Builder();
     }
 
     public static class Builder {
         private String projectRaw;
+        private String importerTeam;
+        private boolean importerAdmin = true;
 
         private Builder(){
 
@@ -69,6 +89,16 @@ public final class ImportSoapProjectInput implements Input {
 
         public Builder projectRaw(final String projectRaw){
             this.projectRaw = projectRaw;
+            return this;
+        }
+
+        public Builder importerTeam(final String importerTeam){
+            this.importerTeam = importerTeam;
+            return this;
+        }
+
+        public Builder importerAdmin(final boolean importerAdmin){
+            this.importerAdmin = importerAdmin;
             return this;
         }
 

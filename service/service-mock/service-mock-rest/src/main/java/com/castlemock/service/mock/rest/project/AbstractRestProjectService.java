@@ -117,6 +117,8 @@ public abstract class AbstractRestProjectService extends AbstractService<RestPro
                 .map(project -> super.save(project.toBuilder()
                         .name(updatedProject.getName())
                         .description(updatedProject.getDescription().orElse(null))
+                        .ownerTeam(updatedProject.getOwnerTeam().orElse(null))
+                        .ownerOnly(updatedProject.isOwnerOnly())
                         .build()));
     }
 

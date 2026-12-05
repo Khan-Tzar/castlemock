@@ -34,6 +34,7 @@ import com.castlemock.service.mock.soap.project.output.ExportSoapProjectOutput;
 import com.castlemock.service.mock.soap.project.output.ImportSoapProjectOutput;
 import com.castlemock.service.mock.soap.project.output.ReadSoapProjectOutput;
 import com.castlemock.service.mock.soap.project.output.UpdateSoapProjectOutput;
+import com.castlemock.web.core.access.ProjectAccess;
 import com.castlemock.web.core.controller.rest.AbstractRestController;
 import com.castlemock.web.core.model.project.CreateProjectRequest;
 import com.castlemock.web.core.model.project.UpdateProjectRequest;
@@ -63,6 +64,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 @Controller
 @RequestMapping("api/rest")
@@ -106,6 +108,7 @@ public class SoapProjectRestController extends AbstractRestController {
         final CreateSoapProjectOutput output = super.serviceProcessor.process(CreateSoapProjectInput.builder()
                 .name(request.getName())
                 .description(request.getDescription().orElse(null))
+                .ownerTeam(projectAccess == null ? request.getOwnerTeam() : projectAccess.ownerOfNew(request.getOwnerTeam()))
                 .build());
 
         return ResponseEntity.ok(output.getProject());
@@ -122,10 +125,15 @@ public class SoapProjectRestController extends AbstractRestController {
     public @ResponseBody ResponseEntity<SoapProject> updateProject(@Parameter(name = "projectId", description = "The id of the project")
                                                                 @PathVariable("projectId") final String projectId,
                                                                 @RequestBody final UpdateProjectRequest request) {
+        if (projectAccess != null) {
+            projectAccess.requireOwnerChange("soap", projectId, request.getOwnerTeam(), request.getOwnerOnly());
+        }
         final UpdateSoapProjectOutput output = super.serviceProcessor.process(UpdateSoapProjectInput.builder()
                 .projectId(projectId)
                 .name(request.getName())
                 .description(request.getDescription().orElse(null))
+                .ownerTeam(request.getOwnerTeam())
+                .ownerOnly(request.getOwnerOnly())
                 .build());
         return output.getProject()
                 .map(ResponseEntity::ok)
@@ -288,8 +296,11 @@ public class SoapProjectRestController extends AbstractRestController {
                 stringBuilder.append(line).append("\n");
             }
 
+            final Optional<ProjectAccess.Me> importer = projectAccess == null ? Optional.empty() : projectAccess.me();
             final ImportSoapProjectOutput output = this.serviceProcessor.process(ImportSoapProjectInput.builder()
                     .projectRaw(stringBuilder.toString())
+                    .importerTeam(importer.map(ProjectAccess.Me::team).orElse(null))
+                    .importerAdmin(importer.map(ProjectAccess.Me::admin).orElse(true))
                     .build());
 
             final SoapProject project = output.getProject();

@@ -20,6 +20,7 @@ import validateErrorResponse from "../../../../../utility/HttpResponseValidator"
 import preventEnterEvent from "../../../../../utility/KeyboardUtility";
 import {faCheckCircle} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import OwnerFields from "../../../utility/OwnerFields";
 
 
 class UpdateProjectModal extends PureComponent {
@@ -42,12 +43,13 @@ class UpdateProjectModal extends PureComponent {
         axios
             .get(process.env.PUBLIC_URL + "/api/rest/soap/project/" + this.props.projectId)
             .then(response => {
-                this.setState({
+                this.setState(state => ({
                     updateProject: {
+                        ...state.updateProject,
                         name: response.data.name,
                         description: response.data.description
                     }
-                });
+                }));
             })
             .catch(error => {
                 validateErrorResponse(error)
@@ -72,8 +74,11 @@ class UpdateProjectModal extends PureComponent {
     }
 
     onUpdateProjectClick() {
+        // The owner is sent only by who may set it; without it the owner stays as it is
+        const {ownerTeam, ownerOnly, canSetOwner, ...project} = this.state.updateProject;
+        const body = canSetOwner ? {...project, ownerTeam: ownerTeam || "", ownerOnly: !!ownerOnly} : project;
         axios
-            .put(process.env.PUBLIC_URL + "/api/rest/soap/project/" + this.props.projectId, this.state.updateProject)
+            .put(process.env.PUBLIC_URL + "/api/rest/soap/project/" + this.props.projectId, body)
             .then(response => {
                 this.props.getProject();
             })
@@ -108,6 +113,9 @@ class UpdateProjectModal extends PureComponent {
                                         <textarea className="form-control" value={this.state.updateProject.description} onChange={this.setUpdateProjectDescription}/>
                                     </div>
                                 </div>
+                                <OwnerFields kind="soap" projectId={this.props.projectId}
+                                             ownerTeam={this.state.updateProject.ownerTeam} ownerOnly={this.state.updateProject.ownerOnly}
+                                             onChange={owner => this.setState(state => ({updateProject: {...state.updateProject, ...owner}}))}/>
                             </form>
                         </div>
                         <div className="modal-footer">

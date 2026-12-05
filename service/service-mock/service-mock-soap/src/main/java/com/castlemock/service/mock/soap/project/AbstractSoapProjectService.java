@@ -118,6 +118,8 @@ public abstract class AbstractSoapProjectService extends AbstractService<SoapPro
                 .map(project -> super.save(project.toBuilder()
                         .name(updatedProject.getName())
                         .description(updatedProject.getDescription().orElse(null))
+                        .ownerTeam(updatedProject.getOwnerTeam().orElse(null))
+                        .ownerOnly(updatedProject.isOwnerOnly())
                         .build()));
     }
 

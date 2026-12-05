@@ -31,7 +31,9 @@ public final class ProjectFileConverter {
                 .name(projectFile.getName())
                 .created(projectFile.getCreated())
                 .updated(projectFile.getUpdated())
-                .description(projectFile.getDescription());
+                .description(projectFile.getDescription())
+                .ownerTeam(projectFile.getOwnerTeam())
+                .ownerOnly(projectFile.getOwnerOnly());
     }
 
 }

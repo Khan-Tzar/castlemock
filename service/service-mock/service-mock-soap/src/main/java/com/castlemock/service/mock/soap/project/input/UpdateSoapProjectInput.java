@@ -30,11 +30,15 @@ public final class UpdateSoapProjectInput implements Input {
     private final String projectId;
     private final String name;
     private final String description;
+    private final String ownerTeam;
+    private final Boolean ownerOnly;
 
     private UpdateSoapProjectInput(final Builder builder) {
         this.projectId = Objects.requireNonNull(builder.projectId, "projectId");
         this.name = Objects.requireNonNull(builder.name, "name");
         this.description = builder.description;
+        this.ownerTeam = builder.ownerTeam;
+        this.ownerOnly = builder.ownerOnly;
     }
 
     public String getProjectId() {
@@ -47,6 +51,20 @@ public final class UpdateSoapProjectInput implements Input {
 
     public Optional<String> getDescription() {
         return Optional.ofNullable(description);
+    }
+
+    /**
+     * The owner team. Null when it was not given, which leaves it as it is; an empty text takes the owner away.
+     */
+    public String getOwnerTeam() {
+        return ownerTeam;
+    }
+
+    /**
+     * Only the owner team changes the project. Null when it was not given, which leaves it as it is.
+     */
+    public Boolean getOwnerOnly() {
+        return ownerOnly;
     }
 
     @Override
@@ -81,6 +99,8 @@ public final class UpdateSoapProjectInput implements Input {
         private String projectId;
         private String name;
         private String description;
+        private String ownerTeam;
+        private Boolean ownerOnly;
 
         private Builder(){
 
@@ -98,6 +118,16 @@ public final class UpdateSoapProjectInput implements Input {
 
         public Builder description(final String description){
             this.description = description;
+            return this;
+        }
+
+        public Builder ownerTeam(final String ownerTeam) {
+            this.ownerTeam = ownerTeam;
+            return this;
+        }
+
+        public Builder ownerOnly(final Boolean ownerOnly) {
+            this.ownerOnly = ownerOnly;
             return this;
         }
 

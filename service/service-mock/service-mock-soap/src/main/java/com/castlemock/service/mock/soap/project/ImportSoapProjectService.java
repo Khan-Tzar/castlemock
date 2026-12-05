@@ -16,6 +16,7 @@
 
 package com.castlemock.service.mock.soap.project;
 
+import com.castlemock.model.core.project.Project;
 import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
 import com.castlemock.model.core.ServiceTask;
@@ -50,7 +51,15 @@ public class ImportSoapProjectService extends AbstractSoapProjectService impleme
         final ImportSoapProjectInput input = serviceTask.getInput();
 
         final SoapExportContainer exportContainer = ExportContainerSerializer.deserialize(input.getProjectRaw(), SoapExportContainer.class);
-        final SoapProject project = exportContainer.getProject();
+        final SoapProject imported = exportContainer.getProject();
+        // The owner comes with the file; a file without one gets the team of the user who imports.
+        // The edit setting comes with it only for an administrator and for the owner team itself.
+        final String ownerTeam = imported.getOwnerTeam().orElse(Project.cleanTeam(input.getImporterTeam()));
+        final SoapProject project = imported.toBuilder()
+                .ownerTeam(ownerTeam)
+                .ownerOnly(imported.isOwnerOnly() && (input.isImporterAdmin()
+                        || (ownerTeam != null && ownerTeam.equalsIgnoreCase(Project.cleanTeam(input.getImporterTeam())))))
+                .build();
 
         if(this.repository.exists(project.getId())){
             throw new IllegalArgumentException("A project with the following key already exists: " + project.getId());

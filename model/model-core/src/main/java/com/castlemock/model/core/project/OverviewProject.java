@@ -52,7 +52,9 @@ public class OverviewProject extends Project{
                 .id(other.id)
                 .created(other.created)
                 .updated(other.updated)
-                .description(other.description);
+                .description(other.description)
+                .ownerTeam(other.ownerTeam)
+                .ownerOnly(other.ownerOnly);
     }
 
     @JsonPOJOBuilder(withPrefix = "")

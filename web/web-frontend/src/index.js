@@ -19,5 +19,8 @@ import ReactDOM from 'react-dom';
 
 import App from './components/App';
 import './css/index.css';
+import installProjectOwnerMessage from './utility/ProjectOwnerMessage';
+
+installProjectOwnerMessage();
 
 ReactDOM.createRoot(document.getElementById('root')).render(<App />);

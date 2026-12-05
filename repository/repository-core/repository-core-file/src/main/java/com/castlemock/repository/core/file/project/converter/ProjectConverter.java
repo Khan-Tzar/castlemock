@@ -32,7 +32,10 @@ public final class ProjectConverter {
                 .created(project.getCreated())
                 .updated(project.getUpdated())
                 .description(project.getDescription()
-                        .orElse(null));
+                        .orElse(null))
+                .ownerTeam(project.getOwnerTeam()
+                        .orElse(null))
+                .ownerOnly(project.isOwnerOnly() ? Boolean.TRUE : null);
     }
 
 }

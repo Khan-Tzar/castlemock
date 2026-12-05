@@ -32,10 +32,14 @@ public class UpdateProjectRequest {
 
     private final String name;
     private final String description;
+    private final String ownerTeam;
+    private final Boolean ownerOnly;
 
     private UpdateProjectRequest(final Builder builder){
         this.name = Objects.requireNonNull(builder.name, "name");
         this.description = builder.description;
+        this.ownerTeam = builder.ownerTeam;
+        this.ownerOnly = builder.ownerOnly;
     }
 
     public String getName() {
@@ -44,6 +48,20 @@ public class UpdateProjectRequest {
 
     public Optional<String> getDescription() {
         return Optional.ofNullable(description);
+    }
+
+    /**
+     * The owner team. Null when it was not given, which leaves it as it is; an empty text takes the owner away.
+     */
+    public String getOwnerTeam() {
+        return ownerTeam;
+    }
+
+    /**
+     * Only the owner team changes the project. Null when it was not given, which leaves it as it is.
+     */
+    public Boolean getOwnerOnly() {
+        return ownerOnly;
     }
 
     @Override
@@ -76,6 +94,8 @@ public class UpdateProjectRequest {
     public static final class Builder {
         private String name;
         private String description;
+        private String ownerTeam;
+        private Boolean ownerOnly;
 
         private Builder() {
         }
@@ -87,6 +107,16 @@ public class UpdateProjectRequest {
 
         public Builder description(final String description) {
             this.description = description;
+            return this;
+        }
+
+        public Builder ownerTeam(final String ownerTeam) {
+            this.ownerTeam = ownerTeam;
+            return this;
+        }
+
+        public Builder ownerOnly(final Boolean ownerOnly) {
+            this.ownerOnly = ownerOnly;
             return this;
         }
 

@@ -323,6 +323,15 @@ public final class MockHistory implements RepositoryChangeListener {
     // ------------------------------------------------------------------ restoring
 
     /**
+     * The fields of the version that {@link #restore(String)} would put back for the given change.
+     */
+    public Map<String, String> restoredFields(final String id) {
+        final Line line = line(id);
+        final State state = line.entry().action() == Action.DELETED ? line.before() : line.after();
+        return state == null ? Map.of() : fields(state);
+    }
+
+    /**
      * Puts an object back as it was after the given change. For a change that deleted the object
      * it is put back as it was before, together with what was deleted with it.
      */
