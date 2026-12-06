@@ -188,6 +188,15 @@ class System extends PureComponent {
                     </div>
                     <div className="content-top">
                         <div className="title">
+                            <h2>Projects in git</h2>
+                        </div>
+                    </div>
+                    <div className="content-summary">
+                        <p>A copy of every project as files in a git repository, with every change as a commit of the user who made it.{" "}
+                            <Link id="gitLink" to={"/web/git"}>Open projects in git</Link></p>
+                    </div>
+                    <div className="content-top">
+                        <div className="title">
                             <h2>Owner teams of the projects</h2>
                         </div>
                     </div>
