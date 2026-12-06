@@ -72,7 +72,8 @@ public final class SoapDefinitionCheck {
         kept.remove(projectId);
     }
 
-    private List<SoapDefinition.Source> sources(final String projectId) {
+    /** The WSDL and the schema files that the project keeps */
+    public List<SoapDefinition.Source> sources(final String projectId) {
         final List<SoapDefinition.Source> sources = new ArrayList<>();
         final ReadSoapProjectOutput project = serviceProcessor.process(ReadSoapProjectInput.builder()
                 .projectId(projectId)

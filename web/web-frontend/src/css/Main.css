@@ -219,3 +219,19 @@
     padding: 0 4px 0 0;
     vertical-align: baseline;
 }
+
+.definition-difference-box {
+    margin: 0 0 14px;
+    width: 100%;
+}
+
+.definition-difference {
+    margin-top: 10px;
+    max-height: 340px;
+    overflow-y: auto;
+    text-align: left;
+}
+
+.definition-difference ul {
+    margin: 4px 0 10px;
+}

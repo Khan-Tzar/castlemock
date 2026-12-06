@@ -264,7 +264,7 @@ public final class SoapDefinition {
 
     // --- XML ---------------------------------------------------------------------------------
 
-    private static Document parse(final String text) throws Exception {
+    static Document parse(final String text) throws Exception {
         final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
         factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);

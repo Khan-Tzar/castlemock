@@ -20,8 +20,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.BooleanNode;
 import com.fasterxml.jackson.databind.node.DecimalNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.swagger.parser.OpenAPIParser;
+import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
@@ -41,8 +43,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * The OpenAPI and Swagger files of a REST project, read so that a request and a mock response can
@@ -60,6 +65,19 @@ public final class RestDefinition {
     public record Source(String name, RestDefinitionType type, String content) {
     }
 
+    /**
+     * A method of a path as a definition describes it.
+     *
+     * @param file  The definition file that it is in
+     * @param parts Its parameters, its request body and its responses, without their documentation
+     */
+    public record Described(String method, String path, String file, Map<String, JsonNode> parts) {
+
+        public String name() {
+            return method + " " + path;
+        }
+    }
+
     private record Api(String name, OpenAPI openApi, Set<String> basePaths) {
     }
 
@@ -67,6 +85,9 @@ public final class RestDefinition {
     }
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final Set<String> DOCUMENTATION = Set.of("description", "summary", "example", "examples", "externalDocs",
+            "title", "deprecated");
+    private static final int MAX_DEPTH = 60;
 
     private final List<Api> apis;
     private final String reason;
@@ -256,6 +277,146 @@ public final class RestDefinition {
             body(response.getContent(), contentType, body, true, "response", problems);
         }
         return limited(problems);
+    }
+
+    // --- what is described ---------------------------------------------------------------------
+
+    /** All methods of all paths of the definition */
+    public List<Described> operations() {
+        final List<Described> operations = new ArrayList<>();
+        for (Api api : apis) {
+            for (Map.Entry<String, PathItem> path : api.openApi().getPaths().entrySet()) {
+                for (Map.Entry<PathItem.HttpMethod, Operation> operation : path.getValue().readOperationsMap().entrySet()) {
+                    operations.add(described(api, path.getKey(), path.getValue(), operation.getKey().name(), operation.getValue()));
+                }
+            }
+        }
+        return operations;
+    }
+
+    /**
+     * @param uri The path of a resource; it may hold parameters ({id})
+     * @return The method of the definition that answers for it; empty when the definition has none
+     */
+    public Optional<Described> operation(final String method, final String uri) {
+        final Found found = apis.isEmpty() ? null : find(uri);
+        final Operation operation = found == null ? null : operation(found.item(), method);
+        if (operation == null) {
+            return Optional.empty();
+        }
+        return Optional.of(described(found.api(), found.template(), found.item(), method.toUpperCase(Locale.ROOT), operation));
+    }
+
+    /**
+     * @return What is different in the newer description, in words for a user; empty when nothing is.
+     *         Documentation (descriptions, examples) is not compared.
+     */
+    public static List<String> changes(final Described before, final Described after) {
+        final List<String> changes = new ArrayList<>();
+        final Set<String> parts = new TreeSet<>(before.parts().keySet());
+        parts.addAll(after.parts().keySet());
+        for (String part : parts) {
+            final JsonNode old = before.parts().get(part);
+            final JsonNode now = after.parts().get(part);
+            if (Objects.equals(old, now)) {
+                continue;
+            }
+            if (old == null) {
+                changes.add("The " + part + " is new.");
+            } else if (now == null) {
+                changes.add("The " + part + " was removed.");
+            } else {
+                final Set<String> removed = new TreeSet<>();
+                final Set<String> added = new TreeSet<>();
+                properties(old, "", removed, 0);
+                properties(now, "", added, 0);
+                final Set<String> same = new TreeSet<>(added);
+                same.retainAll(removed);
+                added.removeAll(same);
+                removed.removeAll(same);
+                final StringBuilder text = new StringBuilder("The " + part + " changed");
+                if (!added.isEmpty()) {
+                    text.append("; added: ").append(String.join(", ", added));
+                }
+                if (!removed.isEmpty()) {
+                    text.append("; removed: ").append(String.join(", ", removed));
+                }
+                changes.add(text.append('.').toString());
+            }
+        }
+        return changes;
+    }
+
+    private static Described described(final Api api, final String template, final PathItem item, final String method,
+                                       final Operation operation) {
+        final Map<String, JsonNode> parts = new TreeMap<>();
+        final List<Parameter> parameters = new ArrayList<>();
+        if (item.getParameters() != null) {
+            parameters.addAll(item.getParameters());
+        }
+        if (operation.getParameters() != null) {
+            // A parameter of the method replaces the one of the path with the same name
+            parameters.addAll(operation.getParameters());
+        }
+        for (Parameter parameter : parameters) {
+            parts.put("parameter " + parameter.getName() + " (" + parameter.getIn() + ")", plain(parameter));
+        }
+        if (operation.getRequestBody() != null) {
+            parts.put("request body", plain(operation.getRequestBody()));
+        }
+        if (operation.getResponses() != null) {
+            operation.getResponses().forEach((status, response) -> parts.put("response " + status, plain(response)));
+        }
+        return new Described(method, template, api.name(), parts);
+    }
+
+    /** A part of the definition as JSON, without what only documents it */
+    private static JsonNode plain(final Object part) {
+        final JsonNode node = Json.mapper().valueToTree(part);
+        strip(node, false, 0);
+        return node;
+    }
+
+    private static void strip(final JsonNode node, final boolean names, final int depth) {
+        if (depth > MAX_DEPTH) {
+            return;
+        }
+        if (node instanceof ObjectNode object) {
+            if (!names) {
+                // Inside "properties" the fields are the names of the properties, and one may be called description
+                final List<String> remove = new ArrayList<>();
+                object.fieldNames().forEachRemaining(name -> {
+                    if (DOCUMENTATION.contains(name) || name.startsWith("x-")) {
+                        remove.add(name);
+                    }
+                });
+                object.remove(remove);
+            }
+            object.properties().forEach(field -> strip(field.getValue(), !names && "properties".equals(field.getKey()), depth + 1));
+        } else if (node.isArray()) {
+            node.forEach(item -> strip(item, false, depth + 1));
+        }
+    }
+
+    /** The properties of the schemas inside a part, as paths: customer.address.city */
+    private static void properties(final JsonNode node, final String prefix, final Set<String> found, final int depth) {
+        if (depth > MAX_DEPTH || found.size() > 500) {
+            return;
+        }
+        if (node.isObject()) {
+            node.properties().forEach(field -> {
+                if ("properties".equals(field.getKey()) && field.getValue().isObject()) {
+                    field.getValue().properties().forEach(property -> {
+                        found.add(prefix + property.getKey());
+                        properties(property.getValue(), prefix + property.getKey() + ".", found, depth + 1);
+                    });
+                } else {
+                    properties(field.getValue(), prefix, found, depth + 1);
+                }
+            });
+        } else if (node.isArray()) {
+            node.forEach(item -> properties(item, prefix, found, depth + 1));
+        }
     }
 
     // --- parts ---------------------------------------------------------------------------------

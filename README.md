@@ -283,6 +283,35 @@ folder `rest-definition` of the data folder.
 REST API: `GET` and `PUT /api/rest/rest/project/{projectId}/definition`, `GET` and `DELETE
 .../definition/file/{fileId}`, and `GET .../method/{methodId}/mockresponse/{responseId}/definition`.
 
+#### A newer WSDL or definition file
+
+Before a newer file is uploaded, it can be compared with the project: choose the file in the *Upload*
+dialog of the project and click **Compare with the project**. Nothing is changed by the comparison. It
+lists:
+
+- the operations (SOAP) or methods (REST) that the file **adds**; the upload creates them;
+- the ones of the project that the file **does not have any more**; they stay in the project, with their
+  mock responses, until you delete them;
+- the ones that are **described differently**, with what changed: for SOAP the SOAP version, the element
+  of the request or the response, and every type, element or group that they are built from (with the
+  names that were added and removed); for REST the parameters, the request body and the responses (with
+  the properties that were added and removed). Documentation, prefixes and the order of the properties
+  are not a change;
+- the **mock responses that would not match** the file, each with a link to it and with what does not
+  match; the ones that do not match the present definition either are listed apart.
+
+The upload itself is the choice: it adds what is new, replaces the kept WSDL or definition file, and
+changes or deletes no operation, method or mock response. For a REST project this is new: an upload for
+an application that the project has already now adds the resources and methods that the application
+does not have yet (a resource is recognised by its address, a method by its HTTP method); before, such
+an upload added nothing. A WSDL is compared alone or as a zip archive with its schema files, as for the
+upload. Only OpenAPI and Swagger files are compared. Operations that the kept definition does not
+describe, for example in a REST project from before this version, are counted as not compared.
+
+REST API: `POST /api/rest/soap/project/{projectId}/definition/compare` (form field `file`) and `POST
+/api/rest/rest/project/{projectId}/definition/compare` (form fields `file` and `definitionType`), by a
+Modifier or an Admin.
+
 #### SOAP projects, REST API
 
 REST API: `GET` and `PUT /api/rest/soap/project/{projectId}/definition` (`{"mode": "OFF" | "WARN" | "REFUSE"}`,

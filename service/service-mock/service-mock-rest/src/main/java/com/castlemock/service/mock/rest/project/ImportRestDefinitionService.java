@@ -147,10 +147,11 @@ public class ImportRestDefinitionService extends AbstractRestProjectService impl
         for(RestResource newRestResource : newRestApplication.getResources()) {
             updateRestResource(newRestResource, existingRestResources, resultRestResources);
         }
-        resultRestApplication.add(existingRestApplication);
-
-        //TODO: FIX
-        //newRestApplication.setResources(resultRestResources);
+        // Only what the definition adds is written: the resources and the methods that the application
+        // has already stay as they are, with their mock responses
+        resultRestApplication.add(existingRestApplication.toBuilder()
+                .resources(resultRestResources)
+                .build());
 
         // Remove the existing REST application from the list of existing REST application
         // This is done so that we can add the REST applications which have not been
@@ -168,8 +169,11 @@ public class ImportRestDefinitionService extends AbstractRestProjectService impl
     private void updateRestResource(final RestResource newRestResource,
                                     final List<RestResource> existingRestResources,
                                     final List<RestResource> resultRestResources){
-        // Check if the new REST resource already exists
-        final RestResource existingRestResource = findRestResource(existingRestResources, newRestResource.getName())
+        // Check if the new REST resource already exists: the same address, whatever it was renamed to
+        final RestResource existingRestResource = existingRestResources.stream()
+                .filter(resource -> resource.getUri().equals(newRestResource.getUri()))
+                .findFirst()
+                .or(() -> findRestResource(existingRestResources, newRestResource.getName()))
                 .orElse(null);
 
         // It doesn't exists. Simply add it to the existing application
@@ -178,20 +182,17 @@ public class ImportRestDefinitionService extends AbstractRestProjectService impl
             return;
         }
 
-        // Update resource
-        //TODO: FIX
-        //existingRestResource.setUri(newRestResource.getUri());
-
         final List<RestMethod> existingRestMethods = this.methodRepository.findWithResourceId(existingRestResource.getId());
         final List<RestMethod> resultRestMethods = new ArrayList<>();
         for(RestMethod newRestMethod : newRestResource.getMethods()){
             updateRestMethod(newRestMethod, existingRestMethods, resultRestMethods);
         }
-        resultRestResources.add(existingRestResource);
-
-        //TODO: FIX
-
-        //newRestResource.setMethods(resultRestMethods);
+        if (!resultRestMethods.isEmpty()) {
+            // The resource stays as it is and gets the methods that it does not have yet
+            resultRestResources.add(existingRestResource.toBuilder()
+                    .methods(resultRestMethods)
+                    .build());
+        }
     }
 
     /**
@@ -204,19 +205,12 @@ public class ImportRestDefinitionService extends AbstractRestProjectService impl
     private void updateRestMethod(final RestMethod newRestMethod,
                                   final List<RestMethod> existingRestMethods,
                                   final List<RestMethod> resultRestMethods) {
-        final RestMethod existingRestMethod = findRestMethod(existingRestMethods, newRestMethod.getName())
-                .orElse(null);
-
-        // The new REST method does not exists. Add it to the resource
-        if (existingRestMethod == null) {
+        // The resource answers this HTTP method already: nothing of it is changed
+        final boolean exists = existingRestMethods.stream()
+                .anyMatch(method -> method.getHttpMethod() == newRestMethod.getHttpMethod());
+        if (!exists) {
             resultRestMethods.add(newRestMethod);
-            return;
         }
-
-        // THe REST method already exists. Update it.
-        //TODO: FIX
-        //existingRestMethod.setHttpMethod(newRestMethod.getHttpMethod());
-        resultRestMethods.add(existingRestMethod);
     }
 
 

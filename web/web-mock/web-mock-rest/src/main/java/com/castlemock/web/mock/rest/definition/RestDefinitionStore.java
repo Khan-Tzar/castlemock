@@ -234,6 +234,11 @@ public final class RestDefinitionStore {
     }
 
     /** A name for the page and for a download: the last part of a path, without control characters */
+    /** The name that a file is kept under: an upload with this name replaces the kept file with it */
+    public static String nameOf(final String name) {
+        return clean(name);
+    }
+
     private static String clean(final String name) {
         String clean = name == null ? "" : name.replace('\\', '/');
         clean = clean.substring(clean.lastIndexOf('/') + 1).replaceAll("[\\p{Cntrl}\"<>]", "_").trim();

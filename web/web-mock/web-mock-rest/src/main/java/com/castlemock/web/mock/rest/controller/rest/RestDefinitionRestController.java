@@ -17,14 +17,21 @@ package com.castlemock.web.mock.rest.controller.rest;
 
 import com.castlemock.model.core.ServiceProcessor;
 import com.castlemock.model.core.http.HttpHeader;
+import com.castlemock.model.mock.rest.RestDefinitionType;
+import com.castlemock.model.mock.rest.domain.RestApplication;
 import com.castlemock.model.mock.rest.domain.RestMethod;
 import com.castlemock.model.mock.rest.domain.RestMockResponse;
+import com.castlemock.model.mock.rest.domain.RestProject;
 import com.castlemock.model.mock.rest.domain.RestResource;
+import com.castlemock.service.mock.rest.project.input.ReadRestApplicationInput;
 import com.castlemock.service.mock.rest.project.input.ReadRestMethodInput;
 import com.castlemock.service.mock.rest.project.input.ReadRestMockResponseInput;
+import com.castlemock.service.mock.rest.project.input.ReadRestProjectInput;
 import com.castlemock.service.mock.rest.project.input.ReadRestResourceInput;
+import com.castlemock.service.mock.rest.project.output.ReadRestApplicationOutput;
 import com.castlemock.service.mock.rest.project.output.ReadRestMethodOutput;
 import com.castlemock.service.mock.rest.project.output.ReadRestMockResponseOutput;
+import com.castlemock.service.mock.rest.project.output.ReadRestProjectOutput;
 import com.castlemock.service.mock.rest.project.output.ReadRestResourceOutput;
 import com.castlemock.web.core.controller.rest.AbstractRestController;
 import com.castlemock.web.core.definition.DefinitionChecks;
@@ -46,18 +53,25 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The check of a REST project against its definition (OpenAPI, Swagger): the setting, the files
- * that are kept with the project, and what of a mock response does not match.
+ * that are kept with the project, what of a mock response does not match, and what a newer file
+ * would change.
  *
  * @since 1.86
  */
@@ -70,6 +84,8 @@ public class RestDefinitionRestController extends AbstractRestController {
     }
 
     private static final String KIND = "REST";
+    /** More mock responses that do not match than this are not listed */
+    private static final int MAX_RESPONSES = 200;
     private static final Logger LOGGER = LoggerFactory.getLogger(RestDefinitionRestController.class);
 
     private final DefinitionChecks definitionChecks;
@@ -173,14 +189,8 @@ public class RestDefinitionRestController extends AbstractRestController {
         final Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("checked", definition.usable());
         if (definition.usable()) {
-            String contentType = null;
-            for (HttpHeader header : mockResponse.get().getHttpHeaders()) {
-                if ("content-type".equals(header.getName().toLowerCase(Locale.ROOT))) {
-                    contentType = header.getValue();
-                }
-            }
             final List<String> problems = definition.response(method.get().getHttpMethod().name(), resource.get().getUri(),
-                    mockResponse.get().getHttpStatusCode(), contentType, mockResponse.get().getBody().orElse(null));
+                    mockResponse.get().getHttpStatusCode(), contentType(mockResponse.get()), mockResponse.get().getBody().orElse(null));
             answer.put("problems", problems.size() > DefinitionChecks.MAX_PROBLEMS
                     ? problems.subList(0, DefinitionChecks.MAX_PROBLEMS) : problems);
             answer.put("more", Math.max(0, problems.size() - DefinitionChecks.MAX_PROBLEMS));
@@ -189,6 +199,149 @@ public class RestDefinitionRestController extends AbstractRestController {
             answer.put("none", definition.files() == 0);
         }
         return ResponseEntity.ok(answer);
+    }
+
+    @Operation(summary = "Compare a newer definition file with the project",
+            description = "Nothing of the project is changed. The file is OpenAPI or Swagger, as for the upload; it takes the place of the kept file with the same name. The answer lists the methods that the file adds, the methods of the project that the definition does not have, the methods whose parameters, request body or responses are described differently, and the mock responses that do not match. Required authorization: Modifier or Admin.")
+    @RequestMapping(method = RequestMethod.POST, value = "/project/{projectId}/definition/compare")
+    @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
+    public @ResponseBody ResponseEntity<Map<String, Object>> compare(@PathVariable("projectId") final String projectId,
+                                                                     @RequestParam("file") final MultipartFile file,
+                                                                     @RequestParam("definitionType") final RestDefinitionType definitionType) {
+        final ReadRestProjectOutput read = serviceProcessor.process(ReadRestProjectInput.builder()
+                .projectId(projectId)
+                .build());
+        final Optional<RestProject> project = read == null ? Optional.empty() : read.getProject();
+        if (project.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (definitionType != RestDefinitionType.OPENAPI && definitionType != RestDefinitionType.SWAGGER) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Only OpenAPI and Swagger files can be compared."));
+        }
+        final String name = RestDefinitionStore.nameOf(file.getOriginalFilename());
+        final RestDefinition.Source uploaded;
+        try {
+            uploaded = new RestDefinition.Source(name, definitionType, new String(file.getBytes(), StandardCharsets.UTF_8));
+        } catch (IOException exception) {
+            return ResponseEntity.badRequest().body(Map.of("message", "The file cannot be read."));
+        }
+        final RestDefinition alone = RestDefinition.of(List.of(uploaded));
+        if (!alone.usable()) {
+            return ResponseEntity.badRequest().body(Map.of("message", alone.reason()));
+        }
+        // The definition as it would be after the upload: the kept files, with this one in the place of its older version
+        final List<RestDefinition.Source> sources = new ArrayList<>();
+        for (RestDefinitionStore.Entry entry : restDefinitionStore.list(projectId)) {
+            if (!entry.name().equalsIgnoreCase(name)) {
+                restDefinitionStore.content(projectId, entry.id()).ifPresent(content ->
+                        sources.add(new RestDefinition.Source(entry.name(), entry.type(), content)));
+            }
+        }
+        sources.add(uploaded);
+        final RestDefinition next = RestDefinition.of(sources);
+        final RestDefinition current = restDefinitionCheck.of(projectId);
+
+        final Set<String> present = new HashSet<>();
+        final List<String> removed = new ArrayList<>();
+        final List<Map<String, Object>> changed = new ArrayList<>();
+        final List<Map<String, Object>> responses = new ArrayList<>();
+        int unknown = 0;
+        int checked = 0;
+        int mismatched = 0;
+        for (RestApplication listed : project.get().getApplications()) {
+            final ReadRestApplicationOutput applicationOutput = serviceProcessor.process(ReadRestApplicationInput.builder()
+                    .projectId(projectId).applicationId(listed.getId()).build());
+            final Optional<RestApplication> application = applicationOutput == null ? Optional.empty() : applicationOutput.getApplicationId();
+            if (application.isEmpty()) {
+                continue;
+            }
+            for (RestResource listedResource : application.get().getResources()) {
+                final ReadRestResourceOutput resourceOutput = serviceProcessor.process(ReadRestResourceInput.builder()
+                        .projectId(projectId).applicationId(listed.getId()).resourceId(listedResource.getId()).build());
+                final Optional<RestResource> resource = resourceOutput == null ? Optional.empty() : resourceOutput.getResource();
+                if (resource.isEmpty()) {
+                    continue;
+                }
+                for (RestMethod listedMethod : resource.get().getMethods()) {
+                    final String httpMethod = listedMethod.getHttpMethod().name();
+                    final String uri = resource.get().getUri();
+                    final Optional<RestDefinition.Described> after = next.operation(httpMethod, uri);
+                    if (after.isEmpty()) {
+                        removed.add(httpMethod + " " + uri);
+                        continue;
+                    }
+                    present.add(after.get().file() + " " + after.get().name());
+                    final Optional<RestDefinition.Described> before = current.operation(httpMethod, uri);
+                    if (before.isEmpty()) {
+                        unknown++;
+                    } else {
+                        final List<String> changes = RestDefinition.changes(before.get(), after.get());
+                        if (!changes.isEmpty()) {
+                            changed.add(Map.of("name", httpMethod + " " + uri, "changes", changes));
+                        }
+                    }
+                    final ReadRestMethodOutput methodOutput = serviceProcessor.process(ReadRestMethodInput.builder()
+                            .projectId(projectId).applicationId(listed.getId()).resourceId(resource.get().getId())
+                            .methodId(listedMethod.getId()).build());
+                    final Optional<RestMethod> method = methodOutput == null ? Optional.empty() : methodOutput.getMethod();
+                    if (method.isEmpty()) {
+                        continue;
+                    }
+                    for (RestMockResponse mockResponse : method.get().getMockResponses()) {
+                        checked++;
+                        final String contentType = contentType(mockResponse);
+                        final String body = mockResponse.getBody().orElse(null);
+                        final List<String> problems = next.response(httpMethod, uri, mockResponse.getHttpStatusCode(), contentType, body);
+                        if (problems.isEmpty()) {
+                            continue;
+                        }
+                        mismatched++;
+                        if (responses.size() >= MAX_RESPONSES) {
+                            continue;
+                        }
+                        final Map<String, Object> response = new LinkedHashMap<>();
+                        response.put("name", httpMethod + " " + uri + " / " + mockResponse.getName());
+                        response.put("link", "/web/rest/project/" + projectId + "/application/" + listed.getId() + "/resource/"
+                                + resource.get().getId() + "/method/" + listedMethod.getId() + "/mockresponse/" + mockResponse.getId());
+                        response.put("problems", problems.size() > DefinitionChecks.MAX_PROBLEMS
+                                ? problems.subList(0, DefinitionChecks.MAX_PROBLEMS) : problems);
+                        response.put("more", Math.max(0, problems.size() - DefinitionChecks.MAX_PROBLEMS));
+                        // Already so with the definition that the project has now: the newer file does not make it worse
+                        response.put("before", current.usable() && !current.response(httpMethod, uri,
+                                mockResponse.getHttpStatusCode(), contentType, body).isEmpty());
+                        responses.add(response);
+                    }
+                }
+            }
+        }
+        final List<String> added = new ArrayList<>();
+        for (RestDefinition.Described described : alone.operations()) {
+            if (!present.contains(described.file() + " " + described.name())) {
+                added.add(described.name());
+            }
+        }
+
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("added", added);
+        answer.put("removed", removed);
+        answer.put("changed", changed);
+        // Methods that the kept definition does not describe (or the project keeps no file): nothing to compare with
+        answer.put("notCompared", unknown);
+        answer.put("responsesChecked", true);
+        answer.put("responses", responses);
+        answer.put("responsesTotal", checked);
+        answer.put("responsesMore", mismatched - responses.size());
+        return ResponseEntity.ok(answer);
+    }
+
+    private static String contentType(final RestMockResponse mockResponse) {
+        String contentType = null;
+        for (HttpHeader header : mockResponse.getHttpHeaders()) {
+            if ("content-type".equals(header.getName().toLowerCase(Locale.ROOT))) {
+                contentType = header.getValue();
+            }
+        }
+        return contentType;
     }
 
     /** The mode of the request; null when it is missing or not one of the three, and the answer says which they are */
