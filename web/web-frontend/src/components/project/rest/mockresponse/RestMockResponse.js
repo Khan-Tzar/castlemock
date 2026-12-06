@@ -15,6 +15,7 @@
  */
 
 import HistoryPanel from "../../utility/HistoryPanel";
+import DefinitionProblems from "../../utility/DefinitionProblems";
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import {ScenarioLine} from "../../utility/ScenarioHeader";
@@ -60,6 +61,7 @@ class RestMockResponse extends PureComponent {
         this.onParameterQueryAdded = this.onParameterQueryAdded.bind(this);
         this.onParameterQueryRemoved = this.onParameterQueryRemoved.bind(this);
 
+        this.onDefinitionChecked = this.onDefinitionChecked.bind(this);
         this.state = {
             projectId: this.props.match.params.projectId,
             applicationId: this.props.match.params.applicationId,
@@ -260,7 +262,8 @@ class RestMockResponse extends PureComponent {
         axios
             .put(process.env.PUBLIC_URL + "/api/rest/rest/project/" + this.state.projectId + "/application/" + this.state.applicationId + "/resource/" + this.state.resourceId + "/method/" + this.state.methodId + "/mockresponse/" + this.state.mockResponseId, this.state.updateMockResponse)
             .then(__ => {
-                this.props.history.push("/web/rest/project/" + this.state.projectId + "/application/" + this.state.applicationId + "/resource/" + this.state.resourceId + "/method/" + this.state.methodId);
+                // The saved response is checked against the definition: with a problem the page stays and shows it
+                this.setState({saved: (this.state.saved || 0) + 1, leaveAfterCheck: true});
             })
             .catch(error => {
                 validateErrorResponse(error)
@@ -280,6 +283,21 @@ class RestMockResponse extends PureComponent {
             .catch(error => {
                 validateErrorResponse(error)
             });
+    }
+
+    definitionUrl() {
+        return process.env.PUBLIC_URL + "/api/rest/rest/project/" + this.state.projectId + "/application/" + this.state.applicationId
+            + "/resource/" + this.state.resourceId + "/method/" + this.state.methodId + "/mockresponse/" + this.state.mockResponseId + "/definition";
+    }
+
+    onDefinitionChecked(check) {
+        if (!this.state.leaveAfterCheck) {
+            return;
+        }
+        this.setState({leaveAfterCheck: false});
+        if (!check || !check.checked || check.problems.length === 0) {
+            this.props.history.push("/web/rest/project/" + this.state.projectId + "/application/" + this.state.applicationId + "/resource/" + this.state.resourceId + "/method/" + this.state.methodId);
+        }
     }
 
     render() {
@@ -335,6 +353,7 @@ class RestMockResponse extends PureComponent {
                             <dd className="col-sm-9"><input type="checkbox" checked={this.state.updateMockResponse.usingExpressions} onChange={this.setUsingExpression}/></dd>
                         </dl>
                     </div>
+                    <DefinitionProblems url={this.definitionUrl()} version={this.state.saved || 0} name="definition" onChecked={this.onDefinitionChecked}/>
                     <div>
                         <Tabs defaultActiveKey="body">
                             <Tab eventKey="body" title="Body">

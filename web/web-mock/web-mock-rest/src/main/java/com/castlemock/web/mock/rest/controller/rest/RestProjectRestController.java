@@ -20,6 +20,7 @@ import com.castlemock.model.core.ServiceProcessor;
 import com.castlemock.model.mock.rest.RestDefinitionType;
 import com.castlemock.model.mock.rest.domain.RestProject;
 import com.castlemock.service.core.manager.FileManager;
+import com.castlemock.web.mock.rest.definition.RestDefinitionStore;
 import com.castlemock.service.mock.rest.project.input.CreateRestProjectInput;
 import com.castlemock.service.mock.rest.project.input.DeleteRestProjectInput;
 import com.castlemock.service.mock.rest.project.input.ExportRestProjectInput;
@@ -52,6 +53,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -65,6 +68,8 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -195,6 +200,7 @@ public class RestProjectRestController extends AbstractRestController {
             @RequestParam("definitionType") final RestDefinitionType definitionType){
 
         try {
+            final byte[] content = multipartFile.getBytes();
             final File file = fileManager.uploadFile(multipartFile);
             super.serviceProcessor.process(ImportRestDefinitionInput.builder()
                     .projectId(projectId)
@@ -202,6 +208,9 @@ public class RestProjectRestController extends AbstractRestController {
                     .generateResponse(generateResponse)
                     .definitionType(definitionType)
                     .build());
+            // The file is kept with the project: requests and mock responses can be checked against it
+            keepDefinition(projectId, multipartFile.getOriginalFilename(), definitionType,
+                    new String(content, StandardCharsets.UTF_8));
             return ResponseEntity.ok().build();
         } catch (IOException e) {
             return ResponseEntity.badRequest().build();
@@ -225,7 +234,45 @@ public class RestProjectRestController extends AbstractRestController {
                 .location(request.getUrl())
                 .definitionType(request.getDefinitionType())
                 .build());
+        try {
+            // The same address once more, for the copy that is kept with the project
+            final List<File> files = fileManager.uploadFiles(request.getUrl());
+            if (!files.isEmpty()) {
+                keepDefinition(projectId, request.getUrl(), request.getDefinitionType(),
+                        Files.readString(files.get(0).toPath(), StandardCharsets.UTF_8));
+                files.forEach(fileManager::deleteUploadedFile);
+            }
+        } catch (Exception exception) {
+            LOGGER.warn("The definition of the project {} was imported, but its file could not be kept: {}",
+                    projectId, exception.toString());
+        }
         return ResponseEntity.ok().build();
+    }
+
+    // The definition files of the projects; not there in a test that builds the controller by hand
+    private RestDefinitionStore restDefinitionStore;
+
+    @Autowired(required = false)
+    public void setRestDefinitionStore(final RestDefinitionStore restDefinitionStore) {
+        this.restDefinitionStore = restDefinitionStore;
+    }
+
+    /** The import is done when this is called, and a file that cannot be kept does not undo it */
+    private void keepDefinition(final String projectId, final String name, final RestDefinitionType type, final String content) {
+        if (restDefinitionStore == null) {
+            return;
+        }
+        try {
+            final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            String file = name == null ? "" : name;
+            final int query = file.indexOf('?');
+            if (query >= 0) {
+                file = file.substring(0, query);
+            }
+            restDefinitionStore.keep(projectId, file, type, content, authentication == null ? "" : authentication.getName());
+        } catch (RestDefinitionStore.Refused refused) {
+            LOGGER.warn("The definition of the project {} was imported, but its file is not kept: {}", projectId, refused.getMessage());
+        }
     }
 
     /**
@@ -244,6 +291,9 @@ public class RestProjectRestController extends AbstractRestController {
         final DeleteRestProjectOutput output = this.serviceProcessor.process(DeleteRestProjectInput.builder()
                 .projectId(projectId)
                 .build());
+        if (restDefinitionStore != null && output.getProject().isPresent()) {
+            restDefinitionStore.deleteProject(projectId);
+        }
         return output.getProject()
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());     }

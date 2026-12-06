@@ -216,7 +216,7 @@ The REST API, for an administrator:
 | `POST /api/rest/core/backup/plan` (the file as `file`) | What a restore would do, and a `token` that names the uploaded file for one hour |
 | `POST /api/rest/core/backup/restore` | `{"token": "...", "everything": true}` or `{"token": "...", "projects": ["rest/<id>", "soap/<id>"]}` |
 
-### Checking against the WSDL
+### Checking against the WSDL or the OpenAPI file
 
 A mock answers whatever it is sent, so a test can pass against the mock and fail against the real
 service. A SOAP project can be checked against the WSDL that it was created from. The setting is on the
@@ -249,6 +249,41 @@ The WSDL has to be usable for the check, and the page says whether it is. Two ca
 
 With *Refuse* and a WSDL that cannot be used, requests are answered and the event says that they were
 not checked. A new upload of the WSDL replaces the old one, and the check uses the new files at once.
+
+#### REST projects
+
+A REST project has the same setting, *Check against the definition*, and is checked against its OpenAPI
+or Swagger file:
+
+| Setting | A request that does not match the definition |
+|---|---|
+| Off (the default) | Is answered as always. Nothing is checked. |
+| Warn | Is answered as always. Its event under *Received requests* says what did not match. |
+| Refuse | Gets the status 400 and `{"message": "...", "problems": ["..."]}`. The event is kept too. |
+
+Checked are: that the path and the method are in the definition; the required query parameters and
+headers; the type and the allowed values of the query, header and path parameters; the content type of
+the body; and a JSON body against its schema (types, required fields, fields that the schema does not
+allow, lists of values, lengths, ranges, patterns, and the formats `date`, `date-time` and `uuid`).
+Bodies in other formats than JSON are not checked. The path is the one inside the application of the
+mock; the path of a server of the definition (`/v1`) in front of it is accepted too.
+
+A mock response is checked when it is saved: that its status is defined for the method, and its JSON
+body against the schema of that status. A value that is an expression is not checked.
+
+The file that a project was created from is **kept with the project** when it is uploaded or linked.
+The page of the project lists the kept files with who uploaded them and when; a file can be downloaded
+and deleted there. An upload of a file with the same name replaces the kept one, so a newer version of
+the definition is used at once. Deleting a kept file changes nothing in the project; its requests are
+then no longer checked. WADL and RAML files are kept too, but nothing is checked against them. A project
+from before this version has no kept file: upload its OpenAPI or Swagger file again (without *Generate
+responses*) and the check can be switched on. A project keeps up to 20 files of up to 10 MB each, in the
+folder `rest-definition` of the data folder.
+
+REST API: `GET` and `PUT /api/rest/rest/project/{projectId}/definition`, `GET` and `DELETE
+.../definition/file/{fileId}`, and `GET .../method/{methodId}/mockresponse/{responseId}/definition`.
+
+#### SOAP projects, REST API
 
 REST API: `GET` and `PUT /api/rest/soap/project/{projectId}/definition` (`{"mode": "OFF" | "WARN" | "REFUSE"}`,
 set by a Modifier or an Admin), and `GET .../operation/{operationId}/mockresponse/{responseId}/definition`

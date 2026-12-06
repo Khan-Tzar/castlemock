@@ -16,6 +16,7 @@
 
 import HistoryPanel from "../../utility/HistoryPanel";
 import OwnerTeam from "../../utility/OwnerTeam";
+import DefinitionCheck from "../../utility/DefinitionCheck";
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
@@ -165,7 +166,8 @@ class RestProject extends PureComponent {
             .get(process.env.PUBLIC_URL + "/api/rest/rest/project/" + this.state.projectId)
             .then(response => {
                 this.setState({
-                    project: response.data
+                    project: response.data,
+                    loaded: (this.state.loaded || 0) + 1
                 });
             })
             .catch(error => {
@@ -243,6 +245,13 @@ class RestProject extends PureComponent {
                             <dt className="col-sm-2 content-title">Type</dt>
                             <dd className="col-sm-9"><Badge bg="success" text="light">REST</Badge></dd>
                         </dl>
+                        <AuthenticationContext.Consumer>
+                            {context => (
+                                <DefinitionCheck kind="rest" projectId={this.props.match.params.projectId}
+                                                 version={this.state.loaded || 0}
+                                                 readOnly={isOnlyReader(context.authentication.role)}/>
+                            )}
+                        </AuthenticationContext.Consumer>
                     </div>
                     <div className="panel panel-primary table-panel">
                         <div className="panel-heading table-panel-heading">
