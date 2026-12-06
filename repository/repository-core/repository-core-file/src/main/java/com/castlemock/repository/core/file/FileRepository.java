@@ -58,9 +58,9 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
     @Autowired
     protected FileRepositorySupport fileRepositorySupport;
 
-    /** Keeps the history of the changes. There is none in the tests and for the types that have no history */
+    /** They are told every change: the history and the copy in git. There is none in the tests */
     @Autowired(required = false)
-    private RepositoryChangeListener changeListener;
+    private List<RepositoryChangeListener> changeListeners;
 
     /** Reads and writes the stored files for a backup. There is none in the tests */
     @Autowired(required = false)
@@ -120,11 +120,21 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
                 public void restore(final String content) {
                     save(fileRepositorySupport.parse(entityClass, content));
                 }
+
+                @Override
+                public String attachment(final String id) {
+                    for(I key : collection.keySet()){
+                        if(String.valueOf(key).equals(id)){
+                            return FileRepository.this.attachment(key);
+                        }
+                    }
+                    return null;
+                }
             });
         }
         if(tracked()){
             final String name = entityClass.getSimpleName();
-            changeListener.register(name, new RepositoryChangeListener.Restorer() {
+            final RepositoryChangeListener.Restorer restorer = new RepositoryChangeListener.Restorer() {
                 @Override
                 public void restore(final RepositoryChangeListener.State state) {
                     final T type = fileRepositorySupport.parse(entityClass, state.content());
@@ -139,8 +149,11 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
                 public boolean exists(final String id) {
                     return collection.keySet().stream().anyMatch(key -> String.valueOf(key).equals(id));
                 }
-            });
-            loadedFiles.forEach(type -> changeListener.loaded(name, type));
+            };
+            for(RepositoryChangeListener listener : listeners()){
+                listener.register(name, restorer);
+                loadedFiles.forEach(type -> listener.loaded(name, type));
+            }
         }
 
         postInitiate();
@@ -309,7 +322,16 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
      * @return A file name based on the provided id.
      */
     private boolean tracked(){
-        return changeListener != null && changeListener.tracks(entityClass.getSimpleName());
+        return !listeners().isEmpty();
+    }
+
+    /** The listeners that want the changes of this type */
+    private List<RepositoryChangeListener> listeners(){
+        if(changeListeners == null){
+            return List.of();
+        }
+        final String name = entityClass.getSimpleName();
+        return changeListeners.stream().filter(listener -> listener.tracks(name)).toList();
     }
 
     /**
@@ -341,7 +363,15 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
             if(before == null && after == null){
                 return;
             }
-            changeListener.changed(new RepositoryChangeListener.Change(entityClass.getSimpleName(), String.valueOf(id), before, after));
+            final RepositoryChangeListener.Change change =
+                    new RepositoryChangeListener.Change(entityClass.getSimpleName(), String.valueOf(id), before, after);
+            for(RepositoryChangeListener listener : listeners()){
+                try {
+                    listener.changed(change);
+                } catch (RuntimeException exception){
+                    LOGGER.warn("The change of " + entityClass.getSimpleName() + " " + id + " could not be given to " + listener.getClass().getSimpleName() + ": " + exception.getMessage());
+                }
+            }
         } catch (RuntimeException exception){
             LOGGER.warn("The change of " + entityClass.getSimpleName() + " " + id + " could not be written to the history: " + exception.getMessage());
         }

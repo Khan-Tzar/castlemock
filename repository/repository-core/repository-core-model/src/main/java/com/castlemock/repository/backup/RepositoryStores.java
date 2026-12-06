@@ -39,6 +39,14 @@ public interface RepositoryStores {
          */
         void restore(String content);
 
+        /**
+         * The content of the second file of an object, for the few types that have one
+         * (the content of a WSDL), else null.
+         */
+        default String attachment(final String id) {
+            return null;
+        }
+
     }
 
     void register(String type, Store store);

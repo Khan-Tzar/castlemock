@@ -216,6 +216,31 @@ The REST API, for an administrator:
 | `POST /api/rest/core/backup/plan` (the file as `file`) | What a restore would do, and a `token` that names the uploaded file for one hour |
 | `POST /api/rest/core/backup/restore` | `{"token": "...", "everything": true}` or `{"token": "...", "projects": ["rest/<id>", "soap/<id>"]}` |
 
+
+### Projects in git
+
+Castle Mock can write a copy of every project to a git repository, so that the mocks can be read, compared and reviewed outside Castle Mock. The copy is only written: nothing is loaded from the repository, and the pages, the editing, the export and the import work as before.
+
+It is switched on with the address of the repository:
+
+| Setting | Meaning |
+|---|---|
+| `CASTLEMOCK_GIT_URL` | The `https://` address of the repository. Empty (the default): nothing is written |
+| `CASTLEMOCK_GIT_BRANCH` | The branch that Castle Mock writes to, default `main`. It is made when the repository does not have it. Give Castle Mock a branch of its own |
+| `CASTLEMOCK_GIT_TOKEN` | An access token with the right to push to the branch. It is used only for the connection and is never shown, logged or written to the repository |
+| `CASTLEMOCK_GIT_USERNAME` | The user name sent with the token, default `castlemock`. GitLab and GitHub accept any name with a token |
+| `CASTLEMOCK_GIT_DELAY` | The seconds a change waits before it is written, default 10 |
+
+- **One folder per project**, under `rest/` or `soap/`, with the structure of the project inside: `soap/<project>/<port>/<operation>/operation.xml` and `rest/<project>/<application>/<resource>/<method>/method.xml` hold the settings of an operation or a method, and the folder `responses` next to them holds every mock response as two files: `<name>.settings.xml` with its settings and `<name>.xml`, `<name>.json` or `<name>.txt` with the body exactly as it is. A WSDL or a schema file of a SOAP project is in `soap/<project>/resources/`. A difference in git is then the real change of a body or of one setting.
+- **One commit per change**, with the Castle Mock user as the author (with the e-mail address of the user when there is one) and a message that names the project and the object, for example `Changed the SOAP mock response "Shop / OrderPort / GetOrder / Found"`. What one step changes in several objects, an import or the deletion of a project, is one commit. What a mock call itself counts (the position in a sequence of responses) is not written.
+- **Names**: the folders and files have the names of the objects, with the characters that a file system does not take replaced by `_`. Two objects with the same name in one place are told apart by the id of the second one at the end of its name. A new name moves the folder.
+- **No secret is written**: a project has no passwords or tokens of its own, and the user and password inside a forwarding address (`https://user:password@host/...`) are replaced with `***`.
+- **A repository that cannot be reached never stops a change.** The commits are kept in the folder `git` of the data folder and pushed again every five minutes. The page says how many are waiting and the last error.
+- **At every start** the projects are compared with the branch and what differs is written as one commit of Castle Mock, so that the copy is complete also after a restore or a change of the settings.
+- **The branch belongs to Castle Mock.** What somebody else pushes to it stays in the history of the branch, and the files of the projects are written again as Castle Mock has them. Review and discuss the changes there; change the mocks in Castle Mock.
+- The page *Projects in git*, opened from *System* by an administrator, shows the repository, the branch, the last commit, the last push, what is waiting and the last error, and writes everything at once with *Write every project now*. REST API: `GET /api/rest/core/git` and `POST /api/rest/core/git/write`.
+- The connection is made by Java: a repository with a certificate of an own certificate authority needs that authority in the trust store of Java. Only `https://` (and `http://`) addresses with a token are supported, not SSH keys.
+
 ### Checking against the WSDL or the OpenAPI file
 
 A mock answers whatever it is sent, so a test can pass against the mock and fail against the real
