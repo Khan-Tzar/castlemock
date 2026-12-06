@@ -63,6 +63,10 @@ class DefinitionProblems extends PureComponent {
         if (!check) {
             return null;
         }
+        if (!check.checked && check.none) {
+            // A project without a definition file: there is nothing to say on every mock response
+            return null;
+        }
         if (!check.checked) {
             return <p className="text-muted definition-problems" id="definitionProblems">Not checked against the {name}: {check.reason}</p>;
         }

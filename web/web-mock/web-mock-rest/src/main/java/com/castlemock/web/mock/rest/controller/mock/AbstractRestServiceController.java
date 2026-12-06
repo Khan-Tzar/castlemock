@@ -46,7 +46,10 @@ import com.castlemock.web.core.utility.HttpMessageSupport;
 import com.castlemock.web.core.scenario.MockChoice;
 import com.castlemock.web.core.usage.MockUsage;
 import com.castlemock.web.core.event.EventSecrets;
+import com.castlemock.web.core.definition.DefinitionChecks;
 import com.castlemock.web.core.fault.MockFaults;
+import com.castlemock.web.mock.rest.definition.RestDefinition;
+import com.castlemock.web.mock.rest.definition.RestDefinitionCheck;
 import com.castlemock.web.core.monitoring.MockMetrics;
 import com.castlemock.web.mock.rest.model.RestException;
 import com.castlemock.web.mock.rest.model.RestMockResponseNotFoundException;
@@ -107,6 +110,9 @@ public abstract class AbstractRestServiceController extends AbstractController {
     private MockUsage mockUsage = new MockUsage();
     private EventSecrets eventSecrets = new EventSecrets();
     private MockFaults mockFaults = new MockFaults();
+    private DefinitionChecks definitionChecks = new DefinitionChecks();
+    private RestDefinitionCheck restDefinitionCheck;
+    private static final String NOT_CHECKED = "Not checked: ";
     private final RestClient restClient;
 
     protected AbstractRestServiceController(final ServiceProcessor serviceProcessor,
@@ -174,6 +180,62 @@ public abstract class AbstractRestServiceController extends AbstractController {
                 mockMetrics.recordCall("REST", metricProject, metricResult, System.nanoTime() - started);
             }
         }
+    }
+
+    /** The setting of the projects that are checked against their definition; without it no project is checked */
+    @Autowired(required = false)
+    public void setDefinitionChecks(final DefinitionChecks definitionChecks) {
+        this.definitionChecks = definitionChecks;
+    }
+
+    @Autowired(required = false)
+    public void setRestDefinitionCheck(final RestDefinitionCheck restDefinitionCheck) {
+        this.restDefinitionCheck = restDefinitionCheck;
+    }
+
+    /**
+     * What of the request does not match the definition of the project; empty for a project that is
+     * not checked. A definition that cannot be used is one entry that says so, and is never a reason
+     * to refuse a request.
+     */
+    private List<String> definitionProblems(final DefinitionChecks.Mode mode, final String projectId, final RestRequest request) {
+        if (mode == DefinitionChecks.Mode.OFF || restDefinitionCheck == null) {
+            return List.of();
+        }
+        try {
+            final RestDefinition definition = restDefinitionCheck.of(projectId);
+            if (!definition.usable()) {
+                return List.of(NOT_CHECKED + definition.reason());
+            }
+            final Map<String, List<String>> query = new java.util.LinkedHashMap<>();
+            request.getHttpParameters().forEach(parameter ->
+                    query.computeIfAbsent(parameter.getName(), name -> new java.util.ArrayList<>()).add(parameter.getValue()));
+            final Map<String, String> headers = new java.util.LinkedHashMap<>();
+            request.getHttpHeaders().forEach(header -> headers.put(header.getName(), header.getValue()));
+            return definition.request(request.getHttpMethod().name(), request.getUri(), query, headers,
+                    request.getContentType().orElse(null), request.getBody().orElse(null));
+        } catch (RuntimeException exception) {
+            // The check never takes the answer of the mock away
+            LOGGER.warn("The request to the project {} could not be checked against the definition: {}", projectId, exception.toString());
+            return List.of(NOT_CHECKED + exception.getMessage());
+        }
+    }
+
+    /** The answer to a request that is refused: the status 400 and the problems as JSON */
+    private static String refusal(final List<String> problems) {
+        final StringBuilder body = new StringBuilder("{\"message\":\"The request does not match the definition of the mock\",\"problems\":[");
+        for (int index = 0; index < problems.size() && index < DefinitionChecks.MAX_PROBLEMS; index++) {
+            body.append(index == 0 ? "" : ",").append('"');
+            for (char character : problems.get(index).toCharArray()) {
+                switch (character) {
+                    case '"' -> body.append("\\\"");
+                    case '\\' -> body.append("\\\\");
+                    default -> body.append(character < 0x20 ? " " : String.valueOf(character));
+                }
+            }
+            body.append('"');
+        }
+        return body.append("]}").toString();
     }
 
     @Autowired(required = false)
@@ -289,7 +351,22 @@ public abstract class AbstractRestServiceController extends AbstractController {
         Preconditions.checkNotNull(restRequest, "Rest request cannot be null");
         final Date startDate = new Date();
         RestResponse response = null;
+        String definition = null;
         try {
+            final DefinitionChecks.Mode check = definitionChecks.mode("REST", projectId);
+            final List<String> problems = definitionProblems(check, projectId, restRequest);
+            definition = DefinitionChecks.text(problems);
+            if (check == DefinitionChecks.Mode.REFUSE && !problems.isEmpty() && !problems.get(0).startsWith(NOT_CHECKED)) {
+                final String body = refusal(problems);
+                response = RestResponse.builder()
+                        .body(body)
+                        .httpStatusCode(HttpStatus.BAD_REQUEST.value())
+                        .contentType(MediaType.APPLICATION_JSON_VALUE)
+                        .httpHeaders(List.of())
+                        .contentEncodings(List.of())
+                        .build();
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body(body);
+            }
             // A fault that is set on the method or asked for by the request: a delay or a silence
             // is waited here, and a closed connection ends the call without an answer
             final MockFaults.Finish finish;
@@ -358,6 +435,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
                     .caller(mockChoice.seen(httpServletRequest, restMethod.getId()))
                     .chosenBy(mockChoice.chosenBy(httpServletRequest))
                     .fault(mockFaults.played(httpServletRequest))
+                    .definition(definition)
                     .startDate(startDate)
                     .endDate(new Date())
                     .build();

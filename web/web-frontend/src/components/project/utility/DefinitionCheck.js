@@ -33,6 +33,8 @@ class DefinitionCheck extends PureComponent {
     constructor(props) {
         super(props);
         this.setMode = this.setMode.bind(this);
+        this.download = this.download.bind(this);
+        this.remove = this.remove.bind(this);
         this.state = {definition: null};
     }
 
@@ -65,6 +67,31 @@ class DefinitionCheck extends PureComponent {
             .catch(error => validateErrorResponse(error));
     }
 
+    download(file) {
+        axios
+            .get(this.url() + "/file/" + file.id, {responseType: "blob"})
+            .then(response => {
+                const link = document.createElement("a");
+                link.href = window.URL.createObjectURL(response.data);
+                link.download = file.name;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(link.href);
+            })
+            .catch(error => validateErrorResponse(error));
+    }
+
+    remove(file) {
+        if (!window.confirm("Delete the kept file " + file.name + "? The applications, resources and mock responses of the project stay as they are. Requests are no longer checked against this file.")) {
+            return;
+        }
+        axios
+            .delete(this.url() + "/file/" + file.id)
+            .then(response => this.setState({definition: response.data}))
+            .catch(error => validateErrorResponse(error));
+    }
+
     render() {
         const definition = this.state.definition;
         if (!definition) {
@@ -82,13 +109,27 @@ class DefinitionCheck extends PureComponent {
                         </select>
                         {definition.usable
                             ? <small className="form-text text-muted" id="definitionCheckState">
-                                The {name} can be used for the check ({definition.schemas} {definition.schemas === 1 ? "schema" : "schemas"}).
+                                The {name} can be used for the check{definition.schemas !== undefined
+                                    ? " (" + definition.schemas + (definition.schemas === 1 ? " schema)" : " schemas)") : ""}.
                             </small>
                             : <small className={"form-text " + (definition.mode === "OFF" ? "text-muted" : "text-danger")} id="definitionCheckState">
                                 {definition.mode === "OFF" ? "A check would not work now. " : "Nothing is checked now. "}{definition.reason}
                             </small>}
                     </dd>
                 </dl>
+                {definition.files && definition.files.length > 0 && <dl className="row">
+                    <dt className="col-sm-2 content-title">Definition files</dt>
+                    <dd className="col-sm-9" id="definitionFiles">
+                        {definition.files.map(file =>
+                            <div key={file.id} className="definition-file">
+                                <button type="button" className="btn btn-link definition-file-link" onClick={() => this.download(file)}>{file.name}</button>
+                                <span className="text-muted"> {file.type}, kept on {new Date(file.uploaded).toLocaleString()}{file.username ? " by " + file.username : ""}</span>
+                                {!this.props.readOnly &&
+                                    <button type="button" className="btn btn-link text-danger definition-file-link" onClick={() => this.remove(file)}>Delete</button>}
+                            </div>)}
+                        <small className="form-text text-muted">An upload of a file with the same name replaces the kept one.</small>
+                    </dd>
+                </dl>}
             </div>
         );
     }
