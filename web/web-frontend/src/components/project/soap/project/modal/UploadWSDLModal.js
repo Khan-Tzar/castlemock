@@ -19,6 +19,7 @@ import axios from "axios";
 import validateErrorResponse from "../../../../../utility/HttpResponseValidator";
 import {faCloudUploadAlt} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import DefinitionDifference from "../../../utility/DefinitionDifference";
 
 class UploadWSDLModal extends PureComponent {
 
@@ -168,6 +169,8 @@ class UploadWSDLModal extends PureComponent {
                                         <input type="checkbox" onChange={this.setGenerateResponseUpload}/>
                                     </div>
                                 </div>
+                                <DefinitionDifference file={this.state.selectedFile} things="operations" name="WSDL"
+                                                      url={process.env.PUBLIC_URL + "/api/rest/soap/project/" + this.props.projectId + "/definition/compare"}/>
                                 <div className="upload-modal-button">
                                     <button className="btn btn-success" data-dismiss="modal"
                                             disabled={this.state.selectedFile === null}

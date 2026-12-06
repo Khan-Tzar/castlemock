@@ -128,7 +128,7 @@ public final class WsdlArchive {
     }
 
     /** The text of an XML file in its own encoding (UTF-8 unless a byte order mark says UTF-16) */
-    private static String text(final byte[] bytes) {
+    public static String text(final byte[] bytes) {
         if (bytes.length >= 2 && ((bytes[0] == (byte) 0xFE && bytes[1] == (byte) 0xFF) || (bytes[0] == (byte) 0xFF && bytes[1] == (byte) 0xFE))) {
             return new String(bytes, StandardCharsets.UTF_16);
         }

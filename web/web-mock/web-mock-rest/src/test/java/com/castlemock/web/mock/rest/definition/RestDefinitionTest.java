@@ -233,4 +233,59 @@ public class RestDefinitionTest {
         Assertions.assertEquals(2, mixed.files());
     }
 
+    // --- what a newer file changes ---------------------------------------------------------------
+
+    private static RestDefinition shop(final String openApi) {
+        return RestDefinition.of(List.of(new RestDefinition.Source("shop.yaml", RestDefinitionType.OPENAPI, openApi)));
+    }
+
+    @Test
+    public void theMethodsOfThePathsAreDescribed() {
+        final List<String> names = shop().operations().stream().map(RestDefinition.Described::name).toList();
+        Assertions.assertTrue(names.containsAll(List.of("GET /orders", "POST /orders", "GET /orders/{orderId}")), names.toString());
+        final RestDefinition.Described byResource = shop().operation("get", "/orders/{id}").orElseThrow();
+        Assertions.assertEquals("GET /orders/{orderId}", byResource.name());
+        Assertions.assertEquals("shop.yaml", byResource.file());
+        Assertions.assertTrue(byResource.parts().containsKey("parameter orderId (path)"), byResource.parts().keySet().toString());
+        Assertions.assertTrue(shop().operation("DELETE", "/orders").isEmpty());
+        Assertions.assertTrue(shop().operation("GET", "/nothing").isEmpty());
+    }
+
+    @Test
+    public void documentationAndTheOrderOfThePropertiesAreNotAChange() {
+        final String other = OPENAPI.replace("description: ok", "description: The orders that were found")
+                .replace("id: {type: integer}\n        state: {type: string, enum: [OPEN, CLOSED]}\n",
+                        "state: {type: string, enum: [OPEN, CLOSED], description: Where the order is}\n        id: {type: integer}\n");
+        Assertions.assertNotEquals(OPENAPI, other);
+        for (RestDefinition.Described before : shop().operations()) {
+            final RestDefinition.Described after = shop(other).operation(before.method(), before.path()).orElseThrow();
+            Assertions.assertEquals(List.of(), RestDefinition.changes(before, after), before.name());
+        }
+    }
+
+    @Test
+    public void aChangedSchemaIsAChangeOfThePartsThatUseIt() {
+        final String other = OPENAPI.replace("created: {type: string, format: date}\n",
+                "paid: {type: boolean}\n");
+        Assertions.assertNotEquals(OPENAPI, other);
+        final List<String> post = RestDefinition.changes(shop().operation("POST", "/orders").orElseThrow(),
+                shop(other).operation("POST", "/orders").orElseThrow());
+        Assertions.assertEquals(List.of("The request body changed; added: paid; removed: created.",
+                "The response 201 changed; added: paid; removed: created."), post);
+    }
+
+    @Test
+    public void parametersAndResponsesThatComeAndGoAreChanges() {
+        final String other = OPENAPI
+                .replace("- {name: state, in: query, schema: {type: string, enum: [OPEN, CLOSED]}}\n",
+                        "- {name: page, in: query, schema: {type: integer}}\n")
+                .replace("- {name: limit, in: query, required: true, schema: {type: integer, minimum: 1, maximum: 100}}",
+                        "- {name: limit, in: query, required: true, schema: {type: integer, minimum: 1, maximum: 50}}");
+        Assertions.assertNotEquals(OPENAPI, other);
+        final List<String> changes = RestDefinition.changes(shop().operation("GET", "/orders").orElseThrow(),
+                shop(other).operation("GET", "/orders").orElseThrow());
+        Assertions.assertEquals(List.of("The parameter limit (query) changed.", "The parameter page (query) is new.",
+                "The parameter state (query) was removed."), changes);
+    }
+
 }

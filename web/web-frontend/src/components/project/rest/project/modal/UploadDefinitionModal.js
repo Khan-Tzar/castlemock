@@ -20,6 +20,7 @@ import validateErrorResponse from "../../../../../utility/HttpResponseValidator"
 import {definitionTypeFormatter} from "../../utility/RestFormatter"
 import {faCloudUploadAlt} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import DefinitionDifference from "../../../utility/DefinitionDifference";
 
 class UploadDefinitionModal extends PureComponent {
 
@@ -151,6 +152,10 @@ class UploadDefinitionModal extends PureComponent {
                                         <input type="checkbox" onChange={this.setGenerateResponseUpload}/>
                                     </div>
                                 </div>
+                                {(this.props.definitionType === "OPENAPI" || this.props.definitionType === "SWAGGER") &&
+                                    <DefinitionDifference file={this.state.selectedFile} things="methods" name="definition"
+                                                          scope={this.props.definitionType} fields={{definitionType: this.props.definitionType}}
+                                                          url={process.env.PUBLIC_URL + "/api/rest/rest/project/" + this.props.projectId + "/definition/compare"}/>}
                                 <div className="upload-modal-button">
                                     <button className="btn btn-success" data-dismiss="modal"
                                             disabled={this.state.selectedFile === null}
