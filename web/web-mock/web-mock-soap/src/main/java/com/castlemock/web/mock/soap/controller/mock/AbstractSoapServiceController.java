@@ -114,7 +114,18 @@ public abstract class AbstractSoapServiceController extends AbstractController {
         try {
             Preconditions.checkNotNull(projectId, "THe project id cannot be null");
             Preconditions.checkNotNull(httpServletRequest, "The HTTP Servlet Request cannot be null");
-            final SoapRequest request = HttpServletRequestConverter.toSoapRequest(httpServletRequest, projectId, contextPath);
+            final SoapRequest request;
+            try {
+                request = HttpServletRequestConverter.toSoapRequest(httpServletRequest, projectId, contextPath);
+            } catch (com.castlemock.service.mock.soap.utility.SoapUtility.InvalidSoapRequestException exception) {
+                // The mistake of the caller, not an error of the server: one line, without the body
+                LOGGER.warn("A request to the SOAP mock {} is not a SOAP request and is answered 400: {}",
+                        httpServletRequest.getRequestURI().replaceAll("[\\r\\n\\t]", "_"), exception.getMessage());
+                final HttpHeaders responseHeaders = new HttpHeaders();
+                responseHeaders.put(CONTENT_TYPE, List.of("text/plain; " + DEFAULT_CHAR_SET));
+                return new ResponseEntity<>("This is not a SOAP request: " + exception.getMessage()
+                        + ". Send a SOAP envelope with the request element in its body.\n", responseHeaders, HttpStatus.BAD_REQUEST);
+            }
             final IdentifySoapOperationOutput output = serviceProcessor.process(IdentifySoapOperationInput.builder()
                     .projectId(projectId)
                     .operationIdentifier(request.getOperationIdentifier())

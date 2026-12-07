@@ -87,9 +87,37 @@ public class SoapUtility {
                     .name(elementName.getLocalName())
                     .build();
         }catch(Exception exception){
-            LOGGER.error("Unable to extract SOAP request name", exception);
-            throw new IllegalStateException(exception.getMessage(), exception);
+            // A body that is not a SOAP request is the mistake of the caller: the controller
+            // answers 400 and logs one line, so nothing is logged here
+            throw new InvalidSoapRequestException(describe(exception), exception);
         }
+    }
+
+    /**
+     * The body of a request is not a SOAP request that names an operation: not XML, no SOAP body,
+     * or a SOAP body without an element.
+     */
+    public static final class InvalidSoapRequestException extends IllegalStateException {
+
+        private static final long serialVersionUID = 1L;
+
+        public InvalidSoapRequestException(final String message, final Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    private static String describe(final Exception exception){
+        if(exception instanceof SAXException){
+            return "the body is not XML (" + String.valueOf(exception.getMessage()).replaceAll("\\s+", " ").trim() + ")";
+        }
+        if("Invalid count of body children".equals(exception.getMessage())
+                || "Unable to extract the service name".equals(exception.getMessage())){
+            return "the SOAP body has no element that names the operation";
+        }
+        if("Unable to extract the SOAP body".equals(exception.getMessage())){
+            return "the envelope has no SOAP body";
+        }
+        return String.valueOf(exception.getMessage());
     }
 
     private static Document getDocument(final String body) throws IOException, SAXException, ParserConfigurationException {

@@ -7,6 +7,7 @@ Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of
 
 ### Fixed
 - A backup no longer fails with 500 when a resource of a SOAP project has no WSDL or schema file in the data folder. Such a resource, a project that cannot be exported and a file that cannot be read are left out, named in `backup.json` under `leftOut` and in the log as one WARN line, and the page *Backup and restore* lists what the last backup left out. The plan of a restore and the backup that is written before a restore of everything are no longer stopped by such a resource either.
+- A POST to the address of a SOAP mock whose body is not a SOAP request (not XML, an envelope without a SOAP body, or a SOAP body without an element) is answered `400 Bad Request` with a short text that says what is wrong. It was answered 500 with the stack trace logged twice as ERROR; the log gets one WARN line now, without the body. Valid requests are answered as before.
 
 ## 1.87
 
