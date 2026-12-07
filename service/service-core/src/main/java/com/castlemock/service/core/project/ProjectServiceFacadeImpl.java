@@ -70,6 +70,11 @@ public class ProjectServiceFacadeImpl extends ServiceFacadeImpl<Project, String,
     }
 
     @Override
+    public Optional<com.castlemock.model.core.service.project.ExportedProject> exportProjectForBackup(final String type, final String projectId) {
+        return adapter(type).exportProjectForBackup(projectId);
+    }
+
+    @Override
     public void importProject(final String type, final String exportedProject) {
         adapter(type).importProject(exportedProject);
     }

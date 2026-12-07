@@ -43,6 +43,12 @@ public interface ProjectServiceFacade extends ServiceFacade<Project, String> {
     Optional<String> exportProject(String type, String projectId);
 
     /**
+     * The project in the format of an exported project, for a backup: a part of it that cannot be
+     * read is left out and named, instead of stopping the export.
+     */
+    Optional<ExportedProject> exportProjectForBackup(String type, String projectId);
+
+    /**
      * Creates a project of the given type from an exported project, as it is in the file.
      */
     void importProject(String type, String exportedProject);

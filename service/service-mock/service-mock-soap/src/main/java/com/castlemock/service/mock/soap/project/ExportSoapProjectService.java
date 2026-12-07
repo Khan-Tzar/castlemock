@@ -29,10 +29,12 @@ import com.castlemock.model.mock.soap.domain.SoapResource;
 import com.castlemock.service.mock.soap.project.input.ExportSoapProjectInput;
 import com.castlemock.service.mock.soap.project.output.ExportSoapProjectOutput;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 /**
  * @author Karl Dahlgren
@@ -40,6 +42,8 @@ import java.util.stream.Collectors;
  */
 @org.springframework.stereotype.Service
 public class ExportSoapProjectService extends AbstractSoapProjectService implements Service<ExportSoapProjectInput, ExportSoapProjectOutput> {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ExportSoapProjectService.class);
 
     /**
      * The process message is responsible for processing an incoming serviceTask and generate
@@ -52,22 +56,40 @@ public class ExportSoapProjectService extends AbstractSoapProjectService impleme
     @Override
     public ServiceResult<ExportSoapProjectOutput> process(final ServiceTask<ExportSoapProjectInput> serviceTask) {
         final ExportSoapProjectInput input = serviceTask.getInput();
+        final List<String> leftOut = new ArrayList<>();
         final Optional<String> serialized = repository.findOne(input.getProjectId())
-                .map(this::exportProject);
+                .map(project -> exportProject(project, input.isLeaveOutMissing() ? leftOut : null));
 
         return createServiceResult(ExportSoapProjectOutput.builder()
                 .project(serialized.orElse(null))
+                .leftOut(leftOut)
                 .build());
     }
 
-    private String exportProject(final SoapProject soapProject) {
+    /**
+     * @param leftOut where a resource whose file cannot be read is named and left out; null when
+     *                such a resource stops the export
+     */
+    private String exportProject(final SoapProject soapProject, final List<String> leftOut) {
         final List<SoapPort> ports = this.portRepository.findWithProjectId(soapProject.getId());
-        final List<SoapResource> resources = this.resourceRepository.findWithProjectId(soapProject.getId())
-                .stream()
-                .map(resource -> resource.toBuilder()
-                        .content(this.resourceRepository.loadSoapResource(resource.getId()))
-                        .build())
-                .collect(Collectors.toList());
+        final List<SoapResource> resources = new ArrayList<>();
+        for (final SoapResource resource : this.resourceRepository.findWithProjectId(soapProject.getId())) {
+            final String content;
+            try {
+                content = this.resourceRepository.loadSoapResource(resource.getId());
+            } catch (RuntimeException exception) {
+                if (leftOut == null) {
+                    throw exception;
+                }
+                final String reason = "The " + resource.getType() + " resource " + resource.getName() + " (" + resource.getId()
+                        + ") of the SOAP project " + soapProject.getName() + " (" + soapProject.getId()
+                        + ") is left out: " + exception.getMessage();
+                LOGGER.warn(reason);
+                leftOut.add(reason);
+                continue;
+            }
+            resources.add(resource.toBuilder().content(content).build());
+        }
         final List<SoapOperation> operations = new ArrayList<>();
         final List<SoapMockResponse> mockResponses = new ArrayList<>();
 

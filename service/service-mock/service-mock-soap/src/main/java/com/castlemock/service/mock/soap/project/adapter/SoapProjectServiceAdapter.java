@@ -68,6 +68,16 @@ public class SoapProjectServiceAdapter implements ProjectServiceAdapter<SoapProj
     }
 
     @Override
+    public Optional<com.castlemock.model.core.service.project.ExportedProject> exportProjectForBackup(final String projectId) {
+        final ExportSoapProjectOutput output = serviceProcessor.process(ExportSoapProjectInput.builder()
+                .projectId(projectId)
+                .leaveOutMissing(true)
+                .build());
+        return output.getProject()
+                .map(project -> new com.castlemock.model.core.service.project.ExportedProject(project, output.getLeftOut()));
+    }
+
+    @Override
     public void importProject(final String exportedProject) {
         serviceProcessor.process(ImportSoapProjectInput.builder()
                 .projectRaw(exportedProject)
