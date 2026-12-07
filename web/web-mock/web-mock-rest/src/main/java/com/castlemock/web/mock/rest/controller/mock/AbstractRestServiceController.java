@@ -566,7 +566,8 @@ public abstract class AbstractRestServiceController extends AbstractController {
         try {
             chosen = mockChoice.choose("REST", restRequest.getHttpHeaders(), httpServletRequest, restMethod.getId(),
                     "the method " + restMethod.getName(), restMethod.getMockResponses(), RestMockResponse::getId,
-                    RestMockResponse::getName, candidate -> RestMockResponseStatus.ENABLED.equals(candidate.getStatus()));
+                    RestMockResponse::getName, candidate -> RestMockResponseStatus.ENABLED.equals(candidate.getStatus()),
+                    restMethod.getResponseRules(), restRequest.getBody().orElse(null), restRequest.getHttpParameters());
         } catch (MockChoice.NoSuchResponseException exception) {
             throw new RestMockResponseNotFoundException(exception.getMessage());
         }

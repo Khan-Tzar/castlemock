@@ -462,6 +462,23 @@ A request can name the mock response that it wants with the header `X-Mock-Scena
 
 `CASTLEMOCK_MOCK_SCENARIO_HEADER` sets another name for the header.
 
+### A response by test data
+
+When the requests of a test carry their own test data (a customer number, an order type), a rule answers them with a mock response by that value, for everybody and without switching anything off:
+
+1. Send the request of the test once, or let the system under test send it.
+2. Open the operation (SOAP) or the method (REST); under *Responses by test data* press **New rule from a received request**.
+3. Choose the request, click the field whose value tells the test data apart (for example `Envelope/Body/getCustomer/ksvnumber = 4711`) and choose the mock response. Castle Mock writes the rule itself; no XPath or JSON path is typed.
+
+- A request whose field has that value gets that response, also when the response is switched off. Every other request is answered as before.
+- An operation or method can have many rules, one per field and value (at most 200). A rule for a field and value that has one already replaces it.
+- The fields offered are the elements and attributes of an XML body, the values of a JSON body and the query parameters. The XPath ignores the prefixes of the namespaces.
+- The page lists the rules with the field, the value, the response and who made them, and *Remove* takes one away. The rules are kept with the operation or method: they are in the history of the changes, in an export, in a backup and in the copy in git.
+- The order: a request that names its response with the header (next section) comes first, then a temporary response of its caller, then the rules, then the response strategy.
+- The page of an event shows the rule that chose the response. An administrator sees on the page *System* how often rules were made and used.
+
+REST API: `POST .../operation/{operationId}/rule` (SOAP) or `POST .../method/{methodId}/rule` (REST) with `{"source": "XPATH" | "JSON_PATH" | "QUERY_PARAMETER", "path", "label", "value", "mockResponseId"}`, and `DELETE .../rule/{ruleId}`.
+
 ### Health check and metrics
 
 Two addresses for the monitoring answer without a sign-in:

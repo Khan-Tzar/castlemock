@@ -21,6 +21,7 @@ import axios from "axios";
 import FaultPanel from "../../utility/FaultPanel";
 import {loadProjectUsage, withUsage, usageColumns} from "../../utility/Usage";
 import {MyTestPanel, myTestColumn} from "../../utility/MyTestResponse";
+import ResponseRules from "../../utility/ResponseRules";
 import ToolkitProvider, {Search} from "react-bootstrap-table2-toolkit";
 import BootstrapTable from "react-bootstrap-table-next";
 import PaginationFactory from "react-bootstrap-table2-paginator";
@@ -357,6 +358,9 @@ class SoapOperation extends PureComponent {
                             </AuthenticationContext.Consumer>
                         </div>
                     </div>
+                    <ResponseRules kind="soap" target="operation" projectId={this.state.projectId} targetParameter="operationId" targetId={this.state.operationId}
+                                   url={process.env.PUBLIC_URL + "/api/rest/soap/project/" + this.state.projectId + "/port/" + this.state.portId + "/operation/" + this.state.operationId}
+                                   rules={this.state.operation.responseRules} mockResponses={this.state.operation.mockResponses} onChanged={this.getOperation}/>
                     <HistoryPanel scope="object" kind="soap" level="operation" objectId={this.props.match.params.operationId} onRestored={() => window.location.reload()}/>
                 </section>
 

@@ -21,6 +21,7 @@ import axios from "axios";
 import FaultPanel from "../../utility/FaultPanel";
 import {loadProjectUsage, withUsage, usageColumns} from "../../utility/Usage";
 import {MyTestPanel, myTestColumn} from "../../utility/MyTestResponse";
+import ResponseRules from "../../utility/ResponseRules";
 import ToolkitProvider, {Search} from "react-bootstrap-table2-toolkit";
 import BootstrapTable from "react-bootstrap-table-next";
 import PaginationFactory from "react-bootstrap-table2-paginator";
@@ -287,6 +288,9 @@ class RestMethod extends PureComponent {
                             </AuthenticationContext.Consumer>
                         </div>
                     </div>
+                    <ResponseRules kind="rest" target="method" projectId={this.state.projectId} targetParameter="methodId" targetId={this.state.methodId}
+                                   url={process.env.PUBLIC_URL + "/api/rest/rest/project/" + this.state.projectId + "/application/" + this.state.applicationId + "/resource/" + this.state.resourceId + "/method/" + this.state.methodId}
+                                   rules={this.state.method.responseRules} mockResponses={this.state.method.mockResponses} onChanged={this.getMethod}/>
                     <HistoryPanel scope="object" kind="rest" level="method" objectId={this.props.match.params.methodId} onRestored={() => window.location.reload()}/>
                 </section>
 

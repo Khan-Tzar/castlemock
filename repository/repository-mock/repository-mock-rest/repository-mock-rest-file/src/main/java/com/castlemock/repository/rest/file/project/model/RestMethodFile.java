@@ -16,6 +16,9 @@
 
 package com.castlemock.repository.rest.file.project.model;
 
+import com.castlemock.repository.core.file.rule.ResponseRuleFile;
+import java.util.List;
+import javax.xml.bind.annotation.XmlElementWrapper;
 import com.castlemock.model.core.Saveable;
 import com.castlemock.model.core.http.HttpMethod;
 import com.castlemock.model.mock.rest.domain.RestMethodStatus;
@@ -57,6 +60,9 @@ public class RestMethodFile implements Saveable<String> {
     private String defaultMockResponseId;
     @XmlElement
     private Boolean automaticForward;
+    @XmlElementWrapper(name = "responseRules")
+    @XmlElement(name = "responseRule")
+    private List<ResponseRuleFile> responseRules;
 
     private RestMethodFile() {
 
@@ -76,6 +82,7 @@ public class RestMethodFile implements Saveable<String> {
         this.networkDelay = builder.networkDelay;
         this.defaultMockResponseId = builder.defaultMockResponseId;
         this.automaticForward = builder.automaticForward;
+        this.responseRules = builder.responseRules;
     }
 
     @Override
@@ -131,6 +138,10 @@ public class RestMethodFile implements Saveable<String> {
         return automaticForward;
     }
 
+    public List<ResponseRuleFile> getResponseRules() {
+        return responseRules;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -148,6 +159,7 @@ public class RestMethodFile implements Saveable<String> {
         private Boolean simulateNetworkDelay;
         private Long networkDelay;
         private String defaultMockResponseId;
+        private List<ResponseRuleFile> responseRules;
         private Boolean automaticForward;
 
         private Builder() {
@@ -211,6 +223,11 @@ public class RestMethodFile implements Saveable<String> {
 
         public Builder defaultMockResponseId(final String defaultMockResponseId) {
             this.defaultMockResponseId = defaultMockResponseId;
+            return this;
+        }
+
+        public Builder responseRules(final List<ResponseRuleFile> responseRules) {
+            this.responseRules = responseRules;
             return this;
         }
 

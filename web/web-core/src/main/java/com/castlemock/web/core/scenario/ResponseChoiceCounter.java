@@ -54,7 +54,11 @@ public final class ResponseChoiceCounter {
         /** A temporary response was set up on a page or with the REST API */
         TEMPORARY_SET,
         /** A mock response was switched off, the way that changes the answer for everybody */
-        SWITCHED_OFF
+        SWITCHED_OFF,
+        /** A call was answered by a response rule (by test data) */
+        RULE,
+        /** A response rule was made on a page or with the REST API */
+        RULE_SET
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ResponseChoiceCounter.class);

@@ -213,7 +213,7 @@ class System extends PureComponent {
                             </div>
                             <div className="content-summary" id="responseChoiceUsage">
                                 <p>How the response of a test was chosen since {new Date(this.state.usage.since).toLocaleDateString()}.
-                                    The first three change nothing for other users, the last one changes the answer for everybody.</p>
+                                    All but the last one change nothing for other users; switching a response off changes the answer for everybody.</p>
                                 <dl className="row">
                                     <dt className="col-sm-4 content-title">Requests that named their response with the header</dt>
                                     <dd className="col-sm-6" id="usageHeader">{this.state.usage.HEADER}</dd>
@@ -225,6 +225,14 @@ class System extends PureComponent {
                                 <dl className="row">
                                     <dt className="col-sm-4 content-title">Calls answered with a temporary response</dt>
                                     <dd className="col-sm-6" id="usageTemporaryAnswer">{this.state.usage.TEMPORARY_ANSWER}</dd>
+                                </dl>
+                                <dl className="row">
+                                    <dt className="col-sm-4 content-title">Responses by test data that were made</dt>
+                                    <dd className="col-sm-6" id="usageRuleSet">{this.state.usage.RULE_SET || 0}</dd>
+                                </dl>
+                                <dl className="row">
+                                    <dt className="col-sm-4 content-title">Calls answered by a response by test data</dt>
+                                    <dd className="col-sm-6" id="usageRule">{this.state.usage.RULE || 0}</dd>
                                 </dl>
                                 <dl className="row">
                                     <dt className="col-sm-4 content-title">Mock responses that were switched off</dt>
