@@ -443,6 +443,30 @@ class SoapServiceControllerTest {
     }
 
     @Test
+    public void testPostNotSoap() {
+        final ServiceProcessor serviceProcessor = Mockito.mock(ServiceProcessor.class);
+        final ServletContext servletContext = Mockito.mock(ServletContext.class);
+        final SoapStrategyFactory strategyFactory = Mockito.mock(SoapStrategyFactory.class);
+        when(servletContext.getContextPath()).thenReturn(CONTEXT);
+        final SoapServiceController controller = new SoapServiceController(serviceProcessor, servletContext, strategyFactory);
+
+        final String emptyBody = "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"><soapenv:Body></soapenv:Body></soapenv:Envelope>";
+        final ResponseEntity<?> empty = controller.postMethod(PROJECT_ID, getMockedHttpServletRequest(emptyBody));
+        Assertions.assertEquals(HttpStatus.BAD_REQUEST, empty.getStatusCode());
+        Assertions.assertTrue(String.valueOf(empty.getBody()).contains("the SOAP body has no element that names the operation"));
+
+        final ResponseEntity<?> notXml = controller.postMethod(PROJECT_ID, getMockedHttpServletRequest("hello"));
+        Assertions.assertEquals(HttpStatus.BAD_REQUEST, notXml.getStatusCode());
+        Assertions.assertTrue(String.valueOf(notXml.getBody()).contains("the body is not XML"));
+
+        final ResponseEntity<?> noBody = controller.postMethod(PROJECT_ID, getMockedHttpServletRequest(
+                "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"><soapenv:Header/></soapenv:Envelope>"));
+        Assertions.assertEquals(HttpStatus.BAD_REQUEST, noBody.getStatusCode());
+        Assertions.assertTrue(String.valueOf(noBody.getBody()).contains("the envelope has no SOAP body"));
+        Mockito.verifyNoInteractions(serviceProcessor);
+    }
+
+    @Test
     public void testGetWithoutWsdl() {
         final ServiceProcessor serviceProcessor = Mockito.mock(ServiceProcessor.class);
         final ServletContext servletContext = Mockito.mock(ServletContext.class);

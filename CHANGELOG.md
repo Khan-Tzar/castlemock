@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Fixed
+- A POST to the address of a SOAP mock whose body is not a SOAP request (not XML, an envelope without a SOAP body, or a SOAP body without an element) is answered `400 Bad Request` with a short text that says what is wrong. It was answered 500 with the stack trace logged twice as ERROR; the log gets one WARN line now, without the body. Valid requests are answered as before.
+
 ## 1.87
 
 ### Added
