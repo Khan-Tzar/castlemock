@@ -170,7 +170,7 @@ public class LdapUserAuthenticationProviderTest {
         ((org.springframework.beans.factory.InitializingBean) contextSource).afterPropertiesSet();
         lookup = config1.ldapUserLookup(contextSource, properties);
         details = config1.ldapDirectoryDetails(properties, photoDirectory.toString());
-        provider = config1.ldapUserAuthenticationProvider(contextSource, properties, serviceProcessor, lookup, details);
+        provider = config1.ldapLogin(contextSource, properties, serviceProcessor, lookup, details).provider();
         linker = config1.ldapAccountLinkService(contextSource, properties, serviceProcessor, lookup, details);
     }
 
@@ -279,7 +279,7 @@ public class LdapUserAuthenticationProviderTest {
 
     private void withDefaultRole(final String role) {
         properties.getDefault().setRole(role);
-        provider = new LdapSecurityConfig().ldapUserAuthenticationProvider(contextSource, properties, serviceProcessor, lookup, details);
+        provider = new LdapSecurityConfig().ldapLogin(contextSource, properties, serviceProcessor, lookup, details).provider();
     }
 
     @Test

@@ -18,6 +18,7 @@ package com.castlemock.app.config;
 
 import com.castlemock.app.config.ldap.LdapEnabledCondition;
 import com.castlemock.app.config.ldap.LdapProperties;
+import com.castlemock.app.config.ldap.LdapLogin;
 import com.castlemock.app.config.ldap.LdapUserAuthenticationProvider;
 import com.castlemock.app.config.ldap.LocalFallbackUserDetailsService;
 import com.castlemock.model.core.ServiceProcessor;
@@ -73,7 +74,7 @@ public class SecurityConfig {
     private UserDetailsService userDetailsService;
 
     @Autowired
-    private ObjectProvider<LdapUserAuthenticationProvider> ldapAuthenticationProvider;
+    private ObjectProvider<LdapLogin> ldapLogin;
 
     /**
      * Create the password encoder
@@ -92,7 +93,8 @@ public class SecurityConfig {
                                                        @Lazy final PasswordEncoder passwordEncoder) throws Exception {
         final AuthenticationManagerBuilder authenticationManagerBuilder =
                 http.getSharedObject(AuthenticationManagerBuilder.class);
-        final LdapUserAuthenticationProvider ldapAuthenticationProvider = this.ldapAuthenticationProvider.getIfAvailable();
+        final LdapLogin ldapLogin = this.ldapLogin.getIfAvailable();
+        final LdapUserAuthenticationProvider ldapAuthenticationProvider = ldapLogin == null ? null : ldapLogin.provider();
         if (ldapAuthenticationProvider != null) {
             final List<String> servers = LdapProperties.toUrls(environment.getProperty(LdapEnabledCondition.URL_PROPERTY, ""));
             LOGGER.info("The LDAP login is on, {} {}, the base DN is \"{}\"",
@@ -116,8 +118,8 @@ public class SecurityConfig {
                     .passwordEncoder(passwordEncoder);
         }
         // Without this line a refused login is tried a second time by the global manager of Spring
-        // Security, which has the same providers. For LDAP that is a second failed login on the
-        // server, and it counts twice towards the lock of the account there
+        // Security. Castle Mock does not use that manager; the LDAP login is kept out of it (see
+        // LdapLogin), so a refused login is never a second failed login on the LDAP server
         authenticationManagerBuilder.parentAuthenticationManager(null);
         return authenticationManagerBuilder.build();
     }
