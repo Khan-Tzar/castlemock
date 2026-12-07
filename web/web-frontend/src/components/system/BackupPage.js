@@ -21,6 +21,10 @@ import axios from "axios";
 const API = process.env.PUBLIC_URL + "/api/rest/core/backup";
 const ACTIONS = {ADD: "Will be added", REPLACE: "Will be replaced", SAME: "The same, left as it is"};
 
+function parts(count) {
+    return count === 1 ? "1 part" : count + " parts";
+}
+
 function size(bytes) {
     return bytes > 1024 * 1024 ? (bytes / 1024 / 1024).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB";
 }
@@ -66,7 +70,11 @@ class BackupPage extends PureComponent {
                 document.body.appendChild(link);
                 link.click();
                 link.remove();
-                this.setState({working: false, done: "The backup " + link.download + " was downloaded (" + size(response.data.size) + ")"});
+                const leftOut = parseInt(response.headers["x-castlemock-left-out"] || "0", 10);
+                this.setState({working: false, done: "The backup " + link.download + " was downloaded (" + size(response.data.size) + ")"
+                        + (leftOut > 0 ? ". " + parts(leftOut) + " could not be read and " + (leftOut === 1 ? "is" : "are") + " not in it, listed below and in its backup.json" : "")});
+                axios.get(API).then(info => this.setState({info: info.data})).catch(() => {
+                });
             })
             .catch(() => this.setState({working: false, error: "The backup could not be made"}));
     }
@@ -116,6 +124,10 @@ class BackupPage extends PureComponent {
         return (
             <div id="backupPlan">
                 <p id="backupPlanTitle">The file <strong>{this.state.fileName}</strong> is a backup of {new Date(plan.created).toLocaleString()} by {plan.createdBy}, made with the version {plan.version}. Nothing was changed yet.</p>
+                {plan.leftOut && plan.leftOut.length > 0 && <div className="alert alert-warning" role="alert" id="backupPlanLeftOut">
+                    When this backup was made, {parts(plan.leftOut.length)} could not be read and {plan.leftOut.length === 1 ? "is" : "are"} not in it:
+                    <ul className="mb-0">{plan.leftOut.map((line, index) => <li key={index}>{line}</li>)}</ul>
+                </div>}
                 <p id="backupPlanSummary">Restoring everything: projects {this.summary(plan.projects)}; users {this.summary(plan.users)}; settings {this.summary(plan.settings)}. Nothing that is not in the file is deleted.</p>
                 <div className="panel panel-primary table-panel">
                     <div className="table-result">
@@ -194,6 +206,10 @@ class BackupPage extends PureComponent {
                                 : "No scheduled backup: it is switched on with the setting CASTLEMOCK_BACKUP_FOLDER."}
                             {info.lastError && <span className="text-danger"> The last one failed: {info.lastError}</span>}
                         </p>}
+                        {info && info.leftOut && info.leftOut.length > 0 && <div className="alert alert-warning" role="alert" id="backupLeftOut">
+                            The last backup could not read {parts(info.leftOut.length)} and left {info.leftOut.length === 1 ? "it" : "them"} out (also named in its backup.json):
+                            <ul className="mb-0">{info.leftOut.map((line, index) => <li key={index}>{line}</li>)}</ul>
+                        </div>}
                         {info && info.scheduled && <button className="btn btn-primary menu-button" id="backupRun" disabled={this.state.working}
                                 onClick={() => axios.post(API + "/run").then(response => this.setState({info: response.data, done: "A backup was written to " + response.data.folder}))
                                     .catch(error => this.setState({error: message(error, "The backup could not be written")}))}>Write one to the folder now</button>}

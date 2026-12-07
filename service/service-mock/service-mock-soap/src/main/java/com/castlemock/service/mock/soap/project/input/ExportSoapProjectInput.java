@@ -27,9 +27,16 @@ import java.util.Objects;
 public final class ExportSoapProjectInput implements Input {
 
     private final String projectId;
+    private final boolean leaveOutMissing;
 
     private ExportSoapProjectInput(final Builder builder) {
         this.projectId = Objects.requireNonNull(builder.projectId, "projectId");
+        this.leaveOutMissing = builder.leaveOutMissing;
+    }
+
+    /** A resource whose file cannot be read is left out and named, instead of stopping the export (for a backup) */
+    public boolean isLeaveOutMissing() {
+        return leaveOutMissing;
     }
 
     public String getProjectId() {
@@ -41,18 +48,19 @@ public final class ExportSoapProjectInput implements Input {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         final ExportSoapProjectInput that = (ExportSoapProjectInput) o;
-        return Objects.equals(projectId, that.projectId);
+        return leaveOutMissing == that.leaveOutMissing && Objects.equals(projectId, that.projectId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(projectId);
+        return Objects.hash(projectId, leaveOutMissing);
     }
 
     @Override
     public String toString() {
         return "ExportSoapProjectInput{" +
                 "projectId='" + projectId + '\'' +
+                ", leaveOutMissing=" + leaveOutMissing +
                 '}';
     }
 
@@ -62,6 +70,7 @@ public final class ExportSoapProjectInput implements Input {
 
     public static class Builder {
         private String projectId;
+        private boolean leaveOutMissing;
 
         private Builder(){
 
@@ -69,6 +78,11 @@ public final class ExportSoapProjectInput implements Input {
 
         public Builder projectId(final String projectId){
             this.projectId = projectId;
+            return this;
+        }
+
+        public Builder leaveOutMissing(final boolean leaveOutMissing){
+            this.leaveOutMissing = leaveOutMissing;
             return this;
         }
 
