@@ -89,10 +89,19 @@ import java.util.stream.Stream;
  * the branch, and the files of the projects are written again as Castle Mock has them.
  */
 @Component
-public final class MockGit implements RepositoryChangeListener {
+public class MockGit implements RepositoryChangeListener {
 
     public record Status(boolean enabled, String url, String branch, int objects, int pending, int unpushed,
-                         String lastCommit, String lastCommitMessage, Long lastCommitAt, Long lastPushAt, String lastError) {
+                         String lastCommit, String lastCommitMessage, Long lastCommitAt, Long lastPushAt, String lastError,
+                         int pollSeconds, List<Managed> managed) {
+    }
+
+    /**
+     * A project that is managed in git: the folder it is read from, the last change that was
+     * loaded, and the last change that was refused with its reason (empty once a change is loaded).
+     */
+    public record Managed(String kind, String projectId, String name, String folder, String loadedCommit, Long loadedAt,
+                          String refused, String refusedCommit, Long refusedAt) {
     }
 
     private record Pending(Change change, String user, String email, String batch, String operation, boolean restore) {
@@ -104,6 +113,8 @@ public final class MockGit implements RepositoryChangeListener {
     private static final String README = "README.md";
     private static final int MAX_LINES = 30;
     private static final int RETRY_MINUTES = 5;
+    private static final String MANAGED_FILE = "git-managed.txt";
+    private static final Map<String, String> PROJECT_TYPES = Map.of("rest", "RestProjectFile", "soap", "SoapProjectFile");
 
     private final boolean enabled;
     private final String url;
@@ -118,6 +129,13 @@ public final class MockGit implements RepositoryChangeListener {
     private final ConcurrentLinkedQueue<Pending> queue = new ConcurrentLinkedQueue<>();
     private final AtomicBoolean planned = new AtomicBoolean();
     private final Map<String, String> emailOfUser = new ConcurrentHashMap<>();
+    private final Map<String, Restorer> restorers = new ConcurrentHashMap<>();
+    /** The keys of the projects that are managed in git, as GitTree has them */
+    private final Set<String> managed = ConcurrentHashMap.newKeySet();
+    private final Map<String, Managed> loads = new ConcurrentHashMap<>();
+    private final int poll;
+    /** Something changed since the last load: the branch, or an object in Castle Mock (a restore, for example) */
+    private final AtomicBoolean reload = new AtomicBoolean(true);
 
     // Used by the one thread of the executor only
     private Git git;
@@ -138,9 +156,10 @@ public final class MockGit implements RepositoryChangeListener {
                    @Value("${castlemock.git.username:castlemock}") final String username,
                    @Value("${castlemock.git.token:}") final String token,
                    @Value("${castlemock.git.delay:10}") final int delay,
+                   @Value("${castlemock.git.poll:60}") final int poll,
                    final ObjectProvider<MockBackup> mockBackup,
                    final ObjectProvider<ServiceProcessor> serviceProcessor) {
-        this(Path.of(baseFileDirectory, "git"), url, branch, username, token, delay,
+        this(Path.of(baseFileDirectory, "git"), url, branch, username, token, delay, poll,
                 type -> mockBackup.getObject().contents(type),
                 (type, id) -> mockBackup.getObject().attachment(type, id),
                 user -> {
@@ -151,7 +170,7 @@ public final class MockGit implements RepositoryChangeListener {
     }
 
     MockGit(final Path folder, final String url, final String branch, final String username, final String token,
-            final int delay, final Function<String, Map<String, String>> contents,
+            final int delay, final int poll, final Function<String, Map<String, String>> contents,
             final java.util.function.BiFunction<String, String, String> attachments,
             final Function<String, String> emails) {
         this.folder = folder;
@@ -161,6 +180,7 @@ public final class MockGit implements RepositoryChangeListener {
         this.credentials = token == null || token.isBlank() ? null
                 : new UsernamePasswordCredentialsProvider(username == null || username.isBlank() ? "castlemock" : username.trim(), token.trim());
         this.delay = Math.max(0, delay);
+        this.poll = Math.max(5, poll);
         this.contents = contents;
         this.attachments = attachments;
         this.emails = emails;
@@ -174,6 +194,7 @@ public final class MockGit implements RepositoryChangeListener {
             return thread;
         });
         LOGGER.info("Every project is written to the git repository {}, branch {}", shown(this.url), this.branch);
+        readManaged();
     }
 
     /** The repositories have read their files: the first full write, and the retries from now on */
@@ -183,6 +204,8 @@ public final class MockGit implements RepositoryChangeListener {
             executor.execute(() -> guarded("The first write to the git repository", this::everything));
             executor.scheduleWithFixedDelay(() -> guarded("The retry of the write to the git repository", this::retry),
                     RETRY_MINUTES, RETRY_MINUTES, TimeUnit.MINUTES);
+            executor.scheduleWithFixedDelay(() -> guarded("The read of the git repository", this::poll),
+                    poll, poll, TimeUnit.SECONDS);
         }
     }
 
@@ -201,8 +224,86 @@ public final class MockGit implements RepositoryChangeListener {
     }
 
     public Status status() {
+        final List<Managed> list = managed.stream()
+                .map(key -> loads.getOrDefault(key, new Managed(kindOf(key), idOf(key), null, null, null, null, null, null, null)))
+                .sorted(Comparator.comparing((Managed one) -> one.name() == null ? one.projectId() : one.name(), String.CASE_INSENSITIVE_ORDER))
+                .toList();
         return new Status(enabled, enabled ? shown(url) : null, enabled ? branch : null,
-                objects, queue.size(), unpushed, lastCommit, lastCommitMessage, lastCommitAt, lastPushAt, lastError);
+                objects, queue.size(), unpushed, lastCommit, lastCommitMessage, lastCommitAt, lastPushAt, lastError,
+                poll, list);
+    }
+
+    /** Whether the project is managed in git: it is loaded from the repository and not changed on its page */
+    public boolean managed(final String kind, final String projectId) {
+        final String type = kind == null ? null : PROJECT_TYPES.get(kind.toLowerCase(java.util.Locale.ROOT));
+        return enabled && type != null && projectId != null && managed.contains(GitTree.key(type, projectId));
+    }
+
+    /** The folder of a project in the repository, when it is known */
+    public String folder(final String kind, final String projectId) {
+        final String type = kind == null ? null : PROJECT_TYPES.get(kind.toLowerCase(java.util.Locale.ROOT));
+        final Managed one = type == null ? null : loads.get(GitTree.key(type, projectId));
+        return one == null ? null : one.folder();
+    }
+
+    /**
+     * Marks a project as managed in git, or not any more. When it is marked, Castle Mock writes
+     * it once more as it has it, and from then on it is loaded from the branch. When the mark is
+     * taken away, Castle Mock writes it again after each change, as every other project.
+     * Waits until it is done, for at most two minutes.
+     *
+     * @throws IllegalArgumentException when there is no such project
+     */
+    public Status manage(final String kind, final String projectId, final boolean on) {
+        if (!enabled) {
+            throw new IllegalStateException("There is no git repository: it is the setting CASTLEMOCK_GIT_URL");
+        }
+        final String type = kind == null ? null : PROJECT_TYPES.get(kind.toLowerCase(java.util.Locale.ROOT));
+        if (type == null || projectId == null) {
+            throw new IllegalArgumentException("The kind of a project is rest or soap");
+        }
+        final String key = GitTree.key(type, projectId);
+        final Future<?> done = executor.submit(() -> {
+            if (on && !contents.apply(type).containsKey(projectId)) {
+                throw new IllegalArgumentException("There is no " + kind.toUpperCase(java.util.Locale.ROOT) + " project " + projectId);
+            }
+            open();
+            if (on) {
+                // The repository gets the project as Castle Mock has it, and gives it from now on
+                managed.remove(key);
+                try {
+                    integrate();
+                } catch (GitAPIException | IOException exception) {
+                    lastError = new java.util.Date() + ": " + reason(exception);
+                }
+                full("Castle Mock wrote every project");
+                managed.add(key);
+                writeManaged();
+                load();
+            } else {
+                managed.remove(key);
+                loads.remove(key);
+                writeManaged();
+                full("Castle Mock wrote every project");
+            }
+            guarded("The push to the git repository", () -> push(true));
+            return null;
+        });
+        try {
+            done.get(2, TimeUnit.MINUTES);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        } catch (java.util.concurrent.ExecutionException exception) {
+            if (exception.getCause() instanceof IllegalArgumentException refused) {
+                throw refused;
+            }
+            throw new IllegalStateException(reason(exception.getCause()), exception.getCause());
+        } catch (java.util.concurrent.TimeoutException exception) {
+            // It goes on; the status says how far it is
+        }
+        LOGGER.info("The {} project {} is {}", kind.toUpperCase(java.util.Locale.ROOT), projectId,
+                on ? "managed in git from now on" : "not managed in git any more");
+        return status();
     }
 
     /**
@@ -224,6 +325,11 @@ public final class MockGit implements RepositoryChangeListener {
         return status();
     }
 
+    /** For tests: reads the branch now, as the timer does, and waits for it */
+    void pollNow() throws Exception {
+        executor.submit(() -> guarded("The read of the git repository", this::poll)).get(1, TimeUnit.MINUTES);
+    }
+
     /** For tests: writes the collected changes now and waits for it */
     void flush() throws Exception {
         executor.submit(() -> guarded("The write of a change to the git repository", () -> written(true))).get(1, TimeUnit.MINUTES);
@@ -238,7 +344,8 @@ public final class MockGit implements RepositoryChangeListener {
 
     @Override
     public void register(final String type, final Restorer restorer) {
-        // Nothing is read from git into Castle Mock
+        // For the projects that are managed in git
+        restorers.put(type, restorer);
     }
 
     @Override
@@ -256,6 +363,10 @@ public final class MockGit implements RepositoryChangeListener {
         final String user = authentication == null ? SYSTEM_NAME
                 : authentication instanceof AnonymousAuthenticationToken || authentication.getName() == null
                 ? SYSTEM_NAME + " (mock call)" : authentication.getName();
+        if (!user.equals(SYSTEM_NAME + " (mock call)")) {
+            // What a mock call counts is not loaded from git
+            reload.set(true);
+        }
         queue.add(new Pending(change, user, email(user), call == null ? null : call.batch(),
                 call == null ? null : call.operation(), call != null && call.restore()));
         if (planned.compareAndSet(false, true)) {
@@ -305,6 +416,33 @@ public final class MockGit implements RepositoryChangeListener {
         }
     }
 
+    /** What was merged into the branch: loaded into the projects that are managed in git */
+    private void poll() throws Exception {
+        if (managed.isEmpty()) {
+            return;
+        }
+        if (git == null) {
+            everything();
+            return;
+        }
+        final boolean changed;
+        try {
+            changed = integrate();
+        } catch (GitAPIException | IOException exception) {
+            lastError = new java.util.Date() + ": " + reason(exception);
+            return;
+        }
+        if (changed) {
+            full("Castle Mock wrote every project after the branch was changed in the repository");
+        }
+        if (changed || reload.get()) {
+            load();
+        }
+        if (unpushed > 0) {
+            push(true);
+        }
+    }
+
     /** Opens the folder, takes what is in the repository, writes every project and pushes */
     private void everything() throws Exception {
         open();
@@ -317,6 +455,7 @@ public final class MockGit implements RepositoryChangeListener {
         }
         queue.clear();
         full("Castle Mock wrote every project");
+        load();
         push(true);
     }
 
@@ -345,7 +484,12 @@ public final class MockGit implements RepositoryChangeListener {
     }
 
     // False when an object could not be placed, so that everything is written again
-    private boolean commit(final List<Pending> group) throws GitAPIException, IOException {
+    private boolean commit(final List<Pending> all) throws GitAPIException, IOException {
+        // A project that is managed in git is written by the repository, not here
+        final List<Pending> group = managed.isEmpty() ? all : all.stream().filter(one -> !inManaged(one.change())).toList();
+        if (group.isEmpty()) {
+            return true;
+        }
         final List<String> lines = new ArrayList<>();
         final List<Pending> writes = new ArrayList<>(group.stream().filter(one -> one.change().after() != null)
                 .sorted(Comparator.comparingInt(one -> GitTree.TYPES.get(one.change().type()).depth())).toList());
@@ -396,6 +540,21 @@ public final class MockGit implements RepositoryChangeListener {
         return complete;
     }
 
+    private boolean inManaged(final Change change) {
+        final String key = GitTree.key(change.type(), change.id());
+        String project = tree.projectOf(key);
+        if (project == null) {
+            final State state = change.after() != null ? change.after() : change.before();
+            try {
+                final String parent = state == null ? null : GitTree.parentKey(change.type(), state.content());
+                project = GitTree.TYPES.get(change.type()).parentType() == null ? key : parent == null ? null : tree.projectOf(parent);
+            } catch (IllegalArgumentException exception) {
+                project = null;
+            }
+        }
+        return project != null && managed.contains(project);
+    }
+
     private String line(final Pending one, final String verb, final String key) {
         final GitTree.Type info = GitTree.TYPES.get(one.change().type());
         final String operation = one.operation() == null ? "" : one.operation();
@@ -409,8 +568,19 @@ public final class MockGit implements RepositoryChangeListener {
     private void full(final String message) throws GitAPIException, IOException {
         tree.scan();
         final Set<String> present = new HashSet<>();
+        final Stored all = stored();
+        for (final String key : tree.keys()) {
+            final String project = tree.projectOf(key);
+            if (project != null && managed.contains(project)) {
+                present.add(key);
+            }
+        }
         for (final String type : GitTree.TYPES.keySet()) {
-            for (final Map.Entry<String, String> stored : contents.apply(type).entrySet()) {
+            for (final Map.Entry<String, String> stored : all.contents().get(type).entrySet()) {
+                final String project = all.projectOf(GitTree.key(type, stored.getKey()));
+                if (project != null && managed.contains(project)) {
+                    continue;
+                }
                 final String attachment = "SoapResourceFile".equals(type) ? attachments.apply(type, stored.getKey()) : null;
                 try {
                     if (tree.apply(type, stored.getKey(), new State(stored.getValue(), attachment)) != GitTree.Result.NO_PARENT) {
@@ -426,7 +596,7 @@ public final class MockGit implements RepositoryChangeListener {
                 tree.remove(key);
             }
         }
-        tree.prune();
+        tree.prune(managed);
         final Path readme = folder.resolve(README);
         if (!Files.exists(readme)) {
             Files.writeString(readme, """
@@ -436,7 +606,8 @@ public final class MockGit implements RepositoryChangeListener {
                     and every change of a project in Castle Mock is a commit here, with the user who made it as the author.
 
                     The files are a copy. A change made here is not loaded into Castle Mock, and the files of the \
-                    projects are written again as Castle Mock has them.
+                    projects are written again as Castle Mock has them; except for the projects that an \
+                    administrator marked as managed in git: those are loaded from here, and not written by Castle Mock.
                     """, StandardCharsets.UTF_8);
         }
         objects = tree.size();
@@ -465,6 +636,243 @@ public final class MockGit implements RepositoryChangeListener {
         lastCommit = commit.getName().substring(0, 10);
         lastCommitMessage = commit.getShortMessage();
         lastCommitAt = commit.getCommitTime() * 1000L;
+    }
+
+    // ------------------------------------------------------------------ the projects managed in git
+
+    /** Every stored object of every type, and the project of each, by the parents they name */
+    private record Stored(Map<String, Map<String, String>> contents, Map<String, String> parents) {
+
+        String projectOf(final String key) {
+            String current = key;
+            for (int depth = 0; current != null && depth < 8; depth++) {
+                final String parent = parents.get(current);
+                if (parent == null) {
+                    return parents.containsKey(current) ? current : null;
+                }
+                current = parent;
+            }
+            return null;
+        }
+    }
+
+    private Stored stored() {
+        final Map<String, Map<String, String>> all = new LinkedHashMap<>();
+        final Map<String, String> parents = new java.util.HashMap<>();
+        for (final String type : GitTree.TYPES.keySet()) {
+            final Map<String, String> ofType = contents.apply(type);
+            all.put(type, ofType);
+            for (final Map.Entry<String, String> one : ofType.entrySet()) {
+                String parent;
+                try {
+                    parent = GitTree.parentKey(type, one.getValue());
+                } catch (IllegalArgumentException exception) {
+                    parent = null;
+                }
+                parents.put(GitTree.key(type, one.getKey()), parent);
+            }
+        }
+        return new Stored(all, parents);
+    }
+
+    /** Loads every project that is managed in git from the folder, where it differs from what Castle Mock has */
+    private void load() {
+        if (managed.isEmpty()) {
+            return;
+        }
+        reload.set(false);
+        final Stored all = stored();
+        for (final String project : List.copyOf(managed)) {
+            try {
+                load(project, all);
+            } catch (RuntimeException exception) {
+                refuse(project, reason(exception));
+            }
+        }
+    }
+
+    private void load(final String project, final Stored all) {
+        final Map<String, GitTree.Found> found;
+        try {
+            found = tree.read(project);
+        } catch (IllegalArgumentException exception) {
+            refuse(project, exception.getMessage());
+            return;
+        }
+        final Map<String, State> current = new LinkedHashMap<>();
+        all.contents().forEach((type, ofType) -> ofType.forEach((id, content) -> {
+            final String key = GitTree.key(type, id);
+            if (project.equals(all.projectOf(key))) {
+                current.put(key, new State(content, "SoapResourceFile".equals(type) ? attachments.apply(type, id) : null));
+            }
+        }));
+        final Map<String, State> wanted = new LinkedHashMap<>();
+        for (final Map.Entry<String, GitTree.Found> one : found.entrySet()) {
+            final GitTree.Found object = one.getValue();
+            if (!current.containsKey(one.getKey()) && all.parents().containsKey(one.getKey())) {
+                refuse(project, object.path() + ": the id " + object.id() + " is an object of another project. Every object has an id of its own");
+                return;
+            }
+            final Restorer restorer = restorers.get(object.type());
+            if (restorer == null) {
+                refuse(project, object.path() + ": Castle Mock cannot load this object now");
+                return;
+            }
+            final State state;
+            try {
+                final State loaded = GitTree.stored(object, current.get(one.getKey()));
+                state = new State(restorer.check(loaded), loaded.attachment());
+            } catch (RuntimeException exception) {
+                final String text = exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage();
+                refuse(project, text.startsWith(object.path()) ? text : object.path() + ": " + text);
+                return;
+            }
+            final State before = current.get(one.getKey());
+            if (before == null || !GitTree.comparable(object.type(), state).equals(GitTree.comparable(object.type(), before))) {
+                wanted.put(one.getKey(), state);
+            }
+        }
+        final List<String> removed = current.keySet().stream().filter(key -> !found.containsKey(key)).toList();
+        final String[] commit = lastCommitOf(project);
+        if (wanted.isEmpty() && removed.isEmpty()) {
+            loaded(project, commit, false);
+            return;
+        }
+        final Comparator<String> byDepth = Comparator.comparingInt(key -> GitTree.TYPES.get(typeOf(key)).depth());
+        final List<String> written = wanted.keySet().stream().sorted(byDepth).toList();
+        final List<String> deleted = removed.stream().sorted(byDepth.reversed()).toList();
+        final org.springframework.security.core.context.SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                "git: " + (commit[1] == null ? SYSTEM_NAME : commit[1]), null, List.of()));
+        SecurityContextHolder.setContext(context);
+        final boolean started = ChangeContext.begin("LoadFromGit", false);
+        try {
+            for (final String key : written) {
+                restorers.get(typeOf(key)).restore(wanted.get(key));
+            }
+            for (final String key : deleted) {
+                restorers.get(typeOf(key)).delete(idOf(key));
+            }
+        } catch (RuntimeException exception) {
+            // Back to what it was: the project stays as it was
+            for (final String key : written.reversed()) {
+                try {
+                    if (current.containsKey(key)) {
+                        restorers.get(typeOf(key)).restore(current.get(key));
+                    } else {
+                        restorers.get(typeOf(key)).delete(idOf(key));
+                    }
+                } catch (RuntimeException again) {
+                    LOGGER.warn("The object {} could not be brought back after a load from git that did not succeed: {}", key, reason(again));
+                }
+            }
+            for (final String key : deleted.reversed()) {
+                try {
+                    restorers.get(typeOf(key)).restore(current.get(key));
+                } catch (RuntimeException again) {
+                    LOGGER.warn("The object {} could not be brought back after a load from git that did not succeed: {}", key, reason(again));
+                }
+            }
+            refuse(project, "The change could not be loaded: " + reason(exception));
+            return;
+        } finally {
+            if (started) {
+                ChangeContext.end();
+            }
+            SecurityContextHolder.clearContext();
+        }
+        final long added = written.stream().filter(key -> !current.containsKey(key)).count();
+        LOGGER.info("The {} project {} was loaded from the git commit {} by {}: {} objects changed, {} added, {} deleted",
+                kindOf(project).toUpperCase(java.util.Locale.ROOT), tree.path(project), commit[0], commit[1],
+                written.size() - added, added, deleted.size());
+        loaded(project, commit, true);
+    }
+
+    private void loaded(final String project, final String[] commit, final boolean changed) {
+        final Managed before = loads.get(project);
+        final boolean same = before != null && before.refused() == null;
+        loads.put(project, new Managed(kindOf(project), idOf(project), name(project), tree.folder(project),
+                changed || !same ? commit[0] : before.loadedCommit(),
+                changed || !same ? Long.valueOf(System.currentTimeMillis()) : before.loadedAt(), null, null, null));
+    }
+
+    private void refuse(final String project, final String reason) {
+        final String[] commit = lastCommitOf(project);
+        final Managed before = loads.get(project);
+        final boolean again = before != null && reason.equals(before.refused()) && java.util.Objects.equals(commit[0], before.refusedCommit());
+        if (!again) {
+            LOGGER.warn("The change of the git repository for the {} project {} (commit {}) is not loaded, the project stays as it was: {}",
+                    kindOf(project).toUpperCase(java.util.Locale.ROOT), name(project), commit[0], reason);
+        }
+        loads.put(project, new Managed(kindOf(project), idOf(project), name(project), tree == null ? null : tree.folder(project),
+                before == null ? null : before.loadedCommit(), before == null ? null : before.loadedAt(), reason, commit[0],
+                again ? before.refusedAt() : Long.valueOf(System.currentTimeMillis())));
+    }
+
+    private String name(final String project) {
+        final String path = tree == null ? null : tree.path(project);
+        if (path != null) {
+            return path;
+        }
+        final Managed before = loads.get(project);
+        return before == null ? null : before.name();
+    }
+
+    /** The last commit that changed the folder of the project: its short id and its author */
+    private String[] lastCommitOf(final String project) {
+        final String folder = tree == null ? null : tree.folder(project);
+        if (git == null || folder == null) {
+            return new String[]{null, null};
+        }
+        try {
+            for (final RevCommit commit : git.log().addPath(folder).setMaxCount(1).call()) {
+                return new String[]{commit.getName().substring(0, 10), commit.getAuthorIdent().getName()};
+            }
+        } catch (GitAPIException | RuntimeException exception) {
+            // Without the commit
+        }
+        return new String[]{null, null};
+    }
+
+    private static String typeOf(final String key) {
+        return key.substring(0, key.indexOf(':'));
+    }
+
+    private static String idOf(final String key) {
+        return key.substring(key.indexOf(':') + 1);
+    }
+
+    private static String kindOf(final String key) {
+        return GitTree.TYPES.get(typeOf(key)).kind();
+    }
+
+    private void readManaged() {
+        final Path file = folder.resolveSibling(MANAGED_FILE);
+        if (!Files.isRegularFile(file)) {
+            return;
+        }
+        try {
+            for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+                final String[] parts = line.trim().split("/", 2);
+                if (parts.length == 2 && PROJECT_TYPES.containsKey(parts[0]) && !parts[1].isBlank()) {
+                    managed.add(GitTree.key(PROJECT_TYPES.get(parts[0]), parts[1].trim()));
+                }
+            }
+        } catch (IOException exception) {
+            LOGGER.warn("The projects that are managed in git could not be read from {}: {}", file, exception.toString());
+        }
+        if (!managed.isEmpty()) {
+            LOGGER.info("{} projects are managed in git", managed.size());
+        }
+    }
+
+    private void writeManaged() throws IOException {
+        final Path file = folder.resolveSibling(MANAGED_FILE);
+        final Path temporary = folder.resolveSibling(MANAGED_FILE + ".tmp");
+        final StringBuilder text = new StringBuilder("# The projects that are managed in git: kind/id. Changed on the page Projects in git\n");
+        managed.stream().sorted().forEach(key -> text.append(kindOf(key)).append('/').append(idOf(key)).append('\n'));
+        Files.writeString(temporary, text, StandardCharsets.UTF_8);
+        Files.move(temporary, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
     }
 
     // ------------------------------------------------------------------ git
@@ -534,17 +942,17 @@ public final class MockGit implements RepositoryChangeListener {
      * put on top of it; when that is not possible they are left out, and the full write that
      * follows brings the files to what Castle Mock has.
      */
-    private void integrate() throws GitAPIException, IOException {
+    private boolean integrate() throws GitAPIException, IOException {
         final Repository repository = git.getRepository();
         final Collection<Ref> heads = Git.lsRemoteRepository().setRemote(url).setHeads(true).setCredentialsProvider(credentials).call();
         if (heads.stream().noneMatch(ref -> ref.getName().equals("refs/heads/" + branch))) {
-            return;
+            return false;
         }
         git.fetch().setRemote("origin").setCredentialsProvider(credentials).call();
         final ObjectId remote = repository.resolve("refs/remotes/origin/" + branch);
         final ObjectId local = repository.resolve("refs/heads/" + branch);
         if (remote == null || remote.equals(local)) {
-            return;
+            return false;
         }
         if (local == null) {
             final RefUpdate update = repository.updateRef("refs/heads/" + branch);
@@ -554,7 +962,7 @@ public final class MockGit implements RepositoryChangeListener {
         } else {
             try (RevWalk walk = new RevWalk(repository)) {
                 if (walk.isMergedInto(walk.parseCommit(remote), walk.parseCommit(local))) {
-                    return;
+                    return false;
                 }
             }
             // The folder has to be as the last commit for a rebase
@@ -579,6 +987,7 @@ public final class MockGit implements RepositoryChangeListener {
         }
         tree.scan();
         unpushed = ahead();
+        return true;
     }
 
     private void push(final boolean first) throws GitAPIException, IOException {
@@ -603,6 +1012,7 @@ public final class MockGit implements RepositoryChangeListener {
         if (behind && first) {
             integrate();
             full("Castle Mock wrote every project after the branch was changed in the repository");
+            load();
             push(false);
             return;
         }

@@ -76,7 +76,14 @@ class OwnerTeam extends PureComponent {
                         {access.canChange ? " You can change it." : " Everybody sees the project and calls its mocks."}
                     </dd>
                 </dl>}
-                {access.message && <div className="alert alert-warning" role="alert" id="ownerMessage">{access.message}</div>}
+                {access.managedInGit && <dl className="row">
+                    <dt className="col-sm-2 content-title">Managed in git</dt>
+                    <dd className="col-sm-9" id="managedInGit">
+                        <Badge bg="info" text="dark" id="managedInGitBadge">Managed in git</Badge>{" "}
+                        {access.gitUrl}, branch {access.gitBranch}{access.gitFolder ? ", folder " + access.gitFolder : ""}
+                    </dd>
+                </dl>}
+                {access.message && <div className={"alert " + (access.managedInGit ? "alert-info" : "alert-warning")} role="alert" id="ownerMessage">{access.message}</div>}
             </div>
         );
     }

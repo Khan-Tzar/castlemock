@@ -101,6 +101,37 @@ public class FileRepositorySupport {
         }
     }
 
+    /**
+     * Reads an object from a file that a person wrote: a value that does not fit its field
+     * (a word where a number belongs, an unknown choice) is refused instead of left out.
+     */
+    @SuppressWarnings("unchecked")
+    public <T> T parseStrict(final Class<T> entityClass, final String content){
+        try {
+            final JAXBContext jaxbContext = JAXBContext.newInstance(entityClass, HttpHeaderFile.class, HttpParameterFile.class);
+            final Unmarshaller unmarshaller = jaxbContext.createUnmarshaller();
+            unmarshaller.setEventHandler(event -> event.getSeverity() == javax.xml.bind.ValidationEvent.WARNING);
+            return (T) unmarshaller.unmarshal(new java.io.StringReader(content));
+        } catch (JAXBException e) {
+            throw new IllegalArgumentException(rootMessage(e), e);
+        }
+    }
+
+    /**
+     * The content of the file that {@link #save(Object, String)} writes for an object.
+     */
+    public <T> String write(final T type){
+        try {
+            final Marshaller marshaller = JAXBContext.newInstance(type.getClass()).createMarshaller();
+            marshaller.setProperty(Marshaller.JAXB_FORMATTED_OUTPUT, true);
+            final java.io.StringWriter writer = new java.io.StringWriter();
+            marshaller.marshal(type, writer);
+            return writer.toString();
+        } catch (JAXBException e) {
+            throw new IllegalArgumentException(rootMessage(e), e);
+        }
+    }
+
     public void save(final String directory, final String filename, final String data){
         final Path path = FileSystems.getDefault().getPath(directory);
         this.createDirectory(path);

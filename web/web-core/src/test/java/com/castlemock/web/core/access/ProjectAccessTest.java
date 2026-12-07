@@ -166,6 +166,40 @@ class ProjectAccessTest {
         assertEquals("Loans", teams.myTeam());
     }
 
+    @Test
+    @DisplayName("A project managed in git is not changed on its pages, also not by an administrator; the others stay as they are")
+    void testManagedInGit() {
+        projects(project("p1", "Payments", true), project("p2", null, false));
+        final com.castlemock.web.core.git.MockGit mockGit = mock(com.castlemock.web.core.git.MockGit.class);
+        when(mockGit.managed("rest", "p1")).thenReturn(true);
+        when(mockGit.folder("rest", "p1")).thenReturn("rest/Project p1");
+        when(mockGit.status()).thenReturn(new com.castlemock.web.core.git.MockGit.Status(true, "https://git.example.com/mocks.git",
+                "main", 0, 0, 0, null, null, null, null, null, 60, List.of()));
+        projectAccess.setMockGit(mockGit);
+
+        login("admin", null, Role.ADMIN);
+        final ProjectAccess.Refused refused = assertThrows(ProjectAccess.Refused.class,
+                () -> projectAccess.requireNotManaged("rest", "p1"));
+        assertEquals("PROJECT_IN_GIT", refused.getCode());
+        assertEquals("The project \"Project p1\" is managed in git: it is changed in the repository https://git.example.com/mocks.git, "
+                + "branch main, folder rest/Project p1, and loaded from there. It is not changed on this page.", refused.getMessage());
+        final ProjectAccess.Access access = projectAccess.access("rest", "p1").orElseThrow();
+        assertTrue(access.managedInGit());
+        assertFalse(access.canChange());
+        assertFalse(access.canSetOwner());
+        assertEquals("rest/Project p1", access.gitFolder());
+        assertEquals(refused.getMessage(), access.message());
+        assertDoesNotThrow(() -> projectAccess.requireNotManaged("rest", "p2"));
+        assertTrue(projectAccess.access("rest", "p2").orElseThrow().canChange());
+        assertFalse(projectAccess.access("rest", "p2").orElseThrow().managedInGit());
+
+        // The owner rule is asked on its own, as before: a fault is set by the owner team only
+        login("lena", "Loans", Role.MODIFIER);
+        assertThrows(ProjectAccess.Refused.class, () -> projectAccess.requireChange("rest", "p1"));
+        login("pia", "Payments", Role.MODIFIER);
+        assertDoesNotThrow(() -> projectAccess.requireChange("rest", "p1"));
+    }
+
     private void login(final String username, final String team, final Role role) {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(username, "x",
                 List.of(new SimpleGrantedAuthority(role.name()))));

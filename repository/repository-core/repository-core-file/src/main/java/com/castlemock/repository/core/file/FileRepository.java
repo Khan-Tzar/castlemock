@@ -149,6 +149,33 @@ public abstract class FileRepository<T extends Saveable<I>, D, I extends Seriali
                 public boolean exists(final String id) {
                     return collection.keySet().stream().anyMatch(key -> String.valueOf(key).equals(id));
                 }
+
+                @Override
+                public String check(final RepositoryChangeListener.State state) {
+                    final T type = fileRepositorySupport.parseStrict(entityClass, state.content());
+                    if(type == null || type.getId() == null){
+                        throw new IllegalArgumentException("The file has no id");
+                    }
+                    checkType(type);
+                    try {
+                        // What the services read: a setting that is missing or has a value that is not allowed fails here
+                        typeConverter.apply(type);
+                    } catch (NullPointerException | IllegalArgumentException | IllegalStateException exception) {
+                        final String field = exception.getMessage();
+                        throw new IllegalArgumentException(field != null && field.matches("[A-Za-z]{1,64}")
+                                ? "the setting <" + field + "> is missing or has a value that is not allowed"
+                                : "the file cannot be loaded: " + (field == null ? exception.getClass().getSimpleName() : field), exception);
+                    }
+                    return fileRepositorySupport.write(type);
+                }
+
+                @Override
+                public void delete(final String id) {
+                    collection.keySet().stream()
+                            .filter(key -> String.valueOf(key).equals(id))
+                            .findFirst()
+                            .ifPresent(FileRepository.this::delete);
+                }
             };
             for(RepositoryChangeListener listener : listeners()){
                 listener.register(name, restorer);

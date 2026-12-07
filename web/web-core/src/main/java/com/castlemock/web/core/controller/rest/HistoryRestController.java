@@ -134,6 +134,7 @@ public class HistoryRestController {
             final boolean project = "PROJECT".equals(entry.level());
             final String projectId = project ? entry.objectId() : entry.projectId();
             final String kind = entry.kind() == null ? null : entry.kind().toLowerCase(Locale.ROOT);
+            projectAccess.requireNotManaged(kind, projectId);
             projectAccess.requireChange(kind, projectId);
             if (project) {
                 final Map<String, String> fields = mockHistory.restoredFields(id);

@@ -63,6 +63,26 @@ public class GitRestController {
         return ResponseEntity.ok(mockGit.writeEverything());
     }
 
+    /** A project to mark as managed in git, or not any more */
+    public record ManagedRequest(String kind, String projectId, boolean managed) {
+    }
+
+    @Operation(summary = "Mark a project as managed in git", description = "A project that is managed in git is loaded from the branch of the repository: a change merged there is loaded into Castle Mock, a change that cannot be loaded is refused with the reason, and the project is not changed on its pages. When it is marked, Castle Mock writes it once more as it has it. With managed false it is written by Castle Mock again, as every other project. Required authorization: Admin.")
+    @RequestMapping(method = RequestMethod.PUT, value = "/managed")
+    @PreAuthorize("hasAuthority('ADMIN')")
+    public @ResponseBody ResponseEntity<MockGit.Status> managed(@org.springframework.web.bind.annotation.RequestBody final ManagedRequest request) {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        LOGGER.info("The user {} marked the {} project {} as {}", authentication == null ? "?" : authentication.getName(),
+                String.valueOf(request.kind()).replaceAll("[\\p{Cntrl}]", "?"), String.valueOf(request.projectId()).replaceAll("[\\p{Cntrl}]", "?"),
+                request.managed() ? "managed in git" : "not managed in git");
+        return ResponseEntity.ok(mockGit.manage(request.kind(), request.projectId(), request.managed()));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> wrong(final IllegalArgumentException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", exception.getMessage()));
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, String>> refused(final IllegalStateException exception) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", exception.getMessage()));

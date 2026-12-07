@@ -82,6 +82,14 @@ final class GitTree {
     private record Rendered(String name, String parentId, String settings, String payload, String extension) {
     }
 
+    /**
+     * An object as a person left it in the folder of a project: its settings with the id of the
+     * folder it is in as its parent, without what a mock call changes and without the body, and
+     * the body or the content of a WSDL as it is. The path is the settings file, for a refusal.
+     */
+    record Found(String type, String id, String path, String settings, String payload) {
+    }
+
     static final Map<String, Type> TYPES = new LinkedHashMap<>();
     private static final Map<String, String> ROOTS = new HashMap<>();
     private static final String SETTINGS = ".settings.xml";
@@ -91,6 +99,9 @@ final class GitTree {
     /** An address can carry a user and a password */
     private static final Set<String> ADDRESSES = Set.of("forwardedEndpoint", "originalEndpoint");
     private static final int MAX_NAME = 100;
+    /** An id is the name of a stored file: nothing that leaves the folder */
+    private static final java.util.regex.Pattern ID = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,64}");
+    private static final Map<String, String> ELEMENTS = new HashMap<>();
 
     static {
         TYPES.put("RestProjectFile", new Type("rest", "project", null, null, 0, null));
@@ -106,6 +117,7 @@ final class GitTree {
         TYPES.forEach((type, info) -> {
             final String element = type.substring(0, type.length() - "File".length());
             ROOTS.put(Character.toLowerCase(element.charAt(0)) + element.substring(1), type);
+            ELEMENTS.put(type, Character.toLowerCase(element.charAt(0)) + element.substring(1));
             if (!info.leaf()) {
                 RESERVED.add(info.level() + ".xml");
             }
@@ -223,7 +235,7 @@ final class GitTree {
      */
     Result apply(final String type, final String id, final State state) {
         final Type info = TYPES.get(type);
-        final Rendered rendered = render(info, state);
+        final Rendered rendered = render(info, state, true);
         final String key = key(type, id);
         final Path siblings;
         final String parentKey;
@@ -331,7 +343,9 @@ final class GitTree {
      * Deletes what is in the folders of the projects and belongs to no object. After every object
      * was written, the folder is then exactly what Castle Mock has.
      */
-    boolean prune() {
+    boolean prune(final Set<String> keptProjects) {
+        final Set<Path> kept = new HashSet<>();
+        keptProjects.stream().map(index::get).filter(java.util.Objects::nonNull).forEach(place -> kept.add(place.home()));
         final Set<Path> owned = new HashSet<>();
         index.values().forEach(place -> place.files().forEach(file -> owned.add(place.home().resolve(file))));
         boolean deleted = false;
@@ -346,6 +360,9 @@ final class GitTree {
                     all = walk.sorted(Comparator.reverseOrder()).toList();
                 }
                 for (final Path path : all) {
+                    if (kept.stream().anyMatch(path::startsWith)) {
+                        continue;
+                    }
                     if (Files.isRegularFile(path) && !owned.contains(path)) {
                         Files.delete(path);
                         deleted = true;
@@ -358,6 +375,274 @@ final class GitTree {
             throw new UncheckedIOException(exception);
         }
         return deleted;
+    }
+
+    // ------------------------------------------------------------------ reading a project back
+
+    /** The project that an object in the folder belongs to, by the folder it is in; null when it is not in the folder */
+    String projectOf(final String key) {
+        final Place place = index.get(key);
+        if (place == null) {
+            return null;
+        }
+        if (TYPES.get(place.type()).parentType() == null) {
+            return key;
+        }
+        for (final Place project : index.values()) {
+            if (TYPES.get(project.type()).parentType() == null && place.home().startsWith(project.home())) {
+                return key(project.type(), project.id());
+            }
+        }
+        return null;
+    }
+
+    /** The folder of a project or another object, from the top of the repository, or null */
+    String folder(final String key) {
+        final Place place = index.get(key);
+        return place == null ? null : relative(place.home());
+    }
+
+    /** The key of the parent that a stored object names, or null for a project */
+    static String parentKey(final String type, final String content) {
+        final Type info = TYPES.get(type);
+        if (info == null || info.parentType() == null) {
+            return null;
+        }
+        return key(info.parentType(), text(parse(content).getDocumentElement(), info.parentField()));
+    }
+
+    /**
+     * Reads the folder of a project as a person left it in the branch, every object of it by its
+     * key. The structure of the folder decides where an object belongs, not what its file says.
+     *
+     * @throws IllegalArgumentException with the reason and the file, when the folder cannot be
+     *                                  loaded: a file that is missing or cannot be read, an id that is used twice
+     */
+    Map<String, Found> read(final String projectKey) {
+        final Place project = index.get(projectKey);
+        if (project == null) {
+            throw new IllegalArgumentException("The folder of the project is not in the branch");
+        }
+        final Map<String, Found> found = new LinkedHashMap<>();
+        container(project.type(), project.home(), null, found);
+        if (!found.containsKey(projectKey)) {
+            throw new IllegalArgumentException(relative(project.home().resolve(TYPES.get(project.type()).level() + ".xml"))
+                    + ": the id of the project was changed. The id of a project stays as it is");
+        }
+        return found;
+    }
+
+    private void container(final String type, final Path folder, final String parentId, final Map<String, Found> found) {
+        final Type info = TYPES.get(type);
+        final Path file = folder.resolve(info.level() + ".xml");
+        if (!Files.isRegularFile(file)) {
+            throw new IllegalArgumentException(relative(folder) + ": the folder has no " + info.level() + ".xml");
+        }
+        final String id = one(type, file, parentId, null, found);
+        for (final Path inside : list(folder)) {
+            if (!Files.isDirectory(inside)) {
+                continue;
+            }
+            final String name = inside.getFileName().toString();
+            String leafType = null;
+            String containerType = null;
+            for (final Map.Entry<String, Type> child : TYPES.entrySet()) {
+                if (type.equals(child.getValue().parentType())) {
+                    if (child.getValue().leaf() && name.equals(child.getValue().leafFolder())) {
+                        leafType = child.getKey();
+                    } else if (!child.getValue().leaf()) {
+                        containerType = child.getKey();
+                    }
+                }
+            }
+            if (leafType != null) {
+                leaves(leafType, inside, id, found);
+            } else if (containerType != null) {
+                container(containerType, inside, id, found);
+            } else {
+                throw new IllegalArgumentException(relative(inside) + ": a " + info.level() + " has no folders but "
+                        + TYPES.values().stream().filter(child -> child.leaf() && type.equals(child.parentType()))
+                        .map(child -> "\"" + child.leafFolder() + "\"").findFirst().orElse("none"));
+            }
+        }
+    }
+
+    private void leaves(final String type, final Path folder, final String parentId, final Map<String, Found> found) {
+        final Type info = TYPES.get(type);
+        final List<Path> files = list(folder);
+        final List<String> bases = new ArrayList<>();
+        for (final Path file : files) {
+            final String name = file.getFileName().toString();
+            if (Files.isDirectory(file)) {
+                throw new IllegalArgumentException(relative(file) + ": the folder \"" + info.leafFolder() + "\" has files only");
+            }
+            if (name.endsWith(SETTINGS)) {
+                bases.add(name.substring(0, name.length() - SETTINGS.length()));
+            }
+        }
+        final Map<String, Path> payloads = new HashMap<>();
+        for (final Path file : files) {
+            final String name = file.getFileName().toString();
+            if (name.endsWith(SETTINGS)) {
+                continue;
+            }
+            final String base = bases.stream()
+                    .filter(one -> name.startsWith(one + ".") && name.indexOf('.', one.length() + 1) < 0)
+                    .findFirst().orElse(null);
+            if (base == null) {
+                throw new IllegalArgumentException(relative(file) + ": the file belongs to no " + info.level()
+                        + ". A " + info.level() + " is <name>" + SETTINGS + " with "
+                        + ("mock response".equals(info.level()) ? "its body in <name>.xml, <name>.json or <name>.txt" : "its content in <name>.wsdl or <name>.xsd"));
+            }
+            if (payloads.put(base, file) != null) {
+                throw new IllegalArgumentException(relative(file) + ": the " + info.level() + " \"" + base + "\" has more than one file next to its settings");
+            }
+        }
+        for (final String base : bases) {
+            final Path payload = payloads.get(base);
+            if (payload == null && !"mock response".equals(info.level())) {
+                throw new IllegalArgumentException(relative(folder.resolve(base + SETTINGS)) + ": the content of the "
+                        + info.level() + " is missing: " + base + ".wsdl or " + base + ".xsd");
+            }
+            one(type, folder.resolve(base + SETTINGS), parentId, payload, found);
+        }
+    }
+
+    private String one(final String type, final Path file, final String parentId, final Path payloadFile, final Map<String, Found> found) {
+        final Type info = TYPES.get(type);
+        final String path = relative(file);
+        final Document document;
+        final String payload;
+        try {
+            document = parse(Files.readString(file, StandardCharsets.UTF_8));
+            payload = payloadFile == null ? null : Files.readString(payloadFile, StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            throw new IllegalArgumentException(path + ": the file cannot be read: " + exception.getMessage(), exception);
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException(path + ": the file is not XML that can be read: "
+                    + exception.getMessage().replace("The stored file could not be read: ", ""), exception);
+        }
+        final Element element = document.getDocumentElement();
+        if (!ELEMENTS.get(type).equals(element.getNodeName())) {
+            throw new IllegalArgumentException(path + ": the file is a <" + element.getNodeName() + ">, a <"
+                    + ELEMENTS.get(type) + "> belongs here");
+        }
+        final String id = text(element, "id");
+        if (id == null || !ID.matcher(id.trim()).matches()) {
+            throw new IllegalArgumentException(path + ": " + (id == null || id.isBlank() ? "the file has no <id>"
+                    : "the id \"" + id + "\" has other characters than letters, digits, - and _ or is longer than 64"));
+        }
+        final String key = key(type, id.trim());
+        final Found same = found.get(key);
+        if (same != null) {
+            throw new IllegalArgumentException(path + ": the id " + id.trim() + " is used by " + same.path()
+                    + " too. Every " + info.level() + " has an id of its own");
+        }
+        for (Node child = element.getFirstChild(); child != null; ) {
+            final Node next = child.getNextSibling();
+            if (child.getNodeType() == Node.ELEMENT_NODE) {
+                final String name = child.getNodeName();
+                if (NOT_WRITTEN.contains(name) || name.equals(info.parentField())
+                        || ("body".equals(name) && payloadFile != null)) {
+                    element.removeChild(child);
+                } else if ("id".equals(name)) {
+                    child.setTextContent(id.trim());
+                }
+            }
+            child = next;
+        }
+        if (info.parentField() != null) {
+            final Element parent = document.createElement(info.parentField());
+            parent.setTextContent(parentId);
+            element.appendChild(parent);
+        }
+        String body = payload;
+        if ("mock response".equals(info.level()) && payloadFile == null) {
+            // The body written in the settings themselves
+            for (Node child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
+                if (child.getNodeType() == Node.ELEMENT_NODE && "body".equals(child.getNodeName())) {
+                    body = child.getTextContent();
+                    element.removeChild(child);
+                    break;
+                }
+            }
+        }
+        found.put(key, new Found(type, id.trim(), path, serialize(document), body));
+        return id.trim();
+    }
+
+    /**
+     * The stored file of an object loaded from the folder: its settings, the body put back, what a
+     * mock call changes and the user and password of an address taken from the object as Castle
+     * Mock has it now (null for a new object).
+     *
+     * @throws IllegalArgumentException when an address hides a user and password that Castle Mock does not have
+     */
+    static State stored(final Found found, final State current) {
+        final Type info = TYPES.get(found.type());
+        final Document document = parse(found.settings());
+        final Element element = document.getDocumentElement();
+        final Element now = current == null ? null : parse(current.content()).getDocumentElement();
+        for (Node child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (child.getNodeType() == Node.ELEMENT_NODE && ADDRESSES.contains(child.getNodeName())
+                    && child.getTextContent().contains("://***@")) {
+                final String before = now == null ? null : text(now, child.getNodeName());
+                if (before == null || !withoutUser(before).equals(child.getTextContent())) {
+                    throw new IllegalArgumentException(found.path() + ": the address in <" + child.getNodeName()
+                            + "> hides a user and password with ***, and Castle Mock has no such address to take them from. "
+                            + "Write the address without *** (with the user and password, or without them)");
+                }
+                child.setTextContent(before);
+            }
+        }
+        for (final String name : NOT_WRITTEN) {
+            final String before = now == null ? null : text(now, name);
+            if (before != null || "SoapOperationFile".equals(found.type()) || "RestMethodFile".equals(found.type())) {
+                final Element kept = document.createElement(name);
+                kept.setTextContent(before == null ? "0" : before);
+                element.appendChild(kept);
+            }
+        }
+        String attachment = null;
+        if ("mock response".equals(info.level())) {
+            if (found.payload() != null) {
+                final Element body = document.createElement("body");
+                body.setTextContent(found.payload());
+                element.appendChild(body);
+            }
+        } else if (info.leaf()) {
+            attachment = found.payload();
+        }
+        return new State(serialize(document), attachment);
+    }
+
+    /** The settings and the body of a stored object as one text, to see whether two states are the same */
+    static String comparable(final String type, final State state) {
+        final Rendered rendered = render(TYPES.get(type), state, false);
+        // The order of the settings does not matter: the loaded ones have the parent at the end
+        final Document document = parse(rendered.settings());
+        final Element element = document.getDocumentElement();
+        final List<Node> children = new ArrayList<>();
+        for (Node child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
+            children.add(child);
+        }
+        children.forEach(element::removeChild);
+        children.stream().filter(child -> child.getNodeType() == Node.ELEMENT_NODE)
+                .sorted(Comparator.comparing(Node::getNodeName)).forEach(element::appendChild);
+        return serialize(document) + "\u0000" + (rendered.payload() == null ? "" : rendered.payload());
+    }
+
+    private String relative(final Path path) {
+        return root.relativize(path).toString().replace('\\', '/');
+    }
+
+    // What is in a folder, without what git and editors keep (names that start with a dot)
+    private static List<Path> list(final Path folder) {
+        try (Stream<Path> inside = Files.list(folder)) {
+            return inside.filter(path -> !path.getFileName().toString().startsWith(".")).sorted().toList();
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
     }
 
     // ------------------------------------------------------------------ helpers
@@ -467,7 +752,7 @@ final class GitTree {
         return text.isEmpty() ? fallback : text;
     }
 
-    private static Rendered render(final Type info, final State state) {
+    private static Rendered render(final Type info, final State state, final boolean hideUsers) {
         final Document document = parse(state.content());
         final Element element = document.getDocumentElement();
         final String name = text(element, "name");
@@ -487,7 +772,7 @@ final class GitTree {
             if (child.getNodeType() == Node.ELEMENT_NODE) {
                 if (NOT_WRITTEN.contains(child.getNodeName()) || ("body".equals(child.getNodeName()) && payload != null)) {
                     element.removeChild(child);
-                } else if (ADDRESSES.contains(child.getNodeName())) {
+                } else if (hideUsers && ADDRESSES.contains(child.getNodeName())) {
                     child.setTextContent(withoutUser(child.getTextContent()));
                 }
             }
