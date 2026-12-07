@@ -17,6 +17,7 @@
 package com.castlemock.web.core.backup;
 
 import com.castlemock.model.core.project.OverviewProject;
+import com.castlemock.model.core.service.project.ExportedProject;
 import com.castlemock.model.core.service.project.ProjectServiceFacade;
 import com.castlemock.repository.backup.RepositoryStores;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,6 +77,28 @@ class MockBackupTest {
     }
 
     @Test
+    @DisplayName("A missing resource or a project that cannot be exported does not stop the backup: it is left out and named")
+    void testLeftOut() throws IOException {
+        projects.put("soap/p2", "<soapExportContainer><project><id>p2</id><name>Bank</name></project><missingWsdl/></soapExportContainer>");
+        projects.put("rest/p3", "<restExportContainer><project><id>p3</id><name>Broken</name></project><broken/></restExportContainer>");
+
+        final ByteArrayOutputStream output = new ByteArrayOutputStream();
+        final MockBackup.Manifest manifest = backup.write(output, "admin");
+        assertEquals(List.of("p1", "p2"), manifest.projects().stream().map(MockBackup.ProjectLine::id).sorted().toList());
+        assertEquals(2, manifest.leftOut().size());
+        assertTrue(manifest.leftOut().stream().anyMatch(line -> line.contains("Bank.wsdl") && line.contains("missing")));
+        assertTrue(manifest.leftOut().stream().anyMatch(line -> line.contains("project Broken (p3) is left out")));
+        assertEquals(manifest.leftOut(), backup.info().leftOut());
+
+        // The plan of the file says what it does not have; the restore works with the rest
+        final MockBackup.Plan plan = backup.plan(new ByteArrayInputStream(output.toByteArray()));
+        assertEquals(manifest.leftOut(), plan.leftOut());
+        assertEquals(List.of(MockBackup.Action.SAME, MockBackup.Action.SAME), plan.projects().stream().map(MockBackup.PlanLine::action).toList());
+        final MockBackup.Restored restored = backup.restore(plan.token(), true, null, "admin");
+        assertEquals(0, restored.projectsAdded() + restored.projectsReplaced());
+    }
+
+    @Test
     @DisplayName("A backup holds the projects, the users and the settings, and restoring it right away changes nothing")
     void testBackupAndSame() throws IOException {
         Files.writeString(data.resolve("contact.properties"), "name=Mock team");
@@ -89,6 +112,7 @@ class MockBackupTest {
         assertEquals(List.of("tina"), manifest.users());
         assertEquals(List.of("contact.properties"), manifest.settings());
         assertEquals(List.of("usage.json"), manifest.files());
+        assertTrue(manifest.leftOut().isEmpty());
 
         final MockBackup.Plan plan = backup.plan(new ByteArrayInputStream(output.toByteArray()));
         assertEquals("admin", plan.createdBy());
@@ -198,6 +222,16 @@ class MockBackupTest {
         @Override
         public Optional<String> exportProject(final String type, final String projectId) {
             return Optional.ofNullable(projects.get(type + "/" + projectId));
+        }
+
+        @Override
+        public Optional<ExportedProject> exportProjectForBackup(final String type, final String projectId) {
+            final String project = projects.get(type + "/" + projectId);
+            if (project != null && project.contains("<broken/>")) {
+                throw new IllegalStateException("Unable to find the following file: x.xml");
+            }
+            return Optional.ofNullable(project).map(content -> new ExportedProject(content,
+                    content.contains("<missingWsdl/>") ? List.of("The WSDL resource Bank.wsdl (r1) of the SOAP project Bank (p2) is left out: the file of its content is missing") : List.of()));
         }
 
         @Override
