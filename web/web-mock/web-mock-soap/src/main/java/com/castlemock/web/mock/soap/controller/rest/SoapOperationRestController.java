@@ -16,6 +16,9 @@
 
 package com.castlemock.web.mock.soap.controller.rest;
 
+import com.castlemock.model.core.rule.ResponseRules;
+import com.castlemock.service.mock.soap.project.input.ChangeSoapOperationRuleInput;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import com.castlemock.model.core.ServiceProcessor;
 import com.castlemock.model.mock.soap.domain.SoapOperation;
 import com.castlemock.service.mock.soap.project.input.ReadSoapOperationInput;
@@ -141,6 +144,43 @@ public class SoapOperationRestController extends AbstractRestController {
     @Autowired(required = false)
     public void setResponseChoiceCounter(final ResponseChoiceCounter responseChoiceCounter) {
         this.responseChoiceCounter = responseChoiceCounter;
+    }
+
+
+    @Operation(summary = "Add a response by test data",
+            description = "A request whose value in the field (an XPath of the body, or a query parameter) is the value gets the chosen mock response, "
+                    + "switched on or not. A rule for the same field and value is replaced. Required authorization: Modifier or Admin.")
+    @RequestMapping(method = RequestMethod.POST, value = "/project/{projectId}/port/{portId}/operation/{operationId}/rule")
+    @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
+    public @ResponseBody
+    ResponseEntity<SoapOperation> addRule(@PathVariable(value = "projectId") final String projectId,
+                                          @PathVariable(value = "portId") final String portId,
+                                          @PathVariable(value = "operationId") final String operationId,
+                                          @RequestBody final ResponseRules.Request request) {
+        final UpdateSoapOperationOutput output = super.serviceProcessor.process(
+                new ChangeSoapOperationRuleInput(projectId, portId, operationId, request, null));
+        if (responseChoiceCounter != null && output.getOperation().isPresent()) {
+            responseChoiceCounter.count(ResponseChoiceCounter.Way.RULE_SET);
+        }
+        return output.getOperation().map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @Operation(summary = "Remove a response by test data", description = "Required authorization: Modifier or Admin.")
+    @RequestMapping(method = RequestMethod.DELETE, value = "/project/{projectId}/port/{portId}/operation/{operationId}/rule/{ruleId}")
+    @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
+    public @ResponseBody
+    ResponseEntity<SoapOperation> removeRule(@PathVariable(value = "projectId") final String projectId,
+                                             @PathVariable(value = "portId") final String portId,
+                                             @PathVariable(value = "operationId") final String operationId,
+                                             @PathVariable(value = "ruleId") final String ruleId) {
+        final UpdateSoapOperationOutput output = super.serviceProcessor.process(
+                new ChangeSoapOperationRuleInput(projectId, portId, operationId, null, ruleId));
+        return output.getOperation().map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @ExceptionHandler(ResponseRules.RuleException.class)
+    public ResponseEntity<java.util.Map<String, String>> ruleRefused(final ResponseRules.RuleException exception) {
+        return ResponseEntity.badRequest().body(java.util.Map.of("message", exception.getMessage()));
     }
 
 }

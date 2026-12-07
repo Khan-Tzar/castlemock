@@ -15,6 +15,9 @@
 
 package com.castlemock.web.core.scenario;
 
+import com.castlemock.model.core.http.HttpParameter;
+import com.castlemock.model.core.rule.ResponseRule;
+import com.castlemock.model.core.rule.ResponseRules;
 import com.castlemock.model.core.http.HttpHeader;
 import com.castlemock.model.core.http.HttpParameter;
 import com.castlemock.web.core.fault.MockFaults;
@@ -34,7 +37,8 @@ import java.util.function.Predicate;
  * The response of one call when it is not left to the strategy of the operation or method:
  * <ol>
  * <li>the request names its response with a header ({@link MockScenario}), or</li>
- * <li>the caller has a temporary response ({@link TemporaryResponses}).</li>
+ * <li>the caller has a temporary response ({@link TemporaryResponses}), or</li>
+ * <li>a rule of the operation or method matches a value of the request ({@link ResponseRule}).</li>
  * </ol>
  * A call with neither is not touched here: it is answered by the strategy, as it always was.
  */
@@ -91,6 +95,19 @@ public class MockChoice {
                                   final String targetId, final String targetText, final List<T> responses,
                                   final Function<T, String> id, final Function<T, String> name,
                                   final Predicate<T> enabled) {
+        return choose(kind, headers, request, targetId, targetText, responses, id, name, enabled, List.of(), null, List.of());
+    }
+
+    /**
+     * @param rules      The response rules of the operation or method
+     * @param body       The body of the request (the SOAP envelope), for the rules
+     * @param parameters The query parameters of the request, for the rules
+     */
+    public <T> Optional<T> choose(final String kind, final Collection<HttpHeader> headers, final HttpServletRequest request,
+                                  final String targetId, final String targetText, final List<T> responses,
+                                  final Function<T, String> id, final Function<T, String> name,
+                                  final Predicate<T> enabled, final List<ResponseRule> rules, final String body,
+                                  final Collection<HttpParameter> parameters) {
         final Optional<String> asked = scenario.requested(headers);
         if (asked.isPresent()) {
             final T named = MockScenario.find(responses, name, enabled, asked.get())
@@ -113,6 +130,21 @@ public class MockChoice {
                         + " for " + temporary.get().caller());
             }
             return response;
+        }
+        // A rule by test data: the response of the first rule that the request matches. A rule
+        // whose response was deleted is passed over
+        if (rules != null && !rules.isEmpty()) {
+            final Optional<ResponseRule> rule = ResponseRules.first(rules.stream()
+                    .filter(candidate -> responses.stream().anyMatch(response -> candidate.getMockResponseId().equals(id.apply(response))))
+                    .toList(), body, parameters);
+            if (rule.isPresent()) {
+                counter.count(ResponseChoiceCounter.Way.RULE);
+                request.setAttribute(CHOSEN_BY, "the rule " + rule.get().getLabel() + " = " + rule.get().getValue()
+                        + (rule.get().getCreatedBy() == null ? "" : " of " + rule.get().getCreatedBy()));
+                return responses.stream()
+                        .filter(candidate -> rule.get().getMockResponseId().equals(id.apply(candidate)))
+                        .findFirst();
+            }
         }
         // A share of the calls of an operation or method with that fault gets its chosen response.
         // The header and the temporary response of a test come first: a test gets what it asked for

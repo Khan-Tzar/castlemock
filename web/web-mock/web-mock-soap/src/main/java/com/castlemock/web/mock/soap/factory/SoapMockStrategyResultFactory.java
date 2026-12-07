@@ -71,7 +71,8 @@ public class SoapMockStrategyResultFactory {
         try {
             chosen = mockChoice.choose("SOAP", request.getHttpHeaders(), httpServletRequest, operation.getId(),
                     "the operation " + operation.getName(), operation.getMockResponses(), SoapMockResponse::getId,
-                    SoapMockResponse::getName, candidate -> SoapMockResponseStatus.ENABLED.equals(candidate.getStatus()));
+                    SoapMockResponse::getName, candidate -> SoapMockResponseStatus.ENABLED.equals(candidate.getStatus()),
+                    operation.getResponseRules(), request.getEnvelope(), java.util.List.of());
         } catch (MockChoice.NoSuchResponseException exception) {
             throw new SoapMockResponseNotFoundException(exception.getMessage());
         }

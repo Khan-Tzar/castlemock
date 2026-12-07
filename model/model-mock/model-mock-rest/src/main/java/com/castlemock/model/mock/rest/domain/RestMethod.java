@@ -17,6 +17,7 @@
 package com.castlemock.model.mock.rest.domain;
 
 import com.castlemock.model.core.http.HttpMethod;
+import com.castlemock.model.core.rule.ResponseRule;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
@@ -90,6 +91,11 @@ public class RestMethod {
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private final String defaultResponseName;
 
+    /** The responses by test data, see {@link ResponseRule} */
+    @XmlElementWrapper(name = "responseRules")
+    @XmlElement(name = "responseRule")
+    private final List<ResponseRule> responseRules;
+
     @XmlElement
     private final Boolean automaticForward;
 
@@ -108,6 +114,7 @@ public class RestMethod {
         this.defaultMockResponseId = builder.defaultMockResponseId;
         this.uri = builder.uri;
         this.defaultResponseName = builder.defaultResponseName;
+        this.responseRules = builder.responseRules == null ? List.of() : List.copyOf(builder.responseRules);
         this.automaticForward = builder.automaticForward;
         this.mockResponses = Optional.ofNullable(builder.mockResponses).orElseGet(List::of);
     }
@@ -167,6 +174,10 @@ public class RestMethod {
         return Optional.ofNullable(networkDelay);
     }
 
+    public List<ResponseRule> getResponseRules() {
+        return responseRules == null ? List.of() : responseRules;
+    }
+
     public Optional<String> getDefaultResponseName() {
         return Optional.ofNullable(defaultResponseName);
     }
@@ -184,12 +195,12 @@ public class RestMethod {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         RestMethod that = (RestMethod) o;
-        return Objects.equals(id, that.id) && Objects.equals(name, that.name) && Objects.equals(resourceId, that.resourceId) && Objects.equals(defaultBody, that.defaultBody) && httpMethod == that.httpMethod && Objects.equals(forwardedEndpoint, that.forwardedEndpoint) && status == that.status && responseStrategy == that.responseStrategy && Objects.equals(currentResponseSequenceIndex, that.currentResponseSequenceIndex) && Objects.equals(simulateNetworkDelay, that.simulateNetworkDelay) && Objects.equals(networkDelay, that.networkDelay) && Objects.equals(defaultMockResponseId, that.defaultMockResponseId) && Objects.equals(mockResponses, that.mockResponses) && Objects.equals(uri, that.uri) && Objects.equals(defaultResponseName, that.defaultResponseName) && Objects.equals(automaticForward, that.automaticForward);
+        return Objects.equals(id, that.id) && Objects.equals(name, that.name) && Objects.equals(resourceId, that.resourceId) && Objects.equals(defaultBody, that.defaultBody) && httpMethod == that.httpMethod && Objects.equals(forwardedEndpoint, that.forwardedEndpoint) && status == that.status && responseStrategy == that.responseStrategy && Objects.equals(currentResponseSequenceIndex, that.currentResponseSequenceIndex) && Objects.equals(simulateNetworkDelay, that.simulateNetworkDelay) && Objects.equals(networkDelay, that.networkDelay) && Objects.equals(defaultMockResponseId, that.defaultMockResponseId) && Objects.equals(mockResponses, that.mockResponses) && Objects.equals(uri, that.uri) && Objects.equals(defaultResponseName, that.defaultResponseName) && Objects.equals(responseRules, that.responseRules) && Objects.equals(automaticForward, that.automaticForward);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, resourceId, defaultBody, httpMethod, forwardedEndpoint, status, responseStrategy, currentResponseSequenceIndex, simulateNetworkDelay, networkDelay, defaultMockResponseId, mockResponses, uri, defaultResponseName, automaticForward);
+        return Objects.hash(id, name, resourceId, defaultBody, httpMethod, forwardedEndpoint, status, responseStrategy, currentResponseSequenceIndex, simulateNetworkDelay, networkDelay, defaultMockResponseId, mockResponses, uri, defaultResponseName, responseRules, automaticForward);
     }
 
     @Override
@@ -240,6 +251,7 @@ public class RestMethod {
                 .currentResponseSequenceIndex(this.currentResponseSequenceIndex)
                 .defaultMockResponseId(this.defaultMockResponseId)
                 .defaultResponseName(this.defaultResponseName)
+                .responseRules(responseRules)
                 .uri(this.uri);
     }
 
@@ -259,6 +271,7 @@ public class RestMethod {
         private String defaultMockResponseId;
         private List<RestMockResponse> mockResponses;
         private String uri;
+        private List<ResponseRule> responseRules;
         private String defaultResponseName;
         private Boolean automaticForward;
 
@@ -332,6 +345,11 @@ public class RestMethod {
 
         public Builder uri(final String uri) {
             this.uri = uri;
+            return this;
+        }
+
+        public Builder responseRules(final List<ResponseRule> responseRules) {
+            this.responseRules = responseRules;
             return this;
         }
 

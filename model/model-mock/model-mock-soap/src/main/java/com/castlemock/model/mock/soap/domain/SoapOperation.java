@@ -17,6 +17,7 @@
 package com.castlemock.model.mock.soap.domain;
 
 import com.castlemock.model.core.http.HttpMethod;
+import com.castlemock.model.core.rule.ResponseRule;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
@@ -107,6 +108,11 @@ public class SoapOperation {
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private final String defaultResponseName;
 
+    /** The responses by test data, see {@link ResponseRule} */
+    @XmlElementWrapper(name = "responseRules")
+    @XmlElement(name = "responseRule")
+    private final List<ResponseRule> responseRules;
+
     @XmlElement
     private final Boolean automaticForward;
 
@@ -139,6 +145,7 @@ public class SoapOperation {
         this.defaultMockResponseId = builder.defaultMockResponseId;
         this.invokeAddress = builder.invokeAddress;
         this.defaultResponseName = builder.defaultResponseName;
+        this.responseRules = builder.responseRules == null ? List.of() : List.copyOf(builder.responseRules);
         this.mockOnFailure = builder.mockOnFailure;
         this.automaticForward = builder.automaticForward;
         this.noEnabledMockResponse = builder.noEnabledMockResponse;
@@ -216,6 +223,10 @@ public class SoapOperation {
         return Optional.ofNullable(noEnabledMockResponse);
     }
 
+    public List<ResponseRule> getResponseRules() {
+        return responseRules == null ? List.of() : responseRules;
+    }
+
     public Optional<String> getDefaultResponseName() {
         return Optional.ofNullable(defaultResponseName);
     }
@@ -251,7 +262,7 @@ public class SoapOperation {
                 && Objects.equals(defaultMockResponseId, that.defaultMockResponseId) && Objects.equals(portId, that.portId)
                 && Objects.equals(mockOnFailure, that.mockOnFailure) && identifyStrategy == that.identifyStrategy
                 && Objects.equals(mockResponses, that.mockResponses) && Objects.equals(invokeAddress, that.invokeAddress)
-                && Objects.equals(defaultResponseName, that.defaultResponseName);
+                && Objects.equals(defaultResponseName, that.defaultResponseName) && Objects.equals(responseRules, that.responseRules);
     }
 
     @Override
@@ -259,7 +270,7 @@ public class SoapOperation {
         return Objects.hash(id, name, operationIdentifier, responseStrategy, status, httpMethod,
                 soapVersion, defaultBody, currentResponseSequenceIndex, forwardedEndpoint, originalEndpoint,
                 simulateNetworkDelay, networkDelay, defaultMockResponseId, portId, mockOnFailure, identifyStrategy,
-                mockResponses, invokeAddress, defaultResponseName, automaticForward);
+                mockResponses, invokeAddress, defaultResponseName, responseRules, automaticForward);
     }
 
     @Override
@@ -304,6 +315,7 @@ public class SoapOperation {
                 .currentResponseSequenceIndex(currentResponseSequenceIndex)
                 .defaultBody(defaultBody)
                 .defaultResponseName(defaultResponseName)
+                .responseRules(responseRules)
                 .noEnabledMockResponse(noEnabledMockResponse)
                 .defaultMockResponseId(defaultMockResponseId)
                 .name(name)
@@ -345,6 +357,7 @@ public class SoapOperation {
         private SoapOperationIdentifyStrategy identifyStrategy;
         private List<SoapMockResponse> mockResponses;
         private String invokeAddress;
+        private List<ResponseRule> responseRules;
         private String defaultResponseName;
         private Boolean noEnabledMockResponse;
         private Boolean automaticForward;
@@ -449,6 +462,11 @@ public class SoapOperation {
 
         public Builder noEnabledMockResponse(final Boolean noEnabledMockResponse) {
             this.noEnabledMockResponse = noEnabledMockResponse;
+            return this;
+        }
+
+        public Builder responseRules(final List<ResponseRule> responseRules) {
+            this.responseRules = responseRules;
             return this;
         }
 

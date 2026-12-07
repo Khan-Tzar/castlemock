@@ -16,6 +16,9 @@
 
 package com.castlemock.repository.soap.file.project.model;
 
+import com.castlemock.repository.core.file.rule.ResponseRuleFile;
+import java.util.List;
+import javax.xml.bind.annotation.XmlElementWrapper;
 import com.castlemock.model.core.Saveable;
 import com.castlemock.model.core.http.HttpMethod;
 import com.castlemock.model.mock.soap.domain.SoapOperationIdentifyStrategy;
@@ -71,6 +74,9 @@ public class SoapOperationFile implements Saveable<String> {
     private SoapOperationIdentifyStrategy identifyStrategy;
     @XmlElement
     private Boolean automaticForward;
+    @XmlElementWrapper(name = "responseRules")
+    @XmlElement(name = "responseRule")
+    private List<ResponseRuleFile> responseRules;
 
     private SoapOperationFile() {
 
@@ -90,6 +96,7 @@ public class SoapOperationFile implements Saveable<String> {
 
         this.mockOnFailure = builder.mockOnFailure;
         this.automaticForward = builder.automaticForward;
+        this.responseRules = builder.responseRules;
         this.simulateNetworkDelay = builder.simulateNetworkDelay;
         this.defaultBody = builder.defaultBody;
         this.originalEndpoint = builder.originalEndpoint;
@@ -175,6 +182,10 @@ public class SoapOperationFile implements Saveable<String> {
         return automaticForward;
     }
 
+    public List<ResponseRuleFile> getResponseRules() {
+        return responseRules;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -198,6 +209,7 @@ public class SoapOperationFile implements Saveable<String> {
         private Long networkDelay;
         private Boolean mockOnFailure;
         private SoapOperationIdentifyStrategy identifyStrategy;
+        private List<ResponseRuleFile> responseRules;
         private Boolean automaticForward;
 
         private Builder() {
@@ -285,6 +297,11 @@ public class SoapOperationFile implements Saveable<String> {
 
         public Builder identifyStrategy(final SoapOperationIdentifyStrategy identifyStrategy) {
             this.identifyStrategy = identifyStrategy;
+            return this;
+        }
+
+        public Builder responseRules(final List<ResponseRuleFile> responseRules) {
+            this.responseRules = responseRules;
             return this;
         }
 

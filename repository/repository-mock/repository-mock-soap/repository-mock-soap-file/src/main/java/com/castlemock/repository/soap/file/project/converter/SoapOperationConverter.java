@@ -16,6 +16,7 @@
 
 package com.castlemock.repository.soap.file.project.converter;
 
+import com.castlemock.repository.core.file.rule.ResponseRuleFile;
 import com.castlemock.model.mock.soap.domain.SoapOperation;
 import com.castlemock.repository.soap.file.project.model.SoapOperationFile;
 
@@ -52,6 +53,7 @@ public final class SoapOperationConverter {
                 .mockOnFailure(soapOperation.getMockOnFailure()
                         .orElse(null))
                 .identifyStrategy(soapOperation.getIdentifyStrategy())
+                .responseRules(ResponseRuleFile.ofRules(soapOperation.getResponseRules()))
                 .automaticForward(soapOperation.getAutomaticForward()
                         .orElse(null))
                 .build();

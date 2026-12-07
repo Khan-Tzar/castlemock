@@ -16,6 +16,9 @@
 
 package com.castlemock.web.mock.rest.controller.rest;
 
+import com.castlemock.model.core.rule.ResponseRules;
+import com.castlemock.service.mock.rest.project.input.ChangeRestMethodRuleInput;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import com.castlemock.model.core.ServiceProcessor;
 import com.castlemock.model.mock.rest.domain.RestMethod;
 import com.castlemock.service.mock.rest.project.input.CreateRestMethodInput;
@@ -213,6 +216,45 @@ public class RestMethodRestController extends AbstractRestController {
     @Autowired(required = false)
     public void setResponseChoiceCounter(final ResponseChoiceCounter responseChoiceCounter) {
         this.responseChoiceCounter = responseChoiceCounter;
+    }
+
+
+    @Operation(summary = "Add a response by test data",
+            description = "A request whose value in the field (an XPath or a JSON path of the body, or a query parameter) is the value gets the chosen mock response, "
+                    + "switched on or not. A rule for the same field and value is replaced. Required authorization: Modifier or Admin.")
+    @RequestMapping(method = RequestMethod.POST, value = "/project/{projectId}/application/{applicationId}/resource/{resourceId}/method/{methodId}/rule")
+    @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
+    public @ResponseBody
+    ResponseEntity<RestMethod> addRule(@PathVariable(value = "projectId") final String projectId,
+                                       @PathVariable(value = "applicationId") final String applicationId,
+                                       @PathVariable(value = "resourceId") final String resourceId,
+                                       @PathVariable(value = "methodId") final String methodId,
+                                       @RequestBody final ResponseRules.Request request) {
+        final UpdateRestMethodOutput output = super.serviceProcessor.process(
+                new ChangeRestMethodRuleInput(projectId, applicationId, resourceId, methodId, request, null));
+        if (responseChoiceCounter != null && output.getMethod().isPresent()) {
+            responseChoiceCounter.count(ResponseChoiceCounter.Way.RULE_SET);
+        }
+        return output.getMethod().map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @Operation(summary = "Remove a response by test data", description = "Required authorization: Modifier or Admin.")
+    @RequestMapping(method = RequestMethod.DELETE, value = "/project/{projectId}/application/{applicationId}/resource/{resourceId}/method/{methodId}/rule/{ruleId}")
+    @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
+    public @ResponseBody
+    ResponseEntity<RestMethod> removeRule(@PathVariable(value = "projectId") final String projectId,
+                                          @PathVariable(value = "applicationId") final String applicationId,
+                                          @PathVariable(value = "resourceId") final String resourceId,
+                                          @PathVariable(value = "methodId") final String methodId,
+                                          @PathVariable(value = "ruleId") final String ruleId) {
+        final UpdateRestMethodOutput output = super.serviceProcessor.process(
+                new ChangeRestMethodRuleInput(projectId, applicationId, resourceId, methodId, null, ruleId));
+        return output.getMethod().map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @ExceptionHandler(ResponseRules.RuleException.class)
+    public ResponseEntity<java.util.Map<String, String>> ruleRefused(final ResponseRules.RuleException exception) {
+        return ResponseEntity.badRequest().body(java.util.Map.of("message", exception.getMessage()));
     }
 
 }

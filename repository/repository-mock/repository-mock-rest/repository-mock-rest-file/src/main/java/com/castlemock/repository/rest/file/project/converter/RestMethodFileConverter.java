@@ -16,6 +16,7 @@
 
 package com.castlemock.repository.rest.file.project.converter;
 
+import com.castlemock.repository.core.file.rule.ResponseRuleFile;
 import com.castlemock.model.mock.rest.domain.RestMethod;
 import com.castlemock.repository.rest.file.project.model.RestMethodFile;
 
@@ -39,6 +40,7 @@ public final class RestMethodFileConverter {
                 .defaultBody(restMethodFile.getDefaultBody())
                 .responseStrategy(restMethodFile.getResponseStrategy())
                 .simulateNetworkDelay(restMethodFile.getSimulateNetworkDelay())
+                .responseRules(ResponseRuleFile.toRules(restMethodFile.getResponseRules()))
                 .automaticForward(restMethodFile.getAutomaticForward())
                 .uri(null)
                 .build();
