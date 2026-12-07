@@ -32,13 +32,31 @@ class GitPage extends PureComponent {
 
     constructor(props) {
         super(props);
-        this.state = {status: null, working: false, error: null, done: null};
+        this.state = {status: null, projects: [], working: false, error: null, done: null};
         this.onWrite = this.onWrite.bind(this);
+        this.onManage = this.onManage.bind(this);
     }
 
     componentDidMount() {
         axios.get(API).then(response => this.setState({status: response.data})).catch(() => {
         });
+        axios.get(process.env.PUBLIC_URL + "/api/rest/core/project").then(response => this.setState({projects: response.data || []})).catch(() => {
+        });
+    }
+
+    onManage(kind, projectId, managed) {
+        this.setState({working: true, error: null, done: null});
+        axios
+            .put(API + "/managed", {kind: kind, projectId: projectId, managed: managed})
+            .then(response => this.setState({
+                working: false, status: response.data,
+                done: managed ? "The project is managed in git from now on: it is loaded from the branch and not changed on its pages"
+                    : "The project is not managed in git any more: it is changed on its pages and written to git again"
+            }))
+            .catch(error => {
+                const data = error.response && error.response.data;
+                this.setState({working: false, error: (data && data.message) || "The mark could not be changed"});
+            });
     }
 
     onWrite() {
@@ -76,7 +94,7 @@ class GitPage extends PureComponent {
                     <div className="content-summary">
                         {this.state.error && <div className="alert alert-danger" role="alert" id="gitError">{this.state.error}</div>}
                         {this.state.done && <div className="alert alert-success" role="alert" id="gitDone">{this.state.done}</div>}
-                        <p>Castle Mock can write a copy of every project to a git repository: one folder per project, one file per operation or method with its settings, and the body of every mock response as a file of its own. Every change of a project is a commit with the user who made it as the author. The copy is only written: nothing is loaded from the repository, and the pages work as before.</p>
+                        <p>Castle Mock can write a copy of every project to a git repository: one folder per project, one file per operation or method with its settings, and the body of every mock response as a file of its own. Every change of a project is a commit with the user who made it as the author. For the projects that are not managed in git the copy is only written: nothing is loaded from the repository, and the pages work as before.</p>
                         {status && !status.enabled &&
                             <p id="gitOff">No repository is set. It is switched on with the settings <code>CASTLEMOCK_GIT_URL</code>, <code>CASTLEMOCK_GIT_BRANCH</code> and <code>CASTLEMOCK_GIT_TOKEN</code>.</p>}
                         {status && status.enabled &&
@@ -102,6 +120,48 @@ class GitPage extends PureComponent {
                         {this.state.working && <p className="text-muted">Working…</p>}
                     </div>
                 </section>
+                {status && status.enabled && <section id="gitManaged">
+                    <div className="content-top">
+                        <h2>Projects managed in git</h2>
+                    </div>
+                    <div className="content-summary">
+                        <p>A project that is managed in git is loaded from the branch: a change merged there is loaded into Castle Mock within {status.pollSeconds} seconds, and the pages of the project say that it is changed in the repository and do not change it. A change that cannot be loaded (a file that cannot be read, a missing file, an id that is used twice) is refused with the reason, and the project stays as it was. When a project is marked, Castle Mock writes it once more as it has it.</p>
+                        <table className="table table-striped table-hover table-sm">
+                            <thead>
+                            <tr>
+                                <th>Project</th>
+                                <th>Type</th>
+                                <th>Folder</th>
+                                <th>Last change loaded</th>
+                                <th>Managed in git</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {this.state.projects.map(project => {
+                                const kind = (project.type || "").toLowerCase();
+                                const managed = (status.managed || []).find(one => one.kind === kind && one.projectId === project.id);
+                                return (
+                                    <tr key={kind + "/" + project.id} id={"gitProject-" + project.id}>
+                                        <td>{project.name}</td>
+                                        <td>{kind.toUpperCase()}</td>
+                                        <td>{managed && managed.folder ? <code>{managed.folder}</code> : ""}</td>
+                                        <td>
+                                            {managed && managed.loadedCommit && <span>{managed.loadedCommit} · {time(managed.loadedAt)}</span>}
+                                            {managed && managed.refused && <div className="text-danger gitRefused">Refused (commit {managed.refusedCommit || "?"}, {time(managed.refusedAt)}): {managed.refused}</div>}
+                                        </td>
+                                        <td>
+                                            <input type="checkbox" className="form-check-input gitManage" checked={!!managed}
+                                                   disabled={this.state.working}
+                                                   aria-label={"Managed in git: " + project.name}
+                                                   onChange={() => this.onManage(kind, project.id, !managed)}/>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>}
             </div>
         );
     }

@@ -27,6 +27,8 @@ import com.castlemock.service.core.user.input.ReadAllUsersInput;
 import com.castlemock.service.core.user.input.ReadUserByUsernameInput;
 import com.castlemock.service.core.user.output.ReadAllUsersOutput;
 import com.castlemock.service.core.user.output.ReadUserByUsernameOutput;
+import com.castlemock.web.core.git.MockGit;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -66,7 +68,8 @@ public final class ProjectAccess {
      * What the current user may do with one project, and whom to ask when it is not enough.
      */
     public record Access(String kind, String projectId, String projectName, String ownerTeam, boolean ownerOnly,
-                         boolean canChange, boolean canSetOwner, String myTeam, List<String> members, String message) {
+                         boolean canChange, boolean canSetOwner, String myTeam, List<String> members, String message,
+                         boolean managedInGit, String gitUrl, String gitBranch, String gitFolder) {
     }
 
     /**
@@ -83,20 +86,62 @@ public final class ProjectAccess {
         private static final long serialVersionUID = 1L;
 
         private final String ownerTeam;
+        private final String code;
 
         public Refused(final String message, final String ownerTeam) {
+            this(message, ownerTeam, "PROJECT_OWNER");
+        }
+
+        public Refused(final String message, final String ownerTeam, final String code) {
             super(message);
             this.ownerTeam = ownerTeam;
+            this.code = code;
         }
 
         public String getOwnerTeam() {
             return ownerTeam;
         }
+
+        public String getCode() {
+            return code;
+        }
     }
+
+    // The projects that are managed in git; not there in a test that builds this by hand
+    private MockGit mockGit;
 
     public ProjectAccess(final ServiceProcessor serviceProcessor, final ProjectServiceFacade projectServiceFacade) {
         this.serviceProcessor = Objects.requireNonNull(serviceProcessor, "serviceProcessor");
         this.projectServiceFacade = Objects.requireNonNull(projectServiceFacade, "projectServiceFacade");
+    }
+
+    @Autowired(required = false)
+    public void setMockGit(final MockGit mockGit) {
+        this.mockGit = mockGit;
+    }
+
+    private boolean managed(final String kind, final String projectId) {
+        return mockGit != null && mockGit.managed(kind, projectId);
+    }
+
+    private String managedMessage(final String name, final String kind, final String projectId) {
+        final MockGit.Status status = mockGit.status();
+        final String folder = mockGit.folder(kind, projectId);
+        return "The project \"" + name + "\" is managed in git: it is changed in the repository " + status.url()
+                + ", branch " + status.branch() + (folder == null ? "" : ", folder " + folder)
+                + ", and loaded from there. It is not changed on this page.";
+    }
+
+    /**
+     * Refuses every change of a project that is managed in git, also for an administrator: it is
+     * changed in the repository. An administrator takes the mark away on the page Projects in git.
+     */
+    public void requireNotManaged(final String kind, final String projectId) {
+        if (!managed(kind, projectId)) {
+            return;
+        }
+        final String name = project(kind, projectId).map(OverviewProject::getName).orElse(projectId);
+        throw new Refused(managedMessage(name, kind, projectId), null, "PROJECT_IN_GIT");
     }
 
     public static boolean sameTeam(final String first, final String second) {
@@ -150,17 +195,21 @@ public final class ProjectAccess {
     private Access access(final OverviewProject project, final Me me) {
         final String owner = project.getOwnerTeam().orElse(null);
         final boolean mine = sameTeam(owner, me.team());
-        final boolean canChange = me.admin() || (me.modifier() && (!project.isOwnerOnly() || mine));
-        final boolean canSetOwner = me.admin() || (me.modifier() && mine);
+        final boolean inGit = managed(project.getType(), project.getId());
+        final boolean canChange = !inGit && (me.admin() || (me.modifier() && (!project.isOwnerOnly() || mine)));
+        final boolean canSetOwner = !inGit && (me.admin() || (me.modifier() && mine));
         final List<String> members = owner == null ? List.of() : members(owner);
         String message = null;
-        if (!canChange && me.modifier()) {
-            message = "The project \"" + project.getName() + "\" is changed only by its owner team \"" + owner
-                    + "\". Ask the team to make the change, or to switch \"Only the owner team changes this project\" off"
-                    + (members.isEmpty() ? "." : ": " + String.join(", ", members) + ".");
+        if (inGit) {
+            message = managedMessage(project.getName(), project.getType(), project.getId());
+        } else if (!canChange && me.modifier()) {
+            message = ownerMessage(project, members);
         }
+        final MockGit.Status git = inGit ? mockGit.status() : null;
         return new Access(project.getType(), project.getId(), project.getName(), owner, project.isOwnerOnly(),
-                canChange, canSetOwner, me.team(), members, message);
+                canChange, canSetOwner, me.team(), members, message, inGit,
+                git == null ? null : git.url(), git == null ? null : git.branch(),
+                inGit ? mockGit.folder(project.getType(), project.getId()) : null);
     }
 
     /**
@@ -175,11 +224,17 @@ public final class ProjectAccess {
         }
         project(kind, projectId)
                 .filter(Project::isOwnerOnly)
-                .map(project -> access(project, me.get()))
-                .filter(access -> !access.canChange())
-                .ifPresent(access -> {
-                    throw new Refused(access.message(), access.ownerTeam());
+                .filter(project -> !sameTeam(project.getOwnerTeam().orElse(null), me.get().team()))
+                .ifPresent(project -> {
+                    final String owner = project.getOwnerTeam().orElse(null);
+                    throw new Refused(ownerMessage(project, owner == null ? List.of() : members(owner)), owner);
                 });
+    }
+
+    private static String ownerMessage(final OverviewProject project, final List<String> members) {
+        return "The project \"" + project.getName() + "\" is changed only by its owner team \"" + project.getOwnerTeam().orElse(null)
+                + "\". Ask the team to make the change, or to switch \"Only the owner team changes this project\" off"
+                + (members.isEmpty() ? "." : ": " + String.join(", ", members) + ".");
     }
 
     /**

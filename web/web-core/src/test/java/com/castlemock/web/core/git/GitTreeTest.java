@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -218,9 +219,9 @@ class GitTreeTest {
         assertEquals(GitTree.Result.SAME, again.apply("SoapMockResponseFile", "r2", response("r2", "found", "o1", "<b/>")));
         assertEquals(GitTree.Result.SAME, again.apply("SoapPortFile", "po1", port("po1", "OrderPort", "p1")));
         assertEquals(before, files());
-        assertTrue(again.prune());
+        assertTrue(again.prune(Set.of()));
         assertFalse(Files.exists(folder.resolve("soap/Shop/OrderPort/notes.txt")));
         assertTrue(Files.exists(folder.resolve("README.md")));
-        assertFalse(again.prune());
+        assertFalse(again.prune(Set.of()));
     }
 }

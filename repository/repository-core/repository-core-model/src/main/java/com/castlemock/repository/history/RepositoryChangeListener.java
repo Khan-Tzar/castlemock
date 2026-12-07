@@ -40,6 +40,19 @@ public interface RepositoryChangeListener {
         void restore(State state);
 
         boolean exists(String id);
+
+        /**
+         * Reads a state as {@link #restore(State)} would, without writing anything, and gives the
+         * file that would be stored; throws when it cannot be read.
+         */
+        default String check(final State state) {
+            return state.content();
+        }
+
+        /** Deletes the object, for a project that is loaded from git */
+        default void delete(final String id) {
+            throw new UnsupportedOperationException("This object cannot be deleted here");
+        }
     }
 
     /** Whether the changes of this type of object are kept. The type is the name of the stored class */

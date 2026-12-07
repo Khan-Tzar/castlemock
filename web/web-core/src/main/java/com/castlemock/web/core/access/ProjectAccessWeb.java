@@ -79,6 +79,7 @@ public class ProjectAccessWeb implements WebMvcConfigurer, HandlerInterceptor {
             return true;
         }
         try {
+            projectAccess.requireNotManaged(matcher.group(1), matcher.group(2));
             projectAccess.requireChange(matcher.group(1), matcher.group(2));
             return true;
         } catch (ProjectAccess.Refused refused) {
@@ -99,7 +100,7 @@ public class ProjectAccessWeb implements WebMvcConfigurer, HandlerInterceptor {
 
     private static Map<String, String> body(final ProjectAccess.Refused exception) {
         final Map<String, String> body = new LinkedHashMap<>();
-        body.put("code", "PROJECT_OWNER");
+        body.put("code", exception.getCode());
         body.put("message", exception.getMessage());
         if (exception.getOwnerTeam() != null) {
             body.put("ownerTeam", exception.getOwnerTeam());
