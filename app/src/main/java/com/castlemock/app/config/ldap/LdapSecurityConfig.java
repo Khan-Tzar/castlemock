@@ -99,7 +99,7 @@ public class LdapSecurityConfig {
     }
 
     @Bean
-    public LdapUserAuthenticationProvider ldapUserAuthenticationProvider(@Qualifier("castleMockLdapContextSource") final BaseLdapPathContextSource ldapContextSource,
+    public LdapLogin ldapLogin(@Qualifier("castleMockLdapContextSource") final BaseLdapPathContextSource ldapContextSource,
                                                                          final LdapProperties properties,
                                                                          @Lazy final ServiceProcessor serviceProcessor,
                                                                          final LdapUserLookup ldapUserLookup,
@@ -123,8 +123,8 @@ public class LdapSecurityConfig {
         } else {
             LOGGER.info("No default role is set for a new LDAP user: a user in no group that gives a role is refused");
         }
-        return new LdapUserAuthenticationProvider(authenticator, authoritiesPopulator,
-                roleMapper, serviceProcessor, ldapUserLookup, ldapDirectoryDetails, properties.getLocal().getUsers());
+        return new LdapLogin(new LdapUserAuthenticationProvider(authenticator, authoritiesPopulator,
+                roleMapper, serviceProcessor, ldapUserLookup, ldapDirectoryDetails, properties.getLocal().getUsers()));
     }
 
     @Bean

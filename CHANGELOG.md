@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Fixed
+- With the LDAP login on, Castle Mock no longer logs the Spring Security WARN "Global AuthenticationManager configured with an AuthenticationProvider bean..." at every start. The LDAP login is no longer published as an AuthenticationProvider bean, so Spring Security does not put it into its own global authentication manager, which Castle Mock does not use. Login with LDAP and with a local password works as before, and a wrong password is still one failed login on the LDAP server.
+
 ## 1.87
 
 ### Added
