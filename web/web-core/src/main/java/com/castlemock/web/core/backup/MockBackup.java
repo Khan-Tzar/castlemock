@@ -87,7 +87,7 @@ public final class MockBackup implements RepositoryStores {
     private static final List<String> SETTING_FILES = List.of("contact.properties", "event-retention.properties");
     /** Kept in the backup for a restore by hand; they are counters and settings for a time, not put back by the page */
     private static final Set<String> NOT_COPIED = Set.of("rest", "soap", "user", "configuration", "token", "tmpFiles",
-            "history", "backup");
+            "history", "backup", "git");
     private static final Pattern PROJECT = Pattern.compile("projects/(rest|soap)/([A-Za-z0-9_-]{1,64})\\.xml");
     private static final Pattern STORED = Pattern.compile("(users|configuration)/([A-Za-z0-9 ._-]{1,128})\\.xml");
     private static final Pattern NAME = Pattern.compile("<name>([^<]*)</name>");
@@ -647,6 +647,17 @@ public final class MockBackup implements RepositoryStores {
             manifest.projects().forEach(line -> names.put(line.type() + "/" + line.id(), line.name()));
         }
         return new Content(manifest, projects, names, users, configuration, settingFiles);
+    }
+
+    /** The stored files of every object of a type, by the id of the object */
+    public Map<String, String> contents(final String type) {
+        return stored(type);
+    }
+
+    /** The second file of an object, for the types that have one, else null */
+    public String attachment(final String type, final String id) {
+        final Store store = stores.get(type);
+        return store == null ? null : store.attachment(id);
     }
 
     private Map<String, String> stored(final String type) {

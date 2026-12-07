@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Added
+- A copy of every project in a git repository, written by Castle Mock. With `CASTLEMOCK_GIT_URL`, `CASTLEMOCK_GIT_BRANCH` and `CASTLEMOCK_GIT_TOKEN` every project is a folder of files in the branch: one file per operation or method with its settings, and every mock response as a file with its settings and a file with the body as it is. Every change is a commit with the Castle Mock user as the author and a message that names the project and the object; what one step changes in several objects is one commit. A repository that cannot be reached does not stop a change: the commits are kept and pushed later. No secret is written: the user and password inside a forwarding address are left out. Nothing is loaded from the repository, and nothing changes in the pages. The page *Projects in git*, opened from *System*, shows the state and writes everything at once. REST API: `/api/rest/core/git`. See *Projects in git* in the README.
+
 ## 1.86
 
 ### Added

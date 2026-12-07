@@ -22,6 +22,7 @@ import ReceivedRequests from "./project/events/ReceivedRequests";
 import HistoryPage from "./system/HistoryPage";
 import OwnerPage from "./system/OwnerPage";
 import BackupPage from "./system/BackupPage";
+import GitPage from "./system/GitPage";
 import Footer from './Footer'
 import Header from './Header'
 import ProjectOverview from './project/overview/ProjectOverview'
@@ -97,6 +98,7 @@ class MainContainer extends PureComponent {
                             <Route path="/web/history" component={HistoryPage} />
                             <Route path="/web/owners" component={OwnerPage} />
                             <Route path="/web/backup" component={BackupPage} />
+                            <Route path="/web/git" component={GitPage} />
                             <Route path="/web/system" component={System} />
                             <Route path="/web/rest/event/:eventId" component={RestEvent} />
                             <Route path="/web/soap/event/:eventId" component={SoapEvent} />
