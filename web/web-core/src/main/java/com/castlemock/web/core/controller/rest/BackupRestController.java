@@ -60,6 +60,9 @@ public class BackupRestController {
     public record RestoreRequest(String token, Boolean everything, List<String> projects) {
     }
 
+    /** How many parts the downloaded backup left out; they are named in its backup.json */
+    static final String LEFT_OUT = "X-Castlemock-Left-Out";
+
     private final MockBackup mockBackup;
 
     public BackupRestController(final MockBackup mockBackup) {
@@ -80,7 +83,7 @@ public class BackupRestController {
         return ResponseEntity.ok(mockBackup.writeScheduled(user()));
     }
 
-    @Operation(summary = "Make a backup and download it", description = "A zip archive with every project in the format of an exported project, the users with their passwords as the hashes they are kept as, the settings and backup.json that lists the content. Required authorization: Admin.")
+    @Operation(summary = "Make a backup and download it", description = "A zip archive with every project in the format of an exported project, the users with their passwords as the hashes they are kept as, the settings and backup.json that lists the content. A part that cannot be read (a resource whose file is missing) is left out and named in backup.json under leftOut; the header X-Castlemock-Left-Out has their number. Required authorization: Admin.")
     @RequestMapping(method = RequestMethod.POST, value = "/download")
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<InputStreamResource> download() throws IOException {
@@ -93,8 +96,8 @@ public class BackupRestController {
             throw exception;
         }
         final long size = Files.size(file);
-        LOGGER.info("The user {} downloaded a backup: {} projects, {} users, {} bytes", user(),
-                manifest.projects().size(), manifest.users().size(), size);
+        LOGGER.info("The user {} downloaded a backup: {} projects, {} users, {} bytes, {} left out", user(),
+                manifest.projects().size(), manifest.users().size(), size, manifest.leftOut().size());
         // The temporary file is deleted when it has been sent
         final InputStream input = new FilterInputStream(Files.newInputStream(file)) {
             @Override
@@ -109,6 +112,7 @@ public class BackupRestController {
         final String name = "castlemock-backup-" + new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date(manifest.created())) + ".zip";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + name + "\"")
+                .header(LEFT_OUT, String.valueOf(manifest.leftOut().size()))
                 .contentType(MediaType.parseMediaType("application/zip"))
                 .contentLength(size)
                 .body(new InputStreamResource(input));

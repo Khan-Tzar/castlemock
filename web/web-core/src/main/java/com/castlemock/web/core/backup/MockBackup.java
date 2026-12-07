@@ -17,6 +17,7 @@
 package com.castlemock.web.core.backup;
 
 import com.castlemock.model.core.project.OverviewProject;
+import com.castlemock.model.core.service.project.ExportedProject;
 import com.castlemock.model.core.service.project.ProjectServiceFacade;
 import com.castlemock.repository.backup.RepositoryStores;
 import com.castlemock.repository.history.ChangeContext;
@@ -105,14 +106,16 @@ public final class MockBackup implements RepositoryStores {
     }
 
     public record Manifest(int format, String version, long created, String createdBy, List<ProjectLine> projects,
-                           List<String> users, List<String> settings, List<String> files) {
+                           List<String> users, List<String> settings, List<String> files, List<String> leftOut) {
     }
 
     /** The last scheduled backup */
     public record Stored(String name, long at, long size) {
     }
 
-    public record Info(boolean scheduled, String folder, int keep, int hours, Stored last, int stored, String lastError) {
+    /** leftOut: what the last backup written by this Castle Mock left out, as in its backup.json */
+    public record Info(boolean scheduled, String folder, int keep, int hours, Stored last, int stored, String lastError,
+                       List<String> leftOut) {
     }
 
     public record PlanLine(String type, String id, String name, Action action) {
@@ -120,7 +123,8 @@ public final class MockBackup implements RepositoryStores {
 
     /** What a restore of the uploaded file would do. The token names the uploaded file for the restore itself */
     public record Plan(String token, int format, String version, long created, String createdBy,
-                       List<PlanLine> projects, List<PlanLine> users, List<PlanLine> settings, List<String> notRestored) {
+                       List<PlanLine> projects, List<PlanLine> users, List<PlanLine> settings, List<String> notRestored,
+                       List<String> leftOut) {
     }
 
     public record Restored(int projectsAdded, int projectsReplaced, int users, int settings, String before, String message) {
@@ -148,6 +152,7 @@ public final class MockBackup implements RepositoryStores {
     private final Map<String, Store> stores = new ConcurrentHashMap<>();
     private final Map<String, Upload> uploads = new ConcurrentHashMap<>();
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private volatile List<String> lastLeftOut = List.of();
     private final ScheduledExecutorService scheduler;
     private volatile String lastError;
 
@@ -201,7 +206,7 @@ public final class MockBackup implements RepositoryStores {
     public Info info() {
         final List<Stored> files = scheduledFiles();
         return new Info(folder != null, folder == null ? null : folder.toString(), keep, hours,
-                files.isEmpty() ? null : files.get(0), files.size(), lastError);
+                files.isEmpty() ? null : files.get(0), files.size(), lastError, lastLeftOut);
     }
 
     /**
@@ -291,16 +296,30 @@ public final class MockBackup implements RepositoryStores {
     }
 
     /**
-     * Writes a backup of everything, as it is now.
+     * Writes a backup of everything, as it is now. What cannot be read (a resource whose file is
+     * missing, a project that cannot be exported, a file that is being replaced) does not stop it:
+     * it is left out, named in backup.json and logged as one WARN line. The stored objects of
+     * projects that no longer exist are not in a backup, since only the projects are exported.
      */
     public synchronized Manifest write(final OutputStream output, final String user) throws IOException {
         final List<ProjectLine> projects = new ArrayList<>();
+        final List<String> leftOut = new ArrayList<>();
         final Map<String, String> entries = new LinkedHashMap<>();
         for (final OverviewProject project : projectServiceFacade.findAll().stream()
                 .sorted(Comparator.comparing(OverviewProject::getType).thenComparing(OverviewProject::getName)).toList()) {
-            final Optional<String> exported = projectServiceFacade.exportProject(project.getType(), project.getId());
+            final Optional<ExportedProject> exported;
+            try {
+                exported = projectServiceFacade.exportProjectForBackup(project.getType(), project.getId());
+            } catch (RuntimeException exception) {
+                final String reason = "The " + project.getType().toUpperCase() + " project " + project.getName() + " ("
+                        + project.getId() + ") is left out: " + reason(exception);
+                LOGGER.warn(reason);
+                leftOut.add(reason);
+                continue;
+            }
             if (exported.isPresent()) {
-                entries.put("projects/" + project.getType() + "/" + project.getId() + ".xml", exported.get());
+                entries.put("projects/" + project.getType() + "/" + project.getId() + ".xml", exported.get().project());
+                leftOut.addAll(exported.get().leftOut());
                 projects.add(new ProjectLine(project.getType(), project.getId(), project.getName(),
                         project.getOwnerTeam().orElse(null)));
             }
@@ -343,7 +362,22 @@ public final class MockBackup implements RepositoryStores {
                 }
             }
         }
-        final Manifest manifest = new Manifest(FORMAT, version, System.currentTimeMillis(), user, projects, users, settings, others);
+        // The files are read before backup.json is written, so that it names the ones that could not be
+        final Map<String, byte[]> copied = new LinkedHashMap<>();
+        for (final Map.Entry<String, Path> entry : files.entrySet()) {
+            try {
+                copied.put(entry.getKey(), Files.readAllBytes(entry.getValue()));
+            } catch (IOException exception) {
+                // A file that is being replaced at this moment is left out, the backup is not stopped for it
+                final String reason = "The file " + data.relativize(entry.getValue()) + " is left out: " + exception;
+                LOGGER.warn(reason);
+                leftOut.add(reason);
+                final String listed = entry.getKey().substring(entry.getKey().indexOf('/') + 1);
+                (entry.getKey().startsWith("settings/") ? settings : others).remove(listed);
+            }
+        }
+        final Manifest manifest = new Manifest(FORMAT, version, System.currentTimeMillis(), user, projects, users, settings,
+                others, List.copyOf(leftOut));
         try (ZipOutputStream zip = new ZipOutputStream(output, StandardCharsets.UTF_8)) {
             zip.putNextEntry(new ZipEntry(MANIFEST));
             zip.write(objectMapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(manifest));
@@ -353,18 +387,13 @@ public final class MockBackup implements RepositoryStores {
                 zip.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
                 zip.closeEntry();
             }
-            for (final Map.Entry<String, Path> entry : files.entrySet()) {
-                try {
-                    final byte[] bytes = Files.readAllBytes(entry.getValue());
-                    zip.putNextEntry(new ZipEntry(entry.getKey()));
-                    zip.write(bytes);
-                    zip.closeEntry();
-                } catch (IOException exception) {
-                    // A file that is being replaced at this moment is left out, the backup is not stopped for it
-                    LOGGER.warn("The file {} is not in the backup: {}", entry.getValue(), exception.toString());
-                }
+            for (final Map.Entry<String, byte[]> entry : copied.entrySet()) {
+                zip.putNextEntry(new ZipEntry(entry.getKey()));
+                zip.write(entry.getValue());
+                zip.closeEntry();
             }
         }
+        lastLeftOut = manifest.leftOut();
         return manifest;
     }
 
@@ -394,7 +423,7 @@ public final class MockBackup implements RepositoryStores {
         content.projects().forEach((key, exported) -> {
             final String[] parts = key.split("/");
             final Action action = !existingProjects.containsKey(key) ? Action.ADD
-                    : projectServiceFacade.exportProject(parts[0], parts[1]).map(current -> sameProject(current, exported)).orElse(false)
+                    : projectServiceFacade.exportProjectForBackup(parts[0], parts[1]).map(current -> sameProject(current.project(), exported)).orElse(false)
                     ? Action.SAME : Action.REPLACE;
             projects.add(new PlanLine(parts[0], parts[1], content.projectNames().getOrDefault(key, first(NAME, exported, parts[1])), action));
         });
@@ -414,7 +443,8 @@ public final class MockBackup implements RepositoryStores {
         });
         final Manifest manifest = content.manifest();
         return new Plan(token, manifest.format(), manifest.version(), manifest.created(), manifest.createdBy(),
-                projects, users, settings, manifest.files() == null ? List.of() : manifest.files());
+                projects, users, settings, manifest.files() == null ? List.of() : manifest.files(),
+                manifest.leftOut() == null ? List.of() : manifest.leftOut());
     }
 
     /**
@@ -522,7 +552,7 @@ public final class MockBackup implements RepositoryStores {
                 }
                 // A project of the file that cannot be loaded leaves the project that is here as it was
                 final Optional<String> current = line.action() == Action.REPLACE
-                        ? projectServiceFacade.exportProject(line.type(), line.id()) : Optional.empty();
+                        ? projectServiceFacade.exportProjectForBackup(line.type(), line.id()).map(ExportedProject::project) : Optional.empty();
                 if (line.action() == Action.REPLACE) {
                     projectServiceFacade.deleteProject(line.type(), line.id());
                 }

@@ -36,6 +36,14 @@ public interface ProjectServiceAdapter<D extends Project> extends ServiceAdapter
     Optional<String> exportProject(String projectId);
 
     /**
+     * The project in the format of an exported project, for a backup: a part of it that cannot be
+     * read is left out and named, instead of stopping the export.
+     */
+    default Optional<ExportedProject> exportProjectForBackup(final String projectId) {
+        return exportProject(projectId).map(project -> new ExportedProject(project, java.util.List.of()));
+    }
+
+    /**
      * Creates a project from an exported project, as it is in the file.
      */
     void importProject(String exportedProject);

@@ -18,6 +18,7 @@ package com.castlemock.service.mock.soap.project.output;
 
 import com.castlemock.model.core.Output;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -28,9 +29,16 @@ import java.util.Optional;
 public final class ExportSoapProjectOutput implements Output{
 
     private final String project;
+    private final List<String> leftOut;
 
     private ExportSoapProjectOutput(final Builder builder) {
         this.project = builder.project;
+        this.leftOut = builder.leftOut == null ? List.of() : List.copyOf(builder.leftOut);
+    }
+
+    /** The resources that could not be read and are not in the export, one sentence each */
+    public List<String> getLeftOut() {
+        return leftOut;
     }
 
     public Optional<String> getProject() {
@@ -42,12 +50,12 @@ public final class ExportSoapProjectOutput implements Output{
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         final ExportSoapProjectOutput that = (ExportSoapProjectOutput) o;
-        return Objects.equals(project, that.project);
+        return Objects.equals(project, that.project) && Objects.equals(leftOut, that.leftOut);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(project);
+        return Objects.hash(project, leftOut);
     }
 
     @Override
@@ -63,6 +71,7 @@ public final class ExportSoapProjectOutput implements Output{
 
     public static class Builder {
         private String project;
+        private List<String> leftOut;
 
         private Builder(){
 
@@ -70,6 +79,11 @@ public final class ExportSoapProjectOutput implements Output{
 
         public Builder project(final String project){
             this.project = project;
+            return this;
+        }
+
+        public Builder leftOut(final List<String> leftOut){
+            this.leftOut = leftOut;
             return this;
         }
 

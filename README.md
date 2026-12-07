@@ -196,6 +196,7 @@ The owner team and the setting are fields of the project, so every change of the
 An administrator makes a backup of everything and restores from it on the page *Backup and restore*, opened from *System*, without access to the server.
 
 - **Download a backup** gives one zip file: every project in the format of an exported project (`projects/rest/<id>.xml`, `projects/soap/<id>.xml`, the same files that *Import project* reads), the users (`users/`, with the passwords as the hashes they are kept as, never in clear text), the settings (`configuration/`, `settings/`), the other files of the data folder such as the counters of the usage (`files/`), and `backup.json` that lists the content. The received requests, the history of the changes and the login sessions are not in it.
+- A part that cannot be read does not stop a backup: a resource of a SOAP project whose WSDL or schema file is missing from the data folder, a project that cannot be exported, a file that is replaced while it is read. It is left out, named in `backup.json` under `leftOut` and in the log as one WARN line, and the page lists what the last backup left out; a restore from such a file shows the list too. The stored objects of projects that no longer exist are not in a backup.
 - **A scheduled backup** is switched on with `CASTLEMOCK_BACKUP_FOLDER`, a folder that Castle Mock can write to (in Docker a volume of its own). `CASTLEMOCK_BACKUP_HOURS` is the interval (default 24) and `CASTLEMOCK_BACKUP_KEEP` the number of files kept (default 7). The page shows the last one with its time and size, says when the last one failed, and writes one at once with *Write one to the folder now*.
 - **Restore**: choose a backup file. The page lists what a restore would do to every project, user and setting of the file (added, replaced, or the same and left as it is) and changes nothing yet. Then either tick projects and *Restore the chosen projects*, or *Restore everything*; both ask for a confirmation first.
 - A project that is replaced is replaced with everything in it. Nothing that is not in the file is deleted: a project or user that was made after the backup stays.
@@ -210,7 +211,7 @@ The REST API, for an administrator:
 
 | Request | Answer |
 |---|---|
-| `POST /api/rest/core/backup/download` | Makes a backup and gives the zip file |
+| `POST /api/rest/core/backup/download` | Makes a backup and gives the zip file; the header `X-Castlemock-Left-Out` has the number of parts that were left out |
 | `POST /api/rest/core/backup/run` | Writes a backup into the backup folder now |
 | `GET /api/rest/core/backup` | The schedule and the last backup with its time and size |
 | `POST /api/rest/core/backup/plan` (the file as `file`) | What a restore would do, and a `token` that names the uploaded file for one hour |

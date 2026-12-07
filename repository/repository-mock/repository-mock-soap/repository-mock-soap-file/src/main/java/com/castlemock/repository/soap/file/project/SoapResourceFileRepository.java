@@ -143,6 +143,11 @@ public class SoapResourceFileRepository extends FileRepository<SoapResourceFile,
             path += SCHEMA_DIRECTORY;
         }
 
+        final File file = new File(path, soapResource.getId() + this.fileExtension);
+        if(!file.isFile()){
+            // A record whose file is gone: said once by the caller, not as an error with a stack trace here
+            throw new IllegalStateException("the file of its content is missing (" + file.getPath() + ")");
+        }
         return fileRepositorySupport.load(path, soapResource.getId() +
                 this.fileExtension);
     }
