@@ -40,8 +40,12 @@ public final class DeleteGrpcProtoServiceOutput implements Output {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final DeleteGrpcProtoServiceOutput that = (DeleteGrpcProtoServiceOutput) o;
         return Objects.equals(protoService, that.protoService);
     }
@@ -53,9 +57,9 @@ public final class DeleteGrpcProtoServiceOutput implements Output {
 
     @Override
     public String toString() {
-        return "DeleteGrpcProtoServiceOutput{" +
-                "protoService=" + protoService +
-                '}';
+        return "DeleteGrpcProtoServiceOutput{"
+                + "protoService=" + protoService
+                + '}';
     }
 
     public static Builder builder(){

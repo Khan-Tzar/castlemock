@@ -16,10 +16,7 @@
 
 package com.castlemock.repository.grpc.project;
 
-import com.castlemock.model.core.http.HttpMethod;
 import com.castlemock.model.mock.grpc.domain.GrpcMethod;
-import com.castlemock.model.mock.grpc.domain.GrpcMethodIdentifier;
-import com.castlemock.model.mock.grpc.domain.GrpcVersion;
 import com.castlemock.repository.Repository;
 
 import java.util.List;
@@ -39,19 +36,6 @@ public interface GrpcMethodRepository extends Repository<GrpcMethod, String> {
      * name then null will be returned.
      */
     Optional<GrpcMethod> findWithName(String grpcProtoServiceId, String grpcMethodName);
-
-    /**
-     * Find a {@link GrpcMethod} with a provided {@link HttpMethod}, {@link GrpcVersion}
-     * and an identifier.
-     * @param protoServiceId The id of the protoService
-     * @param method The HTTP method
-     * @param version The GRPC version
-     * @param methodIdentifier The identifier
-     * @return A {@link GrpcMethod} that matches the provided search criteria.
-     */
-    Optional<GrpcMethod> findWithMethodAndVersionAndIdentifier(String protoServiceId, HttpMethod method,
-                                                        GrpcVersion version,
-                                                        GrpcMethodIdentifier methodIdentifier);
 
     /**
      * Retrieve the {@link com.castlemock.model.mock.grpc.domain.GrpcProtoService} id

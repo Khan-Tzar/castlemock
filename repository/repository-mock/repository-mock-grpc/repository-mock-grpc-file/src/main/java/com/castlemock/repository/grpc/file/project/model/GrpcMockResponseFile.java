@@ -18,7 +18,6 @@ package com.castlemock.repository.grpc.file.project.model;
 
 import com.castlemock.repository.core.file.http.model.MockCallbackFile;
 import com.castlemock.model.core.Saveable;
-import com.castlemock.model.core.http.HttpContentEncoding;
 import com.castlemock.model.mock.grpc.domain.GrpcMockResponseStatus;
 import com.castlemock.repository.core.file.http.model.HttpHeaderFile;
 
@@ -60,9 +59,6 @@ public class GrpcMockResponseFile implements Saveable<String> {
     @XmlElementWrapper(name = "callbacks")
     @XmlElement(name = "callback")
     private List<MockCallbackFile> callbacks;
-    @XmlElementWrapper(name = "contentEncodings")
-    @XmlElement(name = "contentEncoding")
-    private List<HttpContentEncoding> contentEncodings;
     @XmlElementWrapper(name = "jsonPathExpressions")
     @XmlElement(name = "jsonPathExpression")
     private List<GrpcJsonPathExpressionFile> jsonPathExpressions;
@@ -83,8 +79,6 @@ public class GrpcMockResponseFile implements Saveable<String> {
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders)
                 .orElseGet(List::of);
         this.callbacks = builder.callbacks;
-        this.contentEncodings = Optional.ofNullable(builder.contentEncodings)
-                .orElseGet(List::of);
         this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions)
                 .orElseGet(List::of);
     }
@@ -132,27 +126,35 @@ public class GrpcMockResponseFile implements Saveable<String> {
                 .orElseGet(List::of);
     }
 
-    public List<HttpContentEncoding> getContentEncodings() {
-        return contentEncodings;
-    }
-
     public List<GrpcJsonPathExpressionFile> getJsonPathExpressions() {
         return jsonPathExpressions;
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o)
+    public boolean equals(final Object o) {
+        if (this == o) {
             return true;
-        if (!(o instanceof GrpcMockResponseFile that))
+        }
+        if (o == null || getClass() != o.getClass()) {
             return false;
-
-        return Objects.equals(id, that.id);
+        }
+        final GrpcMockResponseFile that = (GrpcMockResponseFile) o;
+        return Objects.equals(id, that.id)
+                && Objects.equals(name, that.name)
+                && Objects.equals(body, that.body)
+                && Objects.equals(methodId, that.methodId)
+                && Objects.equals(status, that.status)
+                && Objects.equals(statusCode, that.statusCode)
+                && Objects.equals(usingExpressions, that.usingExpressions)
+                && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate)
+                && Objects.equals(httpHeaders, that.httpHeaders)
+                && Objects.equals(callbacks, that.callbacks)
+                && Objects.equals(jsonPathExpressions, that.jsonPathExpressions);
     }
 
     @Override
     public int hashCode() {
-        return id != null ? id.hashCode() : 0;
+        return Objects.hash(id, name, body, methodId, status, statusCode, usingExpressions, usingAdvancedTemplate, httpHeaders, callbacks, jsonPathExpressions);
     }
 
     public static Builder builder() {
@@ -170,7 +172,6 @@ public class GrpcMockResponseFile implements Saveable<String> {
         private Boolean usingAdvancedTemplate;
         private List<HttpHeaderFile> httpHeaders;
         private List<MockCallbackFile> callbacks;
-        private List<HttpContentEncoding> contentEncodings;
         private List<GrpcJsonPathExpressionFile> jsonPathExpressions;
 
         private Builder() {
@@ -223,11 +224,6 @@ public class GrpcMockResponseFile implements Saveable<String> {
 
         public Builder callbacks(final List<MockCallbackFile> callbacks) {
             this.callbacks = callbacks;
-            return this;
-        }
-
-        public Builder contentEncodings(final List<HttpContentEncoding> contentEncodings) {
-            this.contentEncodings = contentEncodings;
             return this;
         }
 

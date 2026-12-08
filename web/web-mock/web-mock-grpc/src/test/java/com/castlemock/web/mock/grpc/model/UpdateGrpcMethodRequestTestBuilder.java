@@ -16,7 +16,6 @@
 
 package com.castlemock.web.mock.grpc.model;
 
-import com.castlemock.model.mock.grpc.domain.GrpcMethodIdentifyStrategy;
 import com.castlemock.model.mock.grpc.domain.GrpcMethodStatus;
 import com.castlemock.model.mock.grpc.domain.GrpcResponseStrategy;
 
@@ -30,7 +29,6 @@ public final class UpdateGrpcMethodRequestTestBuilder {
         return UpdateGrpcMethodRequest.builder()
                 .defaultMockResponseId(null)
                 .forwardedEndpoint("Forwarded event")
-                .identifyStrategy(GrpcMethodIdentifyStrategy.ELEMENT_NAMESPACE)
                 .mockOnFailure(Boolean.FALSE)
                 .networkDelay(1000L)
                 .responseStrategy(GrpcResponseStrategy.SEQUENCE)

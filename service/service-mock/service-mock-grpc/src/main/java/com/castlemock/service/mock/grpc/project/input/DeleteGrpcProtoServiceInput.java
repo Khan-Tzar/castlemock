@@ -44,10 +44,15 @@ public final class DeleteGrpcProtoServiceInput implements Input{
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final DeleteGrpcProtoServiceInput that = (DeleteGrpcProtoServiceInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceId, that.protoServiceId);
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceId, that.protoServiceId);
     }
 
     @Override
@@ -57,10 +62,10 @@ public final class DeleteGrpcProtoServiceInput implements Input{
 
     @Override
     public String toString() {
-        return "DeleteGrpcProtoServiceInput{" +
-                "projectId='" + projectId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                '}';
+        return "DeleteGrpcProtoServiceInput{"
+                + "projectId=" + projectId
+                + ", protoServiceId=" + protoServiceId
+                + '}';
     }
 
     public static Builder builder(){

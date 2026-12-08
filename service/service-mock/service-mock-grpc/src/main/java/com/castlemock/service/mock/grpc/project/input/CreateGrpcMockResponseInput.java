@@ -119,34 +119,48 @@ public final class CreateGrpcMockResponseInput implements Input {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final CreateGrpcMockResponseInput that = (CreateGrpcMockResponseInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceId, that.protoServiceId) && Objects.equals(methodId, that.methodId) && Objects.equals(name, that.name) && status == that.status && Objects.equals(body, that.body) && Objects.equals(statusCode, that.statusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks) && Objects.equals(jsonPathExpressions, that.jsonPathExpressions) && Objects.equals(usingExpressions, that.usingExpressions) && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate);
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceId, that.protoServiceId)
+                && Objects.equals(methodId, that.methodId)
+                && Objects.equals(name, that.name)
+                && Objects.equals(status, that.status)
+                && Objects.equals(body, that.body)
+                && Objects.equals(statusCode, that.statusCode)
+                && Objects.equals(httpHeaders, that.httpHeaders)
+                && Objects.equals(callbacks, that.callbacks)
+                && Objects.equals(jsonPathExpressions, that.jsonPathExpressions)
+                && Objects.equals(usingExpressions, that.usingExpressions)
+                && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(projectId, protoServiceId, methodId, name, status, body,
-                statusCode, httpHeaders, callbacks, jsonPathExpressions, usingExpressions, usingAdvancedTemplate);
+        return Objects.hash(projectId, protoServiceId, methodId, name, status, body, statusCode, httpHeaders, callbacks, jsonPathExpressions, usingExpressions, usingAdvancedTemplate);
     }
 
     @Override
     public String toString() {
-        return "CreateGrpcMockResponseInput{" +
-                "projectId='" + projectId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                ", methodId='" + methodId + '\'' +
-                ", name='" + name + '\'' +
-                ", status=" + status +
-                ", body='" + body + '\'' +
-                ", statusCode=" + statusCode +
-                ", httpHeaders=" + httpHeaders +
-                ", callbacks=" + callbacks +
-                ", jsonPathExpressions=" + jsonPathExpressions +
-                ", usingExpressions=" + usingExpressions +
-                ", usingAdvancedTemplate=" + usingAdvancedTemplate +
-                '}';
+        return "CreateGrpcMockResponseInput{"
+                + "projectId=" + projectId
+                + ", protoServiceId=" + protoServiceId
+                + ", methodId=" + methodId
+                + ", name=" + name
+                + ", status=" + status
+                + ", body=" + body
+                + ", statusCode=" + statusCode
+                + ", httpHeaders=" + httpHeaders
+                + ", callbacks=" + callbacks
+                + ", jsonPathExpressions=" + jsonPathExpressions
+                + ", usingExpressions=" + usingExpressions
+                + ", usingAdvancedTemplate=" + usingAdvancedTemplate
+                + '}';
     }
 
     public static Builder builder(){

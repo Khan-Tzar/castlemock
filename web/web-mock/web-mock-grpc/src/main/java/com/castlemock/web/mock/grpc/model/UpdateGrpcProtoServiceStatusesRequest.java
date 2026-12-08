@@ -52,11 +52,15 @@ public class UpdateGrpcProtoServiceStatusesRequest {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final UpdateGrpcProtoServiceStatusesRequest that = (UpdateGrpcProtoServiceStatusesRequest) o;
-        return Objects.equals(protoServiceIds, that.protoServiceIds) &&
-                status == that.status;
+        return Objects.equals(protoServiceIds, that.protoServiceIds)
+                && Objects.equals(status, that.status);
     }
 
     @Override
@@ -66,10 +70,10 @@ public class UpdateGrpcProtoServiceStatusesRequest {
 
     @Override
     public String toString() {
-        return "UpdateProtoServiceStatusesRequest{" +
-                "protoServiceIds=" + protoServiceIds +
-                ", status=" + status +
-                '}';
+        return "UpdateGrpcProtoServiceStatusesRequest{"
+                + "protoServiceIds=" + protoServiceIds
+                + ", status=" + status
+                + '}';
     }
 
     public static Builder builder() {

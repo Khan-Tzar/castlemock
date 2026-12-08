@@ -20,7 +20,6 @@ import com.castlemock.model.mock.grpc.domain.GrpcResponse;
 import com.castlemock.repository.core.file.http.converter.HttpHeaderFileConverter;
 import com.castlemock.repository.grpc.file.event.model.GrpcResponseFile;
 
-import java.util.List;
 import java.util.stream.Collectors;
 
 public final class GrpcResponseFileConverter {
@@ -35,7 +34,6 @@ public final class GrpcResponseFileConverter {
                 .contentType(grpcResponseFile.getContentType())
                 .statusCode(grpcResponseFile.getStatusCode())
                 .mockResponseName(grpcResponseFile.getMockResponseName())
-                .contentEncodings(List.copyOf(grpcResponseFile.getContentEncodings()))
                 .httpHeaders(grpcResponseFile.getHttpHeaders()
                         .stream()
                         .map(HttpHeaderFileConverter::toHttpHeader)

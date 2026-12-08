@@ -39,8 +39,12 @@ public final class CreateGrpcMockResponseOutput implements Output {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final CreateGrpcMockResponseOutput that = (CreateGrpcMockResponseOutput) o;
         return Objects.equals(mockResponse, that.mockResponse);
     }
@@ -52,9 +56,9 @@ public final class CreateGrpcMockResponseOutput implements Output {
 
     @Override
     public String toString() {
-        return "CreateGrpcMockResponseOutput{" +
-                "mockResponse=" + mockResponse +
-                '}';
+        return "CreateGrpcMockResponseOutput{"
+                + "mockResponse=" + mockResponse
+                + '}';
     }
 
     public static Builder builder(){

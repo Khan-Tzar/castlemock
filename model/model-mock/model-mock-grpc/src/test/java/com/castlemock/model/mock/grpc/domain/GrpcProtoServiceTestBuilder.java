@@ -29,7 +29,6 @@ public final class GrpcProtoServiceTestBuilder {
     public static GrpcProtoService.Builder builder(){
         return GrpcProtoService.builder()
                 .id("GRPC PORT")
-                .invokeAddress("grpcproject")
                 .name("Grpc protoService name")
                 .methods(List.of())
                 .projectId("GRPC PROJECT")

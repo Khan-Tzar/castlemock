@@ -40,8 +40,12 @@ public final class DeleteGrpcProjectOutput implements Output {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final DeleteGrpcProjectOutput that = (DeleteGrpcProjectOutput) o;
         return Objects.equals(project, that.project);
     }
@@ -53,9 +57,9 @@ public final class DeleteGrpcProjectOutput implements Output {
 
     @Override
     public String toString() {
-        return "DeleteGrpcProjectOutput{" +
-                "project=" + project +
-                '}';
+        return "DeleteGrpcProjectOutput{"
+                + "project=" + project
+                + '}';
     }
 
     public static Builder builder(){

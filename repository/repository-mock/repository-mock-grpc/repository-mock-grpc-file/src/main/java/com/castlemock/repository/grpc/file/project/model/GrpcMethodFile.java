@@ -20,11 +20,8 @@ import com.castlemock.repository.core.file.rule.ResponseRuleFile;
 import java.util.List;
 import javax.xml.bind.annotation.XmlElementWrapper;
 import com.castlemock.model.core.Saveable;
-import com.castlemock.model.core.http.HttpMethod;
-import com.castlemock.model.mock.grpc.domain.GrpcMethodIdentifyStrategy;
 import com.castlemock.model.mock.grpc.domain.GrpcMethodStatus;
 import com.castlemock.model.mock.grpc.domain.GrpcResponseStrategy;
-import com.castlemock.model.mock.grpc.domain.GrpcVersion;
 
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
@@ -47,21 +44,19 @@ public class GrpcMethodFile implements Saveable<String> {
     @XmlElement
     private String identifier;
     @XmlElement
-    private GrpcMethodIdentifierFile methodIdentifier;
-    @XmlElement
     private GrpcMethodStatus status;
-    @XmlElement
-    private HttpMethod httpMethod;
-    @XmlElement
-    private GrpcVersion grpcVersion;
     @XmlElement
     private String defaultBody;
     @XmlElement
     private Integer currentResponseSequenceIndex;
     @XmlElement
     private String forwardedEndpoint;
+
     @XmlElement
-    private String originalEndpoint;
+    private String outputType;
+
+    @XmlElement
+    private String inputType;
     @XmlElement
     private String defaultMockResponseId;
     @XmlElement
@@ -71,9 +66,13 @@ public class GrpcMethodFile implements Saveable<String> {
     @XmlElement
     private Boolean mockOnFailure;
     @XmlElement
-    private GrpcMethodIdentifyStrategy identifyStrategy;
-    @XmlElement
     private Boolean automaticForward;
+
+    @XmlElement
+    private Boolean serverStreaming;
+
+    @XmlElement
+    private Boolean clientStreaming;
     @XmlElementWrapper(name = "responseRules")
     @XmlElement(name = "responseRule")
     private List<ResponseRuleFile> responseRules;
@@ -85,22 +84,21 @@ public class GrpcMethodFile implements Saveable<String> {
     private GrpcMethodFile(final Builder builder) {
         this.id = Objects.requireNonNull(builder.id, "id");
         this.name = Objects.requireNonNull(builder.name, "name");
-        this.methodIdentifier = Objects.requireNonNull(builder.methodIdentifier, "methodIdentifier");
         this.responseStrategy = Objects.requireNonNull(builder.responseStrategy, "responseStrategy");
         this.status = Objects.requireNonNull(builder.status, "status");
-        this.httpMethod = Objects.requireNonNull(builder.httpMethod, "httpMethod");
-        this.grpcVersion = Objects.requireNonNull(builder.grpcVersion, "grpcVersion");
         this.currentResponseSequenceIndex = Objects.requireNonNull(builder.currentResponseSequenceIndex, "currentResponseSequenceIndex");
         this.protoServiceId = Objects.requireNonNull(builder.protoServiceId, "protoServiceId");
-        this.identifyStrategy = Objects.requireNonNull(builder.identifyStrategy, "identifyStrategy");
 
         this.mockOnFailure = builder.mockOnFailure;
         this.automaticForward = builder.automaticForward;
+        this.serverStreaming = builder.serverStreaming;
+        this.clientStreaming = builder.clientStreaming;
         this.responseRules = builder.responseRules;
         this.simulateNetworkDelay = builder.simulateNetworkDelay;
         this.defaultBody = builder.defaultBody;
-        this.originalEndpoint = builder.originalEndpoint;
         this.forwardedEndpoint = builder.forwardedEndpoint;
+        this.outputType = builder.outputType;
+        this.inputType = builder.inputType;
         this.networkDelay = builder.networkDelay;
         this.defaultMockResponseId = builder.defaultMockResponseId;
     }
@@ -118,10 +116,6 @@ public class GrpcMethodFile implements Saveable<String> {
         return identifier;
     }
 
-    public GrpcMethodIdentifierFile getMethodIdentifier() {
-        return methodIdentifier;
-    }
-
     public String getProtoServiceId() {
         return protoServiceId;
     }
@@ -132,14 +126,6 @@ public class GrpcMethodFile implements Saveable<String> {
 
     public GrpcMethodStatus getStatus() {
         return status;
-    }
-
-    public HttpMethod getHttpMethod() {
-        return httpMethod;
-    }
-
-    public GrpcVersion getGrpcVersion() {
-        return grpcVersion;
     }
 
     public String getDefaultBody() {
@@ -154,8 +140,12 @@ public class GrpcMethodFile implements Saveable<String> {
         return forwardedEndpoint;
     }
 
-    public String getOriginalEndpoint() {
-        return originalEndpoint;
+    public String getOutputType() {
+        return outputType;
+    }
+
+    public String getInputType() {
+        return inputType;
     }
 
     public Boolean getSimulateNetworkDelay() {
@@ -170,16 +160,20 @@ public class GrpcMethodFile implements Saveable<String> {
         return mockOnFailure;
     }
 
-    public GrpcMethodIdentifyStrategy getIdentifyStrategy() {
-        return identifyStrategy;
-    }
-
     public String getDefaultMockResponseId() {
         return defaultMockResponseId;
     }
 
     public Boolean getAutomaticForward() {
         return automaticForward;
+    }
+
+    public Boolean getServerStreaming() {
+        return serverStreaming;
+    }
+
+    public Boolean getClientStreaming() {
+        return clientStreaming;
     }
 
     public List<ResponseRuleFile> getResponseRules() {
@@ -196,21 +190,20 @@ public class GrpcMethodFile implements Saveable<String> {
         private String name;
         private String protoServiceId;
         private GrpcResponseStrategy responseStrategy;
-        private GrpcMethodIdentifierFile methodIdentifier;
         private GrpcMethodStatus status;
-        private HttpMethod httpMethod;
-        private GrpcVersion grpcVersion;
         private String defaultBody;
         private Integer currentResponseSequenceIndex;
         private String forwardedEndpoint;
-        private String originalEndpoint;
+        private String outputType;
+        private String inputType;
         private String defaultMockResponseId;
         private Boolean simulateNetworkDelay;
         private Long networkDelay;
         private Boolean mockOnFailure;
-        private GrpcMethodIdentifyStrategy identifyStrategy;
         private List<ResponseRuleFile> responseRules;
         private Boolean automaticForward;
+        private Boolean serverStreaming;
+        private Boolean clientStreaming;
 
         private Builder() {
         }
@@ -235,23 +228,8 @@ public class GrpcMethodFile implements Saveable<String> {
             return this;
         }
 
-        public Builder methodIdentifier(final GrpcMethodIdentifierFile methodIdentifier) {
-            this.methodIdentifier = methodIdentifier;
-            return this;
-        }
-
         public Builder status(final GrpcMethodStatus status) {
             this.status = status;
-            return this;
-        }
-
-        public Builder httpMethod(final HttpMethod httpMethod) {
-            this.httpMethod = httpMethod;
-            return this;
-        }
-
-        public Builder grpcVersion(final GrpcVersion grpcVersion) {
-            this.grpcVersion = grpcVersion;
             return this;
         }
 
@@ -270,8 +248,13 @@ public class GrpcMethodFile implements Saveable<String> {
             return this;
         }
 
-        public Builder originalEndpoint(final String originalEndpoint) {
-            this.originalEndpoint = originalEndpoint;
+        public Builder outputType(final String outputType) {
+            this.outputType = outputType;
+            return this;
+        }
+
+        public Builder inputType(final String inputType) {
+            this.inputType = inputType;
             return this;
         }
 
@@ -295,11 +278,6 @@ public class GrpcMethodFile implements Saveable<String> {
             return this;
         }
 
-        public Builder identifyStrategy(final GrpcMethodIdentifyStrategy identifyStrategy) {
-            this.identifyStrategy = identifyStrategy;
-            return this;
-        }
-
         public Builder responseRules(final List<ResponseRuleFile> responseRules) {
             this.responseRules = responseRules;
             return this;
@@ -307,6 +285,16 @@ public class GrpcMethodFile implements Saveable<String> {
 
         public Builder automaticForward(final Boolean automaticForward) {
             this.automaticForward = automaticForward;
+            return this;
+        }
+
+        public Builder serverStreaming(final Boolean serverStreaming) {
+            this.serverStreaming = serverStreaming;
+            return this;
+        }
+
+        public Builder clientStreaming(final Boolean clientStreaming) {
+            this.clientStreaming = clientStreaming;
             return this;
         }
 

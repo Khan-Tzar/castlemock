@@ -16,7 +16,6 @@
 
 package com.castlemock.model.mock.grpc.domain;
 
-import com.castlemock.model.core.http.HttpMethod;
 
 import java.util.Set;
 
@@ -35,16 +34,9 @@ public final class GrpcRequestTestBuilder {
 
         return GrpcRequest.builder()
                 .body(body)
-                .envelope(body)
                 .contentType("application/json")
                 .httpHeaders(Set.of())
-                .httpMethod(HttpMethod.POST)
-                .methodIdentifier(GrpcMethodIdentifier.builder()
-                        .name("")
-                        .namespace("")
-                        .build())
                 .methodName("ServiceName")
-                .grpcVersion(GrpcVersion.GRPC11)
                 .uri("uri");
     }
 

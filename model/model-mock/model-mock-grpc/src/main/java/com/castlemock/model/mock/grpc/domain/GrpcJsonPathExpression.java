@@ -53,8 +53,12 @@ public class GrpcJsonPathExpression {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final GrpcJsonPathExpression that = (GrpcJsonPathExpression) o;
         return Objects.equals(expression, that.expression);
     }
@@ -66,9 +70,9 @@ public class GrpcJsonPathExpression {
 
     @Override
     public String toString() {
-        return "GrpcJsonPathExpression{" +
-                "expression='" + expression + '\'' +
-                '}';
+        return "GrpcJsonPathExpression{"
+                + "expression=" + expression
+                + '}';
     }
 
     @JsonPOJOBuilder(withPrefix = "")

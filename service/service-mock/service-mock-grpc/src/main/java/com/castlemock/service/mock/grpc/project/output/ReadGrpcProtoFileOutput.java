@@ -40,8 +40,12 @@ public final class ReadGrpcProtoFileOutput implements Output{
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final ReadGrpcProtoFileOutput that = (ReadGrpcProtoFileOutput) o;
         return Objects.equals(resource, that.resource);
     }
@@ -53,9 +57,9 @@ public final class ReadGrpcProtoFileOutput implements Output{
 
     @Override
     public String toString() {
-        return "ReadGrpcProtoFileOutput{" +
-                "resource=" + resource +
-                '}';
+        return "ReadGrpcProtoFileOutput{"
+                + "resource=" + resource
+                + '}';
     }
 
     public static Builder builder(){

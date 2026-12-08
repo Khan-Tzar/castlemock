@@ -54,23 +54,30 @@ public final class CreateGrpcProjectInput implements Input {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final CreateGrpcProjectInput that = (CreateGrpcProjectInput) o;
-        return Objects.equals(name, that.name) && Objects.equals(description, that.description);
+        return Objects.equals(name, that.name)
+                && Objects.equals(description, that.description)
+                && Objects.equals(ownerTeam, that.ownerTeam);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, description);
+        return Objects.hash(name, description, ownerTeam);
     }
 
     @Override
     public String toString() {
-        return "CreateGrpcProjectInput{" +
-                "name='" + name + '\'' +
-                ", description='" + description + '\'' +
-                '}';
+        return "CreateGrpcProjectInput{"
+                + "name=" + name
+                + ", description=" + description
+                + ", ownerTeam=" + ownerTeam
+                + '}';
     }
 
     public static Builder builder(){

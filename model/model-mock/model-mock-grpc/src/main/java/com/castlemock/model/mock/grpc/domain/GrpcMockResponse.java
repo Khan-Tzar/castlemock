@@ -17,7 +17,6 @@
 package com.castlemock.model.mock.grpc.domain;
 
 import com.castlemock.model.core.callback.MockCallback;
-import com.castlemock.model.core.http.HttpContentEncoding;
 import com.castlemock.model.core.http.HttpHeader;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
@@ -27,7 +26,6 @@ import javax.xml.bind.annotation.XmlAccessorType;
 import javax.xml.bind.annotation.XmlElement;
 import javax.xml.bind.annotation.XmlElementWrapper;
 import javax.xml.bind.annotation.XmlRootElement;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -73,10 +71,6 @@ public class GrpcMockResponse {
     @XmlElement(name = "callback")
     private final List<MockCallback> callbacks;
 
-    @XmlElementWrapper(name = "contentEncodings")
-    @XmlElement(name = "contentEncoding")
-    private final List<HttpContentEncoding> contentEncodings;
-
     @XmlElementWrapper(name = "jsonPathExpressions")
     @XmlElement(name = "jsonPathExpression")
     private final List<GrpcJsonPathExpression> jsonPathExpressions;
@@ -92,7 +86,6 @@ public class GrpcMockResponse {
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.callbacks = Optional.ofNullable(builder.callbacks).orElseGet(List::of);
-        this.contentEncodings = Optional.ofNullable(builder.contentEncodings).orElseGet(List::of);
         this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions).orElseGet(List::of);
     }
 
@@ -143,12 +136,6 @@ public class GrpcMockResponse {
     }
 
 
-    public List<HttpContentEncoding> getContentEncodings() {
-        return Optional.ofNullable(contentEncodings)
-                .map(List::copyOf)
-                .orElseGet(List::of);
-    }
-
 
     public List<GrpcJsonPathExpression> getJsonPathExpressions() {
         return Optional.ofNullable(jsonPathExpressions)
@@ -174,9 +161,6 @@ public class GrpcMockResponse {
                                 .collect(Collectors.toList()))
                         .orElse(null))
                 .callbacks(callbacks)
-                .contentEncodings(Optional.ofNullable(contentEncodings)
-                        .map(ArrayList::new)
-                        .orElse(null))
                 .jsonPathExpressions(Optional.ofNullable(jsonPathExpressions)
                         .map(expressions -> expressions
                                 .stream()
@@ -191,39 +175,47 @@ public class GrpcMockResponse {
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        GrpcMockResponse that = (GrpcMockResponse) o;
-        return usingExpressions == that.usingExpressions && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate) && Objects.equals(id, that.id)
-                && Objects.equals(name, that.name) && Objects.equals(body, that.body)
-                && Objects.equals(methodId, that.methodId) && status == that.status
-                && Objects.equals(statusCode, that.statusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks)
-                && Objects.equals(contentEncodings, that.contentEncodings) && Objects.equals(jsonPathExpressions, that.jsonPathExpressions);
+    public boolean equals(final Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        final GrpcMockResponse that = (GrpcMockResponse) o;
+        return Objects.equals(id, that.id)
+                && Objects.equals(name, that.name)
+                && Objects.equals(body, that.body)
+                && Objects.equals(methodId, that.methodId)
+                && Objects.equals(status, that.status)
+                && Objects.equals(statusCode, that.statusCode)
+                && Objects.equals(usingExpressions, that.usingExpressions)
+                && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate)
+                && Objects.equals(httpHeaders, that.httpHeaders)
+                && Objects.equals(callbacks, that.callbacks)
+                && Objects.equals(jsonPathExpressions, that.jsonPathExpressions);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, body, methodId, status, statusCode,
-                usingExpressions, usingAdvancedTemplate, httpHeaders, callbacks, contentEncodings, jsonPathExpressions);
+        return Objects.hash(id, name, body, methodId, status, statusCode, usingExpressions, usingAdvancedTemplate, httpHeaders, callbacks, jsonPathExpressions);
     }
 
     @Override
     public String toString() {
-        return "GrpcMockResponse{" +
-                "id='" + id + '\'' +
-                ", name='" + name + '\'' +
-                ", body='" + body + '\'' +
-                ", methodId='" + methodId + '\'' +
-                ", status=" + status +
-                ", statusCode=" + statusCode +
-                ", usingExpressions=" + usingExpressions +
-                ", usingAdvancedTemplate=" + usingAdvancedTemplate +
-                ", httpHeaders=" + httpHeaders +
-                ", callbacks=" + callbacks +
-                ", contentEncodings=" + contentEncodings +
-                ", jsonPathExpressions=" + jsonPathExpressions +
-                '}';
+        return "GrpcMockResponse{"
+                + "id=" + id
+                + ", name=" + name
+                + ", body=" + body
+                + ", methodId=" + methodId
+                + ", status=" + status
+                + ", statusCode=" + statusCode
+                + ", usingExpressions=" + usingExpressions
+                + ", usingAdvancedTemplate=" + usingAdvancedTemplate
+                + ", httpHeaders=" + httpHeaders
+                + ", callbacks=" + callbacks
+                + ", jsonPathExpressions=" + jsonPathExpressions
+                + '}';
     }
 
     @JsonPOJOBuilder(withPrefix = "")
@@ -238,7 +230,6 @@ public class GrpcMockResponse {
         private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
         private List<MockCallback> callbacks;
-        private List<HttpContentEncoding> contentEncodings;
         private List<GrpcJsonPathExpression> jsonPathExpressions;
 
         private Builder() {
@@ -291,11 +282,6 @@ public class GrpcMockResponse {
 
         public Builder callbacks(final List<MockCallback> callbacks) {
             this.callbacks = callbacks;
-            return this;
-        }
-
-        public Builder contentEncodings(final List<HttpContentEncoding> contentEncodings) {
-            this.contentEncodings = contentEncodings;
             return this;
         }
 

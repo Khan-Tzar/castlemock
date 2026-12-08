@@ -105,12 +105,17 @@ public class GrpcExportContainer extends ExportContainer {
 
     @Override
     public boolean equals(final Object o) {
-
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final GrpcExportContainer that = (GrpcExportContainer) o;
-        return Objects.equals(project, that.project) && Objects.equals(protoServices, that.protoServices)
-                && Objects.equals(resources, that.resources) && Objects.equals(methods, that.methods)
+        return Objects.equals(project, that.project)
+                && Objects.equals(protoServices, that.protoServices)
+                && Objects.equals(resources, that.resources)
+                && Objects.equals(methods, that.methods)
                 && Objects.equals(mockResponses, that.mockResponses);
     }
 
@@ -121,13 +126,13 @@ public class GrpcExportContainer extends ExportContainer {
 
     @Override
     public String toString() {
-        return "GrpcExportContainer{" +
-                "project=" + project +
-                ", protoServices=" + protoServices +
-                ", resources=" + resources +
-                ", methods=" + methods +
-                ", mockResponses=" + mockResponses +
-                '}';
+        return "GrpcExportContainer{"
+                + "project=" + project
+                + ", protoServices=" + protoServices
+                + ", resources=" + resources
+                + ", methods=" + methods
+                + ", mockResponses=" + mockResponses
+                + '}';
     }
 
     public static Builder builder() {

@@ -57,11 +57,17 @@ public final class UpdateGrpcMethodsStatusInput implements Input {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final UpdateGrpcMethodsStatusInput that = (UpdateGrpcMethodsStatusInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceId, that.protoServiceId) &&
-                Objects.equals(methodId, that.methodId) && methodStatus == that.methodStatus;
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceId, that.protoServiceId)
+                && Objects.equals(methodId, that.methodId)
+                && Objects.equals(methodStatus, that.methodStatus);
     }
 
     @Override
@@ -71,12 +77,12 @@ public final class UpdateGrpcMethodsStatusInput implements Input {
 
     @Override
     public String toString() {
-        return "UpdateGrpcMethodsStatusInput{" +
-                "projectId='" + projectId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                ", methodId='" + methodId + '\'' +
-                ", methodStatus=" + methodStatus +
-                '}';
+        return "UpdateGrpcMethodsStatusInput{"
+                + "projectId=" + projectId
+                + ", protoServiceId=" + protoServiceId
+                + ", methodId=" + methodId
+                + ", methodStatus=" + methodStatus
+                + '}';
     }
 
     public static Builder builder(){

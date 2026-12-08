@@ -16,7 +16,6 @@
 
 package com.castlemock.model.mock.grpc.domain;
 
-import com.castlemock.model.core.http.HttpContentEncoding;
 import com.castlemock.model.core.http.HttpHeader;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -57,15 +56,10 @@ public class GrpcResponse {
     @XmlElement(name = "httpHeader")
     private final List<HttpHeader> httpHeaders;
 
-    @XmlElementWrapper(name = "contentEncodings")
-    @XmlElement(name = "contentEncoding")
-    private final List<HttpContentEncoding> contentEncodings;
-
     private GrpcResponse(final Builder builder){
         this.body = Objects.requireNonNull(builder.body, "body");
         this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
-        this.contentEncodings = builder.contentEncodings;
         this.contentType = builder.contentType;
         this.mockResponseName = builder.mockResponseName;
     }
@@ -92,41 +86,40 @@ public class GrpcResponse {
                 .orElseGet(List::of);
     }
 
-    public List<HttpContentEncoding> getContentEncodings() {
-        return Optional.ofNullable(contentEncodings)
-                .map(List::copyOf)
-                .orElseGet(List::of);
-    }
-
     public static Builder builder() {
         return new Builder();
     }
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final GrpcResponse that = (GrpcResponse) o;
-        return Objects.equals(body, that.body) && Objects.equals(mockResponseName, that.mockResponseName) &&
-                Objects.equals(statusCode, that.statusCode) && Objects.equals(contentType, that.contentType) &&
-                Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(contentEncodings, that.contentEncodings);
+        return Objects.equals(body, that.body)
+                && Objects.equals(mockResponseName, that.mockResponseName)
+                && Objects.equals(statusCode, that.statusCode)
+                && Objects.equals(contentType, that.contentType)
+                && Objects.equals(httpHeaders, that.httpHeaders);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(body, mockResponseName, statusCode, contentType, httpHeaders, contentEncodings);
+        return Objects.hash(body, mockResponseName, statusCode, contentType, httpHeaders);
     }
 
     @Override
     public String toString() {
-        return "GrpcResponse{" +
-                "body='" + body + '\'' +
-                ", mockResponseName='" + mockResponseName + '\'' +
-                ", statusCode=" + statusCode +
-                ", contentType='" + contentType + '\'' +
-                ", httpHeaders=" + httpHeaders +
-                ", contentEncodings=" + contentEncodings +
-                '}';
+        return "GrpcResponse{"
+                + "body=" + body
+                + ", mockResponseName=" + mockResponseName
+                + ", statusCode=" + statusCode
+                + ", contentType=" + contentType
+                + ", httpHeaders=" + httpHeaders
+                + '}';
     }
 
     @JsonPOJOBuilder(withPrefix = "")
@@ -137,8 +130,6 @@ public class GrpcResponse {
         private Integer statusCode;
         private String contentType;
         private List<HttpHeader> httpHeaders;
-        private List<HttpContentEncoding> contentEncodings;
-
         private Builder() {
         }
 
@@ -164,11 +155,6 @@ public class GrpcResponse {
 
         public Builder httpHeaders(final List<HttpHeader> httpHeaders) {
             this.httpHeaders = httpHeaders;
-            return this;
-        }
-
-        public Builder contentEncodings(final List<HttpContentEncoding> contentEncodings) {
-            this.contentEncodings = contentEncodings;
             return this;
         }
 

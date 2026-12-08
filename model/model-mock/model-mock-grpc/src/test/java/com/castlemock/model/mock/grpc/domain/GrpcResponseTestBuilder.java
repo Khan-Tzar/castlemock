@@ -30,8 +30,7 @@ public final class GrpcResponseTestBuilder {
                 .contentType("application/json")
                 .statusCode(200)
                 .mockResponseName("")
-                .httpHeaders(List.of())
-                .contentEncodings(List.of());
+                .httpHeaders(List.of());
     }
 
     public static GrpcResponse build() {

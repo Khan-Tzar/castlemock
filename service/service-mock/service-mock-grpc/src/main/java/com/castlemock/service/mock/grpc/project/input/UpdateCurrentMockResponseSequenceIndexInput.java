@@ -56,12 +56,17 @@ public final class UpdateCurrentMockResponseSequenceIndexInput implements Input 
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final UpdateCurrentMockResponseSequenceIndexInput that = (UpdateCurrentMockResponseSequenceIndexInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceId, that.protoServiceId) &&
-                Objects.equals(methodId, that.methodId) &&
-                Objects.equals(currentResponseSequenceIndex, that.currentResponseSequenceIndex);
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceId, that.protoServiceId)
+                && Objects.equals(methodId, that.methodId)
+                && Objects.equals(currentResponseSequenceIndex, that.currentResponseSequenceIndex);
     }
 
     @Override
@@ -71,12 +76,12 @@ public final class UpdateCurrentMockResponseSequenceIndexInput implements Input 
 
     @Override
     public String toString() {
-        return "UpdateCurrentMockResponseSequenceIndexInput{" +
-                "projectId='" + projectId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                ", methodId='" + methodId + '\'' +
-                ", currentResponseSequenceIndex=" + currentResponseSequenceIndex +
-                '}';
+        return "UpdateCurrentMockResponseSequenceIndexInput{"
+                + "projectId=" + projectId
+                + ", protoServiceId=" + protoServiceId
+                + ", methodId=" + methodId
+                + ", currentResponseSequenceIndex=" + currentResponseSequenceIndex
+                + '}';
     }
 
     public static Builder builder(){

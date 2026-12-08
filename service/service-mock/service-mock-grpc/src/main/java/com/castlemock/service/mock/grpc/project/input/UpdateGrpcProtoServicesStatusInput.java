@@ -51,11 +51,16 @@ public final class UpdateGrpcProtoServicesStatusInput implements Input {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final UpdateGrpcProtoServicesStatusInput that = (UpdateGrpcProtoServicesStatusInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceId, that.protoServiceId) &&
-                methodStatus == that.methodStatus;
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceId, that.protoServiceId)
+                && Objects.equals(methodStatus, that.methodStatus);
     }
 
     @Override
@@ -65,11 +70,11 @@ public final class UpdateGrpcProtoServicesStatusInput implements Input {
 
     @Override
     public String toString() {
-        return "UpdateGrpcProtoServicesStatusInput{" +
-                "projectId='" + projectId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                ", methodStatus=" + methodStatus +
-                '}';
+        return "UpdateGrpcProtoServicesStatusInput{"
+                + "projectId=" + projectId
+                + ", protoServiceId=" + protoServiceId
+                + ", methodStatus=" + methodStatus
+                + '}';
     }
 
     public static Builder builder(){

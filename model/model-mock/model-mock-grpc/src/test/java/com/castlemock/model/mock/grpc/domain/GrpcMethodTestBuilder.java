@@ -16,7 +16,6 @@
 
 package com.castlemock.model.mock.grpc.domain;
 
-import com.castlemock.model.core.http.HttpMethod;
 
 import java.util.List;
 
@@ -33,20 +32,14 @@ public final class GrpcMethodTestBuilder {
                 .defaultMockResponseId(null)
                 .defaultResponseName(null)
                 .forwardedEndpoint("Forwarded event")
-                .httpMethod(HttpMethod.POST)
                 .id("GRPC OPERATION")
-                .identifyStrategy(GrpcMethodIdentifyStrategy.ELEMENT_NAMESPACE)
-                .invokeAddress("Invoke address")
                 .mockOnFailure(Boolean.FALSE)
                 .mockResponses(List.of())
                 .name("Grpc method name")
                 .networkDelay(1000L)
-                .methodIdentifier( GrpcMethodIdentifierTestBuilder.builder().build())
-                .originalEndpoint("Original endpoint")
                 .protoServiceId("protoService id")
                 .responseStrategy(GrpcResponseStrategy.SEQUENCE)
                 .simulateNetworkDelay(Boolean.FALSE)
-                .grpcVersion(GrpcVersion.GRPC11)
                 .status(GrpcMethodStatus.MOCKED)
                 .automaticForward(Boolean.FALSE);
     }

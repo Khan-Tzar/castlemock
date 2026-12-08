@@ -1,74 +1,29 @@
+/*
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.castlemock.service.mock.grpc.project.converter;
 
 import com.castlemock.model.mock.grpc.domain.GrpcProtoService;
-import com.castlemock.model.mock.grpc.domain.GrpcProtoFileType;
 
-import java.util.Set;
+import java.util.List;
+import java.util.Map;
 
-public final class GrpcProtoServiceConverterResult {
-
-    private final String name;
-    private final String definition;
-    private final Set<GrpcProtoService> protoServices;
-    private final GrpcProtoFileType resourceType;
-
-
-    private GrpcProtoServiceConverterResult(final Builder builder) {
-        this.name = builder.name;
-        this.definition = builder.definition;
-        this.protoServices = builder.protoServices;
-        this.resourceType = builder.resourceType;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public String getDefinition() {
-        return definition;
-    }
-
-    public Set<GrpcProtoService> getProtoServices() {
-        return protoServices;
-    }
-
-    public GrpcProtoFileType getResourceType() {
-        return resourceType;
-    }
-
-    public static Builder builder(){
-        return new Builder();
-    }
-
-    public static final class Builder {
-        private String name;
-        private String definition;
-        private Set<GrpcProtoService> protoServices;
-        private GrpcProtoFileType resourceType;
-
-        public Builder name(final String name){
-            this.name = name;
-            return this;
-        }
-
-        public Builder definition(final String definition){
-            this.definition = definition;
-            return this;
-        }
-
-        public Builder protoServices(final Set<GrpcProtoService> protoServices){
-            this.protoServices = protoServices;
-            return this;
-        }
-
-        public Builder resourceType(final GrpcProtoFileType resourceType){
-            this.resourceType = resourceType;
-            return this;
-        }
-
-        public GrpcProtoServiceConverterResult build(){
-            return new GrpcProtoServiceConverterResult(this);
-        }
-
-    }
+/**
+ * What the .proto files of an upload hold: the services with their methods, and the files
+ * themselves by their path.
+ *
+ * @since 2.1
+ */
+public record GrpcProtoServiceConverterResult(List<GrpcProtoService> protoServices, Map<String, String> files) {
 }

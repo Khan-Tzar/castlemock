@@ -92,7 +92,6 @@ public class GrpcMethodRestController extends AbstractRestController {
                 .methodId(methodId)
                 .status(request.getStatus())
                 .responseStrategy(request.getResponseStrategy())
-                .identifyStrategy(request.getIdentifyStrategy())
                 .defaultMockResponseId(request.getDefaultMockResponseId()
                         .orElse(null))
                 .forwardedEndpoint(request.getForwardedEndpoint()

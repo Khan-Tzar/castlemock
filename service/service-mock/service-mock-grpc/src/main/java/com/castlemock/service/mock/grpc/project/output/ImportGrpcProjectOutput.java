@@ -39,8 +39,12 @@ public final class ImportGrpcProjectOutput implements Output{
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final ImportGrpcProjectOutput that = (ImportGrpcProjectOutput) o;
         return Objects.equals(project, that.project);
     }
@@ -52,9 +56,9 @@ public final class ImportGrpcProjectOutput implements Output{
 
     @Override
     public String toString() {
-        return "ImportGrpcProjectOutput{" +
-                "project=" + project +
-                '}';
+        return "ImportGrpcProjectOutput{"
+                + "project=" + project
+                + '}';
     }
 
     public static Builder builder(){

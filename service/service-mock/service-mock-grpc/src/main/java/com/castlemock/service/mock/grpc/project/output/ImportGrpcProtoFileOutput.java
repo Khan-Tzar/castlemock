@@ -39,8 +39,12 @@ public final class ImportGrpcProtoFileOutput implements Output{
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final ImportGrpcProtoFileOutput that = (ImportGrpcProtoFileOutput) o;
         return Objects.equals(resource, that.resource);
     }
@@ -52,9 +56,9 @@ public final class ImportGrpcProtoFileOutput implements Output{
 
     @Override
     public String toString() {
-        return "ImportGrpcProtoFileOutput{" +
-                "resource=" + resource +
-                '}';
+        return "ImportGrpcProtoFileOutput{"
+                + "resource=" + resource
+                + '}';
     }
 
     public static Builder builder(){

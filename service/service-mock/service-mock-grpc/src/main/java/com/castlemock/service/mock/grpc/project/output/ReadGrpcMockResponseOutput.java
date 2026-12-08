@@ -40,8 +40,12 @@ public final class ReadGrpcMockResponseOutput implements Output{
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final ReadGrpcMockResponseOutput that = (ReadGrpcMockResponseOutput) o;
         return Objects.equals(mockResponse, that.mockResponse);
     }
@@ -53,9 +57,9 @@ public final class ReadGrpcMockResponseOutput implements Output{
 
     @Override
     public String toString() {
-        return "ReadGrpcMockResponseOutput{" +
-                "mockResponse=" + mockResponse +
-                '}';
+        return "ReadGrpcMockResponseOutput{"
+                + "mockResponse=" + mockResponse
+                + '}';
     }
 
     public static Builder builder(){

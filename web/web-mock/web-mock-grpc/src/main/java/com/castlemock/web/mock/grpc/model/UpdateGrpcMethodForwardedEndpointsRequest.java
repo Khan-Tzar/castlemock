@@ -51,11 +51,15 @@ public class UpdateGrpcMethodForwardedEndpointsRequest {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final UpdateGrpcMethodForwardedEndpointsRequest that = (UpdateGrpcMethodForwardedEndpointsRequest) o;
-        return Objects.equals(methodIds, that.methodIds) &&
-                Objects.equals(forwardedEndpoint, that.forwardedEndpoint);
+        return Objects.equals(methodIds, that.methodIds)
+                && Objects.equals(forwardedEndpoint, that.forwardedEndpoint);
     }
 
     @Override
@@ -65,10 +69,10 @@ public class UpdateGrpcMethodForwardedEndpointsRequest {
 
     @Override
     public String toString() {
-        return "UpdateMethodStatusesRequest{" +
-                "methodIds=" + methodIds +
-                ", forwardedEndpoint=" + forwardedEndpoint +
-                '}';
+        return "UpdateGrpcMethodForwardedEndpointsRequest{"
+                + "methodIds=" + methodIds
+                + ", forwardedEndpoint=" + forwardedEndpoint
+                + '}';
     }
 
     public static Builder builder() {

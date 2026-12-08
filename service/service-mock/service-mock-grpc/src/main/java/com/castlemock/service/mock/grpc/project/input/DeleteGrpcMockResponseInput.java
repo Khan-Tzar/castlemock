@@ -56,11 +56,17 @@ public final class DeleteGrpcMockResponseInput implements Input{
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final DeleteGrpcMockResponseInput that = (DeleteGrpcMockResponseInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceId, that.protoServiceId) &&
-                Objects.equals(methodId, that.methodId) && Objects.equals(mockResponseId, that.mockResponseId);
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceId, that.protoServiceId)
+                && Objects.equals(methodId, that.methodId)
+                && Objects.equals(mockResponseId, that.mockResponseId);
     }
 
     @Override
@@ -70,12 +76,12 @@ public final class DeleteGrpcMockResponseInput implements Input{
 
     @Override
     public String toString() {
-        return "DeleteGrpcMockResponseInput{" +
-                "projectId='" + projectId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                ", methodId='" + methodId + '\'' +
-                ", mockResponseId='" + mockResponseId + '\'' +
-                '}';
+        return "DeleteGrpcMockResponseInput{"
+                + "projectId=" + projectId
+                + ", protoServiceId=" + protoServiceId
+                + ", methodId=" + methodId
+                + ", mockResponseId=" + mockResponseId
+                + '}';
     }
 
     public static Builder builder(){

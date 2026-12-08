@@ -57,11 +57,17 @@ public final class UpdateGrpcMethodsForwardedEndpointInput implements Input {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final UpdateGrpcMethodsForwardedEndpointInput that = (UpdateGrpcMethodsForwardedEndpointInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceId, that.protoServiceId) &&
-                Objects.equals(methodIds, that.methodIds) && Objects.equals(forwardedEndpoint, that.forwardedEndpoint);
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceId, that.protoServiceId)
+                && Objects.equals(methodIds, that.methodIds)
+                && Objects.equals(forwardedEndpoint, that.forwardedEndpoint);
     }
 
     @Override
@@ -71,12 +77,12 @@ public final class UpdateGrpcMethodsForwardedEndpointInput implements Input {
 
     @Override
     public String toString() {
-        return "UpdateGrpcMethodsForwardedEndpointInput{" +
-                "projectId='" + projectId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                ", methodIds=" + methodIds +
-                ", forwardedEndpoint='" + forwardedEndpoint + '\'' +
-                '}';
+        return "UpdateGrpcMethodsForwardedEndpointInput{"
+                + "projectId=" + projectId
+                + ", protoServiceId=" + protoServiceId
+                + ", methodIds=" + methodIds
+                + ", forwardedEndpoint=" + forwardedEndpoint
+                + '}';
     }
 
     public static Builder builder(){

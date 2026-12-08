@@ -16,7 +16,6 @@
 
 package com.castlemock.repository.grpc.file.event.model;
 
-import com.castlemock.model.core.http.HttpContentEncoding;
 import com.castlemock.repository.core.file.http.model.HttpHeaderFile;
 
 import javax.xml.bind.annotation.XmlAccessType;
@@ -44,10 +43,6 @@ public class GrpcResponseFile {
     @XmlElementWrapper(name = "httpHeaders")
     @XmlElement(name = "httpHeader")
     private List<HttpHeaderFile> httpHeaders;
-    @XmlElementWrapper(name = "contentEncodings")
-    @XmlElement(name = "contentEncoding")
-    private List<HttpContentEncoding> contentEncodings;
-
     private GrpcResponseFile() {
 
     }
@@ -56,7 +51,6 @@ public class GrpcResponseFile {
         this.body = Objects.requireNonNull(builder.body, "body");
         this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
         this.httpHeaders = Objects.requireNonNull(builder.httpHeaders, "httpHeaders");
-        this.contentEncodings = Objects.requireNonNull(builder.contentEncodings, "contentEncodings");
         this.contentType = builder.contentType;
         this.mockResponseName = builder.mockResponseName;
     }
@@ -81,10 +75,6 @@ public class GrpcResponseFile {
         return httpHeaders;
     }
 
-    public List<HttpContentEncoding> getContentEncodings() {
-        return contentEncodings;
-    }
-
     public static Builder builder() {
         return new Builder();
     }
@@ -95,8 +85,6 @@ public class GrpcResponseFile {
         private Integer statusCode;
         private String contentType;
         private List<HttpHeaderFile> httpHeaders;
-        private List<HttpContentEncoding> contentEncodings;
-
         private Builder() {
         }
 
@@ -122,11 +110,6 @@ public class GrpcResponseFile {
 
         public Builder httpHeaders(final List<HttpHeaderFile> httpHeaders) {
             this.httpHeaders = httpHeaders;
-            return this;
-        }
-
-        public Builder contentEncodings(final List<HttpContentEncoding> contentEncodings) {
-            this.contentEncodings = contentEncodings;
             return this;
         }
 

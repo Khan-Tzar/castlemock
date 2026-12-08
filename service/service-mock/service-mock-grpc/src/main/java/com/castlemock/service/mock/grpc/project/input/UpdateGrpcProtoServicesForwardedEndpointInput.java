@@ -51,11 +51,16 @@ public final class UpdateGrpcProtoServicesForwardedEndpointInput implements Inpu
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final UpdateGrpcProtoServicesForwardedEndpointInput that = (UpdateGrpcProtoServicesForwardedEndpointInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceIds, that.protoServiceIds) &&
-                Objects.equals(forwardedEndpoint, that.forwardedEndpoint);
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceIds, that.protoServiceIds)
+                && Objects.equals(forwardedEndpoint, that.forwardedEndpoint);
     }
 
     @Override
@@ -65,11 +70,11 @@ public final class UpdateGrpcProtoServicesForwardedEndpointInput implements Inpu
 
     @Override
     public String toString() {
-        return "UpdateGrpcProtoServicesForwardedEndpointInput{" +
-                "projectId='" + projectId + '\'' +
-                ", protoServiceIds=" + protoServiceIds +
-                ", forwardedEndpoint='" + forwardedEndpoint + '\'' +
-                '}';
+        return "UpdateGrpcProtoServicesForwardedEndpointInput{"
+                + "projectId=" + projectId
+                + ", protoServiceIds=" + protoServiceIds
+                + ", forwardedEndpoint=" + forwardedEndpoint
+                + '}';
     }
 
     public static Builder builder(){

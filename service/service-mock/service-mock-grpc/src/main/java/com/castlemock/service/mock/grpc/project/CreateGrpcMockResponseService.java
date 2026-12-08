@@ -26,7 +26,6 @@ import com.castlemock.model.mock.grpc.domain.GrpcMockResponse;
 import com.castlemock.service.mock.grpc.project.input.CreateGrpcMockResponseInput;
 import com.castlemock.service.mock.grpc.project.output.CreateGrpcMockResponseOutput;
 
-import java.util.List;
 
 /**
  * @author Karl Dahlgren
@@ -57,7 +56,6 @@ public class CreateGrpcMockResponseService extends AbstractGrpcProjectService im
                 .methodId(input.getMethodId())
                 .httpHeaders(input.getHttpHeaders())
                 .callbacks(MockCallback.checked(input.getCallbacks(), input.getUsingAdvancedTemplate().orElse(false)))
-                .contentEncodings(List.of())
                 .jsonPathExpressions(input.getJsonPathExpressions())
                 .build();
         final GrpcMockResponse createdGrpcMockResponse = this.mockResponseRepository.save(mockResponse);

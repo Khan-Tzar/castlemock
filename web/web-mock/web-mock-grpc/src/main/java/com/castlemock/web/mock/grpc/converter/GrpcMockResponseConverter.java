@@ -15,7 +15,6 @@ public final class GrpcMockResponseConverter {
                 .mockResponseName(mockResponse.getName())
                 .httpHeaders(mockResponse.getHttpHeaders())
                 .statusCode(mockResponse.getStatusCode())
-                .contentEncodings(mockResponse.getContentEncodings())
                 .build();
     }
 

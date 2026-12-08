@@ -53,12 +53,16 @@ public class LinkWsdlRequest {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final LinkWsdlRequest that = (LinkWsdlRequest) o;
-        return Objects.equals(url, that.url) &&
-                Objects.equals(generateResponse, that.generateResponse) &&
-                Objects.equals(includeImports, that.includeImports);
+        return Objects.equals(url, that.url)
+                && Objects.equals(generateResponse, that.generateResponse)
+                && Objects.equals(includeImports, that.includeImports);
     }
 
     @Override
@@ -68,11 +72,11 @@ public class LinkWsdlRequest {
 
     @Override
     public String toString() {
-        return "LinkWsdlRequest{" +
-                "url='" + url + '\'' +
-                ", generateResponse=" + generateResponse +
-                ", includeImports=" + includeImports +
-                '}';
+        return "LinkWsdlRequest{"
+                + "url=" + url
+                + ", generateResponse=" + generateResponse
+                + ", includeImports=" + includeImports
+                + '}';
     }
 
     public static Builder builder() {

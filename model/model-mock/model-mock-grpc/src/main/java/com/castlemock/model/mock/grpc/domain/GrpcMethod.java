@@ -16,7 +16,6 @@
 
 package com.castlemock.model.mock.grpc.domain;
 
-import com.castlemock.model.core.http.HttpMethod;
 import com.castlemock.model.core.rule.ResponseRule;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -48,19 +47,10 @@ public class GrpcMethod {
     private final String name;
 
     @XmlElement
-    private final GrpcMethodIdentifier methodIdentifier;
-
-    @XmlElement
     private final GrpcResponseStrategy responseStrategy;
 
     @XmlElement
     private final GrpcMethodStatus status;
-
-    @XmlElement
-    private final HttpMethod httpMethod;
-
-    @XmlElement
-    private final GrpcVersion grpcVersion;
 
     @XmlElement
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
@@ -75,7 +65,11 @@ public class GrpcMethod {
 
     @XmlElement
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    private final String originalEndpoint;
+    private final String outputType;
+
+    @XmlElement
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private final String inputType;
 
     @XmlElement
     private final Boolean simulateNetworkDelay;
@@ -93,16 +87,9 @@ public class GrpcMethod {
     @XmlElement
     private final Boolean mockOnFailure;
 
-    @XmlElement
-    private final GrpcMethodIdentifyStrategy identifyStrategy;
-
     @XmlElementWrapper(name = "mockResponses")
     @XmlElement(name = "mockResponse")
     private final List<GrpcMockResponse> mockResponses;
-
-    @XmlElement
-    @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    private final String invokeAddress;
 
     @XmlElement
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
@@ -116,6 +103,12 @@ public class GrpcMethod {
     @XmlElement
     private final Boolean automaticForward;
 
+    @XmlElement
+    private final Boolean serverStreaming;
+
+    @XmlElement
+    private final Boolean clientStreaming;
+
     /**
      * Set when the method is read for the pages: the method is mocked, but a request for
      * it cannot be answered, because none of its mock responses is enabled. It is not stored.
@@ -128,26 +121,24 @@ public class GrpcMethod {
     private GrpcMethod(final Builder builder){
         this.id = Objects.requireNonNull(builder.id, "id");
         this.name = Objects.requireNonNull(builder.name, "name");
-        this.methodIdentifier = Objects.requireNonNull(builder.methodIdentifier, "methodIdentifier");
         this.responseStrategy = Objects.requireNonNull(builder.responseStrategy, "responseStrategy");
         this.status = Objects.requireNonNull(builder.status, "status");
-        this.httpMethod = Objects.requireNonNull(builder.httpMethod, "httpMethod");
-        this.grpcVersion = Objects.requireNonNull(builder.grpcVersion, "grpcVersion");
         this.currentResponseSequenceIndex = Objects.requireNonNull(builder.currentResponseSequenceIndex, "currentResponseSequenceIndex");
         this.protoServiceId = Objects.requireNonNull(builder.protoServiceId, "protoServiceId");
-        this.identifyStrategy = Objects.requireNonNull(builder.identifyStrategy, "identifyStrategy");
 
         this.simulateNetworkDelay = builder.simulateNetworkDelay;
         this.defaultBody = builder.defaultBody;
-        this.originalEndpoint = builder.originalEndpoint;
         this.forwardedEndpoint = builder.forwardedEndpoint;
+        this.outputType = builder.outputType;
+        this.inputType = builder.inputType;
         this.networkDelay = builder.networkDelay;
         this.defaultMockResponseId = builder.defaultMockResponseId;
-        this.invokeAddress = builder.invokeAddress;
         this.defaultResponseName = builder.defaultResponseName;
         this.responseRules = builder.responseRules == null ? List.of() : List.copyOf(builder.responseRules);
         this.mockOnFailure = builder.mockOnFailure;
         this.automaticForward = builder.automaticForward;
+        this.serverStreaming = builder.serverStreaming;
+        this.clientStreaming = builder.clientStreaming;
         this.noEnabledMockResponse = builder.noEnabledMockResponse;
         this.mockResponses = Optional.ofNullable(builder.mockResponses).orElseGet(List::of);
     }
@@ -158,10 +149,6 @@ public class GrpcMethod {
 
     public String getName() {
         return name;
-    }
-
-    public GrpcMethodIdentifier getMethodIdentifier() {
-        return methodIdentifier;
     }
 
     public String getProtoServiceId() {
@@ -183,20 +170,8 @@ public class GrpcMethod {
                 .orElseGet(List::of);
     }
 
-    public Optional<String> getInvokeAddress() {
-        return Optional.ofNullable(invokeAddress);
-    }
-
     public Optional<String> getDefaultBody() {
         return Optional.ofNullable(defaultBody);
-    }
-
-    public HttpMethod getHttpMethod() {
-        return httpMethod;
-    }
-
-    public GrpcVersion getGrpcVersion() {
-        return grpcVersion;
     }
 
     public Integer getCurrentResponseSequenceIndex() {
@@ -207,8 +182,12 @@ public class GrpcMethod {
         return Optional.ofNullable(forwardedEndpoint);
     }
 
-    public Optional<String> getOriginalEndpoint() {
-        return Optional.ofNullable(originalEndpoint);
+    public Optional<String> getOutputType() {
+        return Optional.ofNullable(outputType);
+    }
+
+    public Optional<String> getInputType() {
+        return Optional.ofNullable(inputType);
     }
 
     public Optional<Boolean> getSimulateNetworkDelay() {
@@ -235,10 +214,6 @@ public class GrpcMethod {
         return Optional.ofNullable(mockOnFailure);
     }
 
-    public GrpcMethodIdentifyStrategy getIdentifyStrategy() {
-        return identifyStrategy;
-    }
-
     public Optional<String> getDefaultMockResponseId() {
         return Optional.ofNullable(defaultMockResponseId);
     }
@@ -247,57 +222,68 @@ public class GrpcMethod {
         return Optional.ofNullable(automaticForward);
     }
 
+    public Optional<Boolean> getServerStreaming() {
+        return Optional.ofNullable(serverStreaming);
+    }
+
+    public Optional<Boolean> getClientStreaming() {
+        return Optional.ofNullable(clientStreaming);
+    }
+
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        GrpcMethod that = (GrpcMethod) o;
-        return automaticForward == that.automaticForward && Objects.equals(id, that.id)
+    public boolean equals(final Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        final GrpcMethod that = (GrpcMethod) o;
+        return Objects.equals(id, that.id)
                 && Objects.equals(name, that.name)
-                && Objects.equals(methodIdentifier, that.methodIdentifier) && responseStrategy == that.responseStrategy
-                && status == that.status && httpMethod == that.httpMethod && grpcVersion == that.grpcVersion
-                && Objects.equals(defaultBody, that.defaultBody) && Objects.equals(currentResponseSequenceIndex, that.currentResponseSequenceIndex)
-                && Objects.equals(forwardedEndpoint, that.forwardedEndpoint) && Objects.equals(originalEndpoint, that.originalEndpoint)
-                && Objects.equals(simulateNetworkDelay, that.simulateNetworkDelay) && Objects.equals(networkDelay, that.networkDelay)
-                && Objects.equals(defaultMockResponseId, that.defaultMockResponseId) && Objects.equals(protoServiceId, that.protoServiceId)
-                && Objects.equals(mockOnFailure, that.mockOnFailure) && identifyStrategy == that.identifyStrategy
-                && Objects.equals(mockResponses, that.mockResponses) && Objects.equals(invokeAddress, that.invokeAddress)
-                && Objects.equals(defaultResponseName, that.defaultResponseName) && Objects.equals(responseRules, that.responseRules);
+                && Objects.equals(responseStrategy, that.responseStrategy)
+                && Objects.equals(status, that.status)
+                && Objects.equals(defaultBody, that.defaultBody)
+                && Objects.equals(currentResponseSequenceIndex, that.currentResponseSequenceIndex)
+                && Objects.equals(forwardedEndpoint, that.forwardedEndpoint)
+                && Objects.equals(simulateNetworkDelay, that.simulateNetworkDelay)
+                && Objects.equals(networkDelay, that.networkDelay)
+                && Objects.equals(defaultMockResponseId, that.defaultMockResponseId)
+                && Objects.equals(protoServiceId, that.protoServiceId)
+                && Objects.equals(mockOnFailure, that.mockOnFailure)
+                && Objects.equals(mockResponses, that.mockResponses)
+                && Objects.equals(defaultResponseName, that.defaultResponseName)
+                && Objects.equals(responseRules, that.responseRules)
+                && Objects.equals(automaticForward, that.automaticForward)
+                && Objects.equals(noEnabledMockResponse, that.noEnabledMockResponse);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, methodIdentifier, responseStrategy, status, httpMethod,
-                grpcVersion, defaultBody, currentResponseSequenceIndex, forwardedEndpoint, originalEndpoint,
-                simulateNetworkDelay, networkDelay, defaultMockResponseId, protoServiceId, mockOnFailure, identifyStrategy,
-                mockResponses, invokeAddress, defaultResponseName, responseRules, automaticForward);
+        return Objects.hash(id, name, responseStrategy, status, defaultBody, currentResponseSequenceIndex, forwardedEndpoint, simulateNetworkDelay, networkDelay, defaultMockResponseId, protoServiceId, mockOnFailure, mockResponses, defaultResponseName, responseRules, automaticForward, noEnabledMockResponse);
     }
 
     @Override
     public String toString() {
-        return "GrpcMethod{" +
-                "id='" + id + '\'' +
-                ", name='" + name + '\'' +
-                ", methodIdentifier=" + methodIdentifier +
-                ", responseStrategy=" + responseStrategy +
-                ", status=" + status +
-                ", httpMethod=" + httpMethod +
-                ", grpcVersion=" + grpcVersion +
-                ", defaultBody='" + defaultBody + '\'' +
-                ", currentResponseSequenceIndex=" + currentResponseSequenceIndex +
-                ", forwardedEndpoint='" + forwardedEndpoint + '\'' +
-                ", originalEndpoint='" + originalEndpoint + '\'' +
-                ", simulateNetworkDelay=" + simulateNetworkDelay +
-                ", networkDelay=" + networkDelay +
-                ", defaultMockResponseId='" + defaultMockResponseId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                ", mockOnFailure=" + mockOnFailure +
-                ", identifyStrategy=" + identifyStrategy +
-                ", mockResponses=" + mockResponses +
-                ", invokeAddress='" + invokeAddress + '\'' +
-                ", defaultResponseName='" + defaultResponseName + '\'' +
-                ", automaticForward=" + automaticForward +
-                '}';
+        return "GrpcMethod{"
+                + "id=" + id
+                + ", name=" + name
+                + ", responseStrategy=" + responseStrategy
+                + ", status=" + status
+                + ", defaultBody=" + defaultBody
+                + ", currentResponseSequenceIndex=" + currentResponseSequenceIndex
+                + ", forwardedEndpoint=" + forwardedEndpoint
+                + ", simulateNetworkDelay=" + simulateNetworkDelay
+                + ", networkDelay=" + networkDelay
+                + ", defaultMockResponseId=" + defaultMockResponseId
+                + ", protoServiceId=" + protoServiceId
+                + ", mockOnFailure=" + mockOnFailure
+                + ", mockResponses=" + mockResponses
+                + ", defaultResponseName=" + defaultResponseName
+                + ", responseRules=" + responseRules
+                + ", automaticForward=" + automaticForward
+                + ", noEnabledMockResponse=" + noEnabledMockResponse
+                + '}';
     }
 
     public static Builder builder() {
@@ -308,10 +294,11 @@ public class GrpcMethod {
         return builder()
                 .id(id)
                 .automaticForward(automaticForward)
+                .serverStreaming(serverStreaming)
+                .clientStreaming(clientStreaming)
                 .mockOnFailure(mockOnFailure)
                 .protoServiceId(protoServiceId)
                 .simulateNetworkDelay(simulateNetworkDelay)
-                .identifyStrategy(identifyStrategy)
                 .currentResponseSequenceIndex(currentResponseSequenceIndex)
                 .defaultBody(defaultBody)
                 .defaultResponseName(defaultResponseName)
@@ -319,20 +306,17 @@ public class GrpcMethod {
                 .noEnabledMockResponse(noEnabledMockResponse)
                 .defaultMockResponseId(defaultMockResponseId)
                 .name(name)
-                .methodIdentifier(methodIdentifier)
                 .responseStrategy(responseStrategy)
-                .invokeAddress(invokeAddress)
-                .grpcVersion(grpcVersion)
                 .forwardedEndpoint(forwardedEndpoint)
+                .outputType(outputType)
+                .inputType(inputType)
                 .mockResponses(Optional.ofNullable(mockResponses)
                         .map(responses -> responses.stream()
                                 .map(GrpcMockResponse::toBuilder)
                                 .map(GrpcMockResponse.Builder::build)
                                 .collect(Collectors.toList()))
                         .orElse(null))
-                .originalEndpoint(originalEndpoint)
                 .status(status)
-                .httpMethod(httpMethod)
                 .networkDelay(networkDelay);
     }
 
@@ -340,27 +324,25 @@ public class GrpcMethod {
     public static final class Builder {
         private String id;
         private String name;
-        private GrpcMethodIdentifier methodIdentifier;
         private GrpcResponseStrategy responseStrategy;
         private GrpcMethodStatus status;
-        private HttpMethod httpMethod;
-        private GrpcVersion grpcVersion;
         private String defaultBody;
         private Integer currentResponseSequenceIndex;
         private String forwardedEndpoint;
-        private String originalEndpoint;
+        private String outputType;
+        private String inputType;
         private Boolean simulateNetworkDelay;
         private Long networkDelay;
         private String defaultMockResponseId;
         private String protoServiceId;
         private Boolean mockOnFailure;
-        private GrpcMethodIdentifyStrategy identifyStrategy;
         private List<GrpcMockResponse> mockResponses;
-        private String invokeAddress;
         private List<ResponseRule> responseRules;
         private String defaultResponseName;
         private Boolean noEnabledMockResponse;
         private Boolean automaticForward;
+        private Boolean serverStreaming;
+        private Boolean clientStreaming;
 
         private Builder() {
         }
@@ -375,11 +357,6 @@ public class GrpcMethod {
             return this;
         }
 
-        public Builder methodIdentifier(final GrpcMethodIdentifier methodIdentifier) {
-            this.methodIdentifier = methodIdentifier;
-            return this;
-        }
-
         public Builder responseStrategy(final GrpcResponseStrategy responseStrategy) {
             this.responseStrategy = responseStrategy;
             return this;
@@ -387,16 +364,6 @@ public class GrpcMethod {
 
         public Builder status(final GrpcMethodStatus status) {
             this.status = status;
-            return this;
-        }
-
-        public Builder httpMethod(final HttpMethod httpMethod) {
-            this.httpMethod = httpMethod;
-            return this;
-        }
-
-        public Builder grpcVersion(final GrpcVersion grpcVersion) {
-            this.grpcVersion = grpcVersion;
             return this;
         }
 
@@ -415,8 +382,13 @@ public class GrpcMethod {
             return this;
         }
 
-        public Builder originalEndpoint(final String originalEndpoint) {
-            this.originalEndpoint = originalEndpoint;
+        public Builder outputType(final String outputType) {
+            this.outputType = outputType;
+            return this;
+        }
+
+        public Builder inputType(final String inputType) {
+            this.inputType = inputType;
             return this;
         }
 
@@ -445,18 +417,8 @@ public class GrpcMethod {
             return this;
         }
 
-        public Builder identifyStrategy(final GrpcMethodIdentifyStrategy identifyStrategy) {
-            this.identifyStrategy = identifyStrategy;
-            return this;
-        }
-
         public Builder mockResponses(final List<GrpcMockResponse> mockResponses) {
             this.mockResponses = mockResponses;
-            return this;
-        }
-
-        public Builder invokeAddress(final String invokeAddress) {
-            this.invokeAddress = invokeAddress;
             return this;
         }
 
@@ -477,6 +439,16 @@ public class GrpcMethod {
 
         public Builder automaticForward(final Boolean automaticForward) {
             this.automaticForward = automaticForward;
+            return this;
+        }
+
+        public Builder serverStreaming(final Boolean serverStreaming) {
+            this.serverStreaming = serverStreaming;
+            return this;
+        }
+
+        public Builder clientStreaming(final Boolean clientStreaming) {
+            this.clientStreaming = clientStreaming;
             return this;
         }
 

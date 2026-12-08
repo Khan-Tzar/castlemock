@@ -127,10 +127,18 @@ public class GrpcEvent extends Event {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        final GrpcEvent event = (GrpcEvent) o;
-        return Objects.equals(request, event.request) && Objects.equals(response, event.response) && Objects.equals(projectId, event.projectId) && Objects.equals(protoServiceId, event.protoServiceId) && Objects.equals(methodId, event.methodId);
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        final GrpcEvent that = (GrpcEvent) o;
+        return Objects.equals(request, that.request)
+                && Objects.equals(response, that.response)
+                && Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceId, that.protoServiceId)
+                && Objects.equals(methodId, that.methodId);
     }
 
     @Override
@@ -140,17 +148,13 @@ public class GrpcEvent extends Event {
 
     @Override
     public String toString() {
-        return "GrpcEvent{" +
-                "request=" + request +
-                ", response=" + response +
-                ", projectId='" + projectId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                ", methodId='" + methodId + '\'' +
-                ", id='" + id + '\'' +
-                ", resourceName='" + resourceName + '\'' +
-                ", startDate=" + startDate +
-                ", endDate=" + endDate +
-                '}';
+        return "GrpcEvent{"
+                + "request=" + request
+                + ", response=" + response
+                + ", projectId=" + projectId
+                + ", protoServiceId=" + protoServiceId
+                + ", methodId=" + methodId
+                + '}';
     }
 
     @JsonPOJOBuilder(withPrefix = "")

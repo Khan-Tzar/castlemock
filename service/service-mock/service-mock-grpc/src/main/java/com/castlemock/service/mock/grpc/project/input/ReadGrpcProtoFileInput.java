@@ -44,10 +44,15 @@ public final class ReadGrpcProtoFileInput implements Input {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final ReadGrpcProtoFileInput that = (ReadGrpcProtoFileInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(resourceId, that.resourceId);
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(resourceId, that.resourceId);
     }
 
     @Override
@@ -57,10 +62,10 @@ public final class ReadGrpcProtoFileInput implements Input {
 
     @Override
     public String toString() {
-        return "ReadGrpcProtoFileInput{" +
-                "projectId='" + projectId + '\'' +
-                ", resourceId='" + resourceId + '\'' +
-                '}';
+        return "ReadGrpcProtoFileInput{"
+                + "projectId=" + projectId
+                + ", resourceId=" + resourceId
+                + '}';
     }
 
     public static Builder builder(){

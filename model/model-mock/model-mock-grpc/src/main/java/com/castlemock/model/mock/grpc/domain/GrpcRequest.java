@@ -17,7 +17,6 @@
 package com.castlemock.model.mock.grpc.domain;
 
 import com.castlemock.model.core.http.HttpHeader;
-import com.castlemock.model.core.http.HttpMethod;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
@@ -45,51 +44,30 @@ public class GrpcRequest {
 
     @XmlElement
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    private final String envelope;
-
-    @XmlElement
-    @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private final String contentType;
 
     @XmlElement
     private final String uri;
 
     @XmlElement
-    private final HttpMethod httpMethod;
-
-    @XmlElement
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private final String methodName;
-
-    @XmlElement
-    private final GrpcVersion grpcVersion;
 
     @XmlElementWrapper(name = "httpHeaders")
     @XmlElement(name = "httpHeader")
     private final Set<HttpHeader> httpHeaders;
 
-    @XmlElement
-    private final GrpcMethodIdentifier methodIdentifier;
-
     private GrpcRequest(final Builder builder){
         this.body = Objects.requireNonNull(builder.body, "body");
-        this.envelope = builder.envelope;
         this.contentType = builder.contentType;
         this.uri = Objects.requireNonNull(builder.uri, "uri");
-        this.httpMethod = Objects.requireNonNull(builder.httpMethod, "httpMethod");
         this.methodName = builder.methodName;
-        this.grpcVersion = Objects.requireNonNull(builder.grpcVersion, "grpcVersion");
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(Set::of);
-        this.methodIdentifier = Objects.requireNonNull(builder.methodIdentifier, "methodIdentifier");
     }
 
 
     public String getBody() {
         return body;
-    }
-
-    public String getEnvelope() {
-        return envelope;
     }
 
     public String getContentType() {
@@ -100,20 +78,8 @@ public class GrpcRequest {
         return uri;
     }
 
-    public HttpMethod getHttpMethod() {
-        return httpMethod;
-    }
-
     public String getMethodName() {
         return methodName;
-    }
-
-    public GrpcMethodIdentifier getMethodIdentifier() {
-        return methodIdentifier;
-    }
-
-    public GrpcVersion getGrpcVersion() {
-        return grpcVersion;
     }
 
     public Set<HttpHeader> getHttpHeaders() {
@@ -128,57 +94,49 @@ public class GrpcRequest {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final GrpcRequest that = (GrpcRequest) o;
-        return Objects.equals(body, that.body) && Objects.equals(envelope, that.envelope) && Objects.equals(contentType, that.contentType) && Objects.equals(uri, that.uri) && httpMethod == that.httpMethod && Objects.equals(methodName, that.methodName) && grpcVersion == that.grpcVersion && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(methodIdentifier, that.methodIdentifier);
+        return Objects.equals(body, that.body)
+                && Objects.equals(contentType, that.contentType)
+                && Objects.equals(uri, that.uri)
+                && Objects.equals(methodName, that.methodName)
+                && Objects.equals(httpHeaders, that.httpHeaders);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(body, envelope, contentType, uri, httpMethod, methodName,
-                grpcVersion, httpHeaders, methodIdentifier);
+        return Objects.hash(body, contentType, uri, methodName, httpHeaders);
     }
 
     @Override
     public String toString() {
-        // Not the body, the envelope and the values of the headers: this text ends in logs and in
-        // messages of exceptions, and a request carries personal data, cookies and credentials
-        return "GrpcRequest{" +
-                "contentType='" + contentType + '\'' +
-                ", uri='" + uri + '\'' +
-                ", httpMethod=" + httpMethod +
-                ", methodName='" + methodName + '\'' +
-                ", grpcVersion=" + grpcVersion +
-                ", httpHeaders=" + (httpHeaders == null ? null
-                        : httpHeaders.stream().map(HttpHeader::getName).toList()) +
-                ", methodIdentifier=" + methodIdentifier +
-                '}';
+        return "GrpcRequest{"
+                + "body=" + body
+                + ", contentType=" + contentType
+                + ", uri=" + uri
+                + ", methodName=" + methodName
+                + ", httpHeaders=" + httpHeaders
+                + '}';
     }
 
     @JsonPOJOBuilder(withPrefix = "")
     public static final class Builder {
 
         private String body;
-        private String envelope;
         private String contentType;
         private String uri;
-        private HttpMethod httpMethod;
         private String methodName;
-        private GrpcVersion grpcVersion;
         private Set<HttpHeader> httpHeaders;
-        private GrpcMethodIdentifier methodIdentifier;
-
         private Builder() {
         }
 
         public Builder body(final String body) {
             this.body = body;
-            return this;
-        }
-
-        public Builder envelope(final String envelope) {
-            this.envelope = envelope;
             return this;
         }
 
@@ -192,28 +150,13 @@ public class GrpcRequest {
             return this;
         }
 
-        public Builder httpMethod(final HttpMethod httpMethod) {
-            this.httpMethod = httpMethod;
-            return this;
-        }
-
         public Builder methodName(final String methodName) {
             this.methodName = methodName;
             return this;
         }
 
-        public Builder grpcVersion(final GrpcVersion grpcVersion) {
-            this.grpcVersion = grpcVersion;
-            return this;
-        }
-
         public Builder httpHeaders(final Set<HttpHeader> httpHeaders) {
             this.httpHeaders = httpHeaders;
-            return this;
-        }
-
-        public Builder methodIdentifier(final GrpcMethodIdentifier methodIdentifier) {
-            this.methodIdentifier = methodIdentifier;
             return this;
         }
 

@@ -97,12 +97,18 @@ public class GrpcProtoFile {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final GrpcProtoFile that = (GrpcProtoFile) o;
-        return Objects.equals(id, that.id) && Objects.equals(name, that.name) &&
-                Objects.equals(projectId, that.projectId) && Objects.equals(content, that.content) &&
-                type == that.type;
+        return Objects.equals(id, that.id)
+                && Objects.equals(name, that.name)
+                && Objects.equals(projectId, that.projectId)
+                && Objects.equals(content, that.content)
+                && Objects.equals(type, that.type);
     }
 
     @Override
@@ -112,13 +118,13 @@ public class GrpcProtoFile {
 
     @Override
     public String toString() {
-        return "GrpcProtoFile{" +
-                "id='" + id + '\'' +
-                ", name='" + name + '\'' +
-                ", projectId='" + projectId + '\'' +
-                ", content='" + content + '\'' +
-                ", type=" + type +
-                '}';
+        return "GrpcProtoFile{"
+                + "id=" + id
+                + ", name=" + name
+                + ", projectId=" + projectId
+                + ", content=" + content
+                + ", type=" + type
+                + '}';
     }
 
     @JsonPOJOBuilder(withPrefix = "")

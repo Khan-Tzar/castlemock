@@ -16,7 +16,6 @@
 
 package com.castlemock.model.mock.grpc.domain;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
 
@@ -54,10 +53,6 @@ public class GrpcProtoService {
     @XmlElement
     private final String projectId;
 
-    @XmlTransient
-    @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    private final String invokeAddress;
-
     @XmlElementWrapper(name = "methods")
     @XmlElement(name = "method")
     private final List<GrpcMethod> methods;
@@ -70,7 +65,6 @@ public class GrpcProtoService {
         this.name = Objects.requireNonNull(builder.name);
         this.uri = Objects.requireNonNull(builder.uri);
         this.projectId = Objects.requireNonNull(builder.projectId);
-        this.invokeAddress = builder.invokeAddress;
         this.methods = Optional.ofNullable(builder.methods).orElseGet(List::of);
         this.statusCount = Optional.ofNullable(builder.statusCount).orElseGet(Map::of);
     }
@@ -107,10 +101,6 @@ public class GrpcProtoService {
         return projectId;
     }
 
-    public Optional<String> getInvokeAddress() {
-        return Optional.ofNullable(invokeAddress);
-    }
-
     public static Builder builder() {
         return new Builder();
     }
@@ -119,7 +109,6 @@ public class GrpcProtoService {
         return builder()
                 .id(this.id)
                 .projectId(this.projectId)
-                .invokeAddress(this.invokeAddress)
                 .name(this.name)
                 .uri(this.uri)
                 .methods(Optional.ofNullable(this.methods)
@@ -134,29 +123,37 @@ public class GrpcProtoService {
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        GrpcProtoService grpcProtoService = (GrpcProtoService) o;
-        return Objects.equals(id, grpcProtoService.id) && Objects.equals(name, grpcProtoService.name) && Objects.equals(uri, grpcProtoService.uri) && Objects.equals(projectId, grpcProtoService.projectId) && Objects.equals(invokeAddress, grpcProtoService.invokeAddress) && Objects.equals(methods, grpcProtoService.methods) && Objects.equals(statusCount, grpcProtoService.statusCount);
+    public boolean equals(final Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        final GrpcProtoService that = (GrpcProtoService) o;
+        return Objects.equals(id, that.id)
+                && Objects.equals(name, that.name)
+                && Objects.equals(uri, that.uri)
+                && Objects.equals(projectId, that.projectId)
+                && Objects.equals(methods, that.methods)
+                && Objects.equals(statusCount, that.statusCount);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, uri, projectId, invokeAddress, methods, statusCount);
+        return Objects.hash(id, name, uri, projectId, methods, statusCount);
     }
 
     @Override
     public String toString() {
-        return "GrpcProtoService{" +
-                "id='" + id + '\'' +
-                ", name='" + name + '\'' +
-                ", uri='" + uri + '\'' +
-                ", projectId='" + projectId + '\'' +
-                ", invokeAddress='" + invokeAddress + '\'' +
-                ", methods=" + methods +
-                ", statusCount=" + statusCount +
-                '}';
+        return "GrpcProtoService{"
+                + "id=" + id
+                + ", name=" + name
+                + ", uri=" + uri
+                + ", projectId=" + projectId
+                + ", methods=" + methods
+                + ", statusCount=" + statusCount
+                + '}';
     }
 
     @JsonPOJOBuilder(withPrefix = "")
@@ -165,7 +162,6 @@ public class GrpcProtoService {
         private String name;
         private String uri;
         private String projectId;
-        private String invokeAddress;
         private List<GrpcMethod> methods;
         private Map<GrpcMethodStatus, Integer> statusCount;
 
@@ -194,11 +190,6 @@ public class GrpcProtoService {
 
         public Builder methods(final List<GrpcMethod> methods) {
             this.methods = methods;
-            return this;
-        }
-
-        public Builder invokeAddress(final String invokeAddress) {
-            this.invokeAddress = invokeAddress;
             return this;
         }
 

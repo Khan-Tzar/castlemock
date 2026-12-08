@@ -16,7 +16,6 @@
 
 package com.castlemock.web.mock.grpc.model;
 
-import com.castlemock.model.mock.grpc.domain.GrpcMethodIdentifyStrategy;
 import com.castlemock.model.mock.grpc.domain.GrpcMethodStatus;
 import com.castlemock.model.mock.grpc.domain.GrpcResponseStrategy;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -45,13 +44,11 @@ public class UpdateGrpcMethodRequest {
     private final Long networkDelay;
     private final String defaultMockResponseId;
     private final Boolean mockOnFailure;
-    private final GrpcMethodIdentifyStrategy identifyStrategy;
     private final Boolean automaticForward;
 
     private UpdateGrpcMethodRequest(final Builder builder){
         this.responseStrategy = Objects.requireNonNull(builder.responseStrategy, "responseStrategy");
         this.status = Objects.requireNonNull(builder.status, "status");
-        this.identifyStrategy = Objects.requireNonNull(builder.identifyStrategy, "identifyStrategy");
         this.forwardedEndpoint = builder.forwardedEndpoint;
         this.simulateNetworkDelay = builder.simulateNetworkDelay;
         this.networkDelay = builder.networkDelay;
@@ -84,10 +81,6 @@ public class UpdateGrpcMethodRequest {
         return Optional.ofNullable(mockOnFailure);
     }
 
-    public GrpcMethodIdentifyStrategy getIdentifyStrategy() {
-        return identifyStrategy;
-    }
-
     public Optional<String> getDefaultMockResponseId() {
         return Optional.ofNullable(defaultMockResponseId);
     }
@@ -110,7 +103,6 @@ public class UpdateGrpcMethodRequest {
         private Long networkDelay;
         private String defaultMockResponseId;
         private Boolean mockOnFailure;
-        private GrpcMethodIdentifyStrategy identifyStrategy;
         private Boolean automaticForward;
 
         private Builder() {
@@ -149,11 +141,6 @@ public class UpdateGrpcMethodRequest {
 
         public Builder mockOnFailure(final Boolean mockOnFailure) {
             this.mockOnFailure = mockOnFailure;
-            return this;
-        }
-
-        public Builder identifyStrategy(final GrpcMethodIdentifyStrategy identifyStrategy) {
-            this.identifyStrategy = identifyStrategy;
             return this;
         }
 

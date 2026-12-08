@@ -26,7 +26,5 @@ import javax.xml.bind.annotation.XmlType;
 @XmlType
 @XmlEnum
 public enum GrpcProtoFileType {
-
-    WSDL, SCHEMA, WSDL_IMPORT
-
+    PROTO
 }

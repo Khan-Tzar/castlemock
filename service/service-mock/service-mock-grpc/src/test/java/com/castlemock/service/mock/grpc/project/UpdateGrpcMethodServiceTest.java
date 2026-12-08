@@ -66,7 +66,6 @@ public class UpdateGrpcMethodServiceTest {
                 .networkDelay(method.getNetworkDelay().orElse(null))
                 .mockOnFailure(method.getMockOnFailure()
                         .orElse(null))
-                .identifyStrategy(method.getIdentifyStrategy())
                 .forwardedEndpoint(method.getForwardedEndpoint().orElse(null))
                 .defaultMockResponseId(method.getDefaultMockResponseId().orElse(null))
                 .automaticForward(method.getAutomaticForward().orElse(null))

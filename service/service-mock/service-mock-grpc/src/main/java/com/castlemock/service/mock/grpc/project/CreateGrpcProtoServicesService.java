@@ -31,9 +31,7 @@ import com.castlemock.service.mock.grpc.project.input.CreateGrpcProtoServicesInp
 import com.castlemock.service.mock.grpc.project.output.CreateGrpcProtoServicesOutput;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.Collection;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * @author Karl Dahlgren
@@ -59,104 +57,67 @@ public class CreateGrpcProtoServicesService extends AbstractGrpcProjectService i
         final CreateGrpcProtoServicesInput input = serviceTask.getInput();
         final String grpcProjectId = input.getProjectId();
 
-        Set<GrpcProtoServiceConverterResult> results;
-        try {
-            if(input.getFiles() != null){
-                results = grpcProtoServiceConverter.getGrpcProtoServices(input.getFiles(), grpcProjectId, input.getGenerateResponse()
-                        .orElse(false));
-            } else if(input.getLocation().isPresent()){
-                results = grpcProtoServiceConverter.getGrpcProtoServices(input.getLocation().get(), grpcProjectId,
-                        input.getGenerateResponse().orElse(false), input.getIncludeImports().orElse(false));
-            } else {
-                throw new IllegalArgumentException("Neither files or links were provided when importing GRPC protoServices");
+        // Read first: files that cannot be read change nothing in the project
+        final GrpcProtoServiceConverterResult result = grpcProtoServiceConverter.getGrpcProtoServices(
+                input.getProtoFiles(), grpcProjectId, input.getGenerateResponse().orElse(false));
+
+        for(GrpcProtoService newGrpcProtoService : result.protoServices()){
+            final GrpcProtoService existingGrpcProtoService = this.protoServiceRepository.findWithName(grpcProjectId, newGrpcProtoService.getName())
+                    .orElse(null);
+
+            if(existingGrpcProtoService == null){
+                final GrpcProtoService savedGrpcProtoService = this.protoServiceRepository.save(newGrpcProtoService.toBuilder()
+                        .projectId(grpcProjectId)
+                        .build());
+                for(GrpcMethod grpcMethod : newGrpcProtoService.getMethods()){
+                    saveNew(grpcMethod, savedGrpcProtoService.getId());
+                }
+                continue;
             }
-        } catch (Exception e) {
-            throw new IllegalStateException("Unable to parse the WSDL file", e);
-        }
 
-        for(GrpcProtoServiceConverterResult result : results){
-            for(GrpcProtoService newGrpcProtoService : result.getProtoServices()){
-                final GrpcProtoService existingGrpcProtoService = this.protoServiceRepository.findWithName(grpcProjectId, newGrpcProtoService.getName())
-                        .orElse(null);
-
-                if(existingGrpcProtoService == null){
-                    final GrpcProtoService savedGrpcProtoService = this.protoServiceRepository.save(newGrpcProtoService.toBuilder()
-                            .projectId(grpcProjectId)
-                            .build());
-
-                    for(GrpcMethod grpcMethod : newGrpcProtoService.getMethods()){
-                        final GrpcMethod savedGrpcMethod = this.methodRepository.save(grpcMethod.toBuilder()
-                                .protoServiceId(savedGrpcProtoService.getId())
-                                .build());
-                        for(GrpcMockResponse grpcMockResponse : grpcMethod.getMockResponses()){
-                            this.mockResponseRepository.save(grpcMockResponse.toBuilder()
-                                    .methodId(savedGrpcMethod.getId())
-                                    .build());
-                        }
-                    }
-
+            for(GrpcMethod newGrpcMethod : newGrpcProtoService.getMethods()){
+                final GrpcMethod existingGrpcMethod =
+                        this.methodRepository.findWithName(existingGrpcProtoService.getId(), newGrpcMethod.getName())
+                                .orElse(null);
+                if(existingGrpcMethod == null){
+                    saveNew(newGrpcMethod, existingGrpcProtoService.getId());
                     continue;
                 }
-
-                for(GrpcMethod newGrpcMethod : newGrpcProtoService.getMethods()){
-                    final GrpcMethod existingGrpcMethod =
-                            this.methodRepository.findWithName(existingGrpcProtoService.getId(), newGrpcMethod.getName())
-                                    .orElse(null);
-
-                    if(existingGrpcMethod != null){
-                        this.methodRepository.update(existingGrpcMethod.getId(), existingGrpcMethod
-                                .toBuilder()
-                                .originalEndpoint(newGrpcMethod.getOriginalEndpoint()
-                                        .orElse(null))
-                                .grpcVersion(newGrpcMethod.getGrpcVersion())
-                                .build());
-                    } else {
-                        final GrpcMethod savedGrpcMethod = this.methodRepository.save(newGrpcMethod.toBuilder()
-                                .protoServiceId(existingGrpcProtoService.getId())
-                                .build());
-                        for(GrpcMockResponse grpcMockResponse : newGrpcMethod.getMockResponses()){
-                            this.mockResponseRepository.save(grpcMockResponse.toBuilder()
-                                    .methodId(savedGrpcMethod.getId())
-                                    .build());
-                        }
-                    }
-                }
+                // A method that is known keeps its mock responses and settings, its types follow the new files
+                this.methodRepository.update(existingGrpcMethod.getId(), existingGrpcMethod.toBuilder()
+                        .inputType(newGrpcMethod.getInputType().orElse(null))
+                        .outputType(newGrpcMethod.getOutputType().orElse(null))
+                        .clientStreaming(newGrpcMethod.getClientStreaming().orElse(null))
+                        .serverStreaming(newGrpcMethod.getServerStreaming().orElse(null))
+                        .build());
             }
         }
 
-        final Collection<GrpcProtoFile> wsdlGrpcProtoFiles =
-                this.resourceRepository.findGrpcProtoFiles(grpcProjectId, GrpcProtoFileType.WSDL, GrpcProtoFileType.WSDL_IMPORT);
-
-        for(GrpcProtoFile wsdlGrpcProtoFile : wsdlGrpcProtoFiles){
-            this.resourceRepository.delete(wsdlGrpcProtoFile.getId());
+        // The uploaded files replace the files of the project
+        for(GrpcProtoFile grpcProtoFile : this.resourceRepository.findWithProjectId(grpcProjectId)){
+            this.resourceRepository.delete(grpcProtoFile.getId());
         }
-
-        if(input.getSchemas().isPresent()){
-            // The upload brought its own schema files: they replace the ones of the project
-            for(GrpcProtoFile schema : this.resourceRepository.findGrpcProtoFiles(grpcProjectId, GrpcProtoFileType.SCHEMA)){
-                this.resourceRepository.delete(schema.getId());
-            }
-            for(Map.Entry<String, String> schema : input.getSchemas().get().entrySet()){
-                this.resourceRepository.saveGrpcProtoFile(GrpcProtoFile.builder()
-                        .id(IdUtility.generateId())
-                        .projectId(grpcProjectId)
-                        .name(schema.getKey())
-                        .type(GrpcProtoFileType.SCHEMA)
-                        .build(), schema.getValue());
-            }
-        }
-
-        for(GrpcProtoServiceConverterResult result : results){
-            final GrpcProtoFile grpcProtoFile = GrpcProtoFile.builder()
+        for(Map.Entry<String, String> file : result.files().entrySet()){
+            this.resourceRepository.saveGrpcProtoFile(GrpcProtoFile.builder()
                     .id(IdUtility.generateId())
                     .projectId(grpcProjectId)
-                    .name(result.getName())
-                    .type(result.getResourceType())
-                    .build();
-            this.resourceRepository.saveGrpcProtoFile(grpcProtoFile, result.getDefinition());
+                    .name(file.getKey())
+                    .type(GrpcProtoFileType.PROTO)
+                    .build(), file.getValue());
         }
 
         return createServiceResult(CreateGrpcProtoServicesOutput.builder().build());
+    }
+
+    private void saveNew(final GrpcMethod grpcMethod, final String protoServiceId){
+        final GrpcMethod savedGrpcMethod = this.methodRepository.save(grpcMethod.toBuilder()
+                .protoServiceId(protoServiceId)
+                .build());
+        for(GrpcMockResponse grpcMockResponse : grpcMethod.getMockResponses()){
+            this.mockResponseRepository.save(grpcMockResponse.toBuilder()
+                    .methodId(savedGrpcMethod.getId())
+                    .build());
+        }
     }
 
 }

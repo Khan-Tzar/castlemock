@@ -46,8 +46,8 @@ import java.util.stream.Collectors;
 @Profile(Profiles.FILE)
 public class GrpcProtoFileFileRepository extends FileRepository<GrpcProtoFileFile, GrpcProtoFile, String> implements GrpcProtoFileRepository {
 
-    private static final String WSDL_DIRECTORY = "wsdl";
-    private static final String SCHEMA_DIRECTORY = "schema";
+    /** The text of the files is kept here, next to what is known about them */
+    private static final String PROTO_DIRECTORY = "proto";
 
     @Value(value = "${grpc.protofile.file.directory}")
     private String fileDirectory;
@@ -137,11 +137,7 @@ public class GrpcProtoFileFileRepository extends FileRepository<GrpcProtoFileFil
         final GrpcProtoFileFile grpcProtoFile = this.collection.get(grpcProtoFileId);
         String path = this.fileDirectory + File.separator;
 
-        if(GrpcProtoFileType.WSDL.equals(grpcProtoFile.getType())){
-            path += WSDL_DIRECTORY;
-        } else if(GrpcProtoFileType.SCHEMA.equals(grpcProtoFile.getType())){
-            path += SCHEMA_DIRECTORY;
-        }
+        path += PROTO_DIRECTORY;
 
         final File file = new File(path, grpcProtoFile.getId() + this.fileExtension);
         if(!file.isFile()){
@@ -182,15 +178,11 @@ public class GrpcProtoFileFileRepository extends FileRepository<GrpcProtoFileFil
      */
     private String contentDirectory(final GrpcProtoFileFile grpcProtoFile){
         String path = this.fileDirectory + File.separator;
-        if(GrpcProtoFileType.WSDL.equals(grpcProtoFile.getType())){
-            path += WSDL_DIRECTORY;
-        } else if(GrpcProtoFileType.SCHEMA.equals(grpcProtoFile.getType())){
-            path += SCHEMA_DIRECTORY;
-        }
+        path += PROTO_DIRECTORY;
         return path;
     }
 
-    /** The content of the WSDL or schema, kept in the history next to the resource itself */
+    /** The text of the .proto file, kept in the history next to the resource itself */
     @Override
     protected String attachment(final String id) {
         final GrpcProtoFileFile grpcProtoFile = this.collection.get(id);
@@ -218,11 +210,7 @@ public class GrpcProtoFileFileRepository extends FileRepository<GrpcProtoFileFil
         if(grpcProtoFile != null){
             String path = this.fileDirectory + File.separator;
 
-            if(GrpcProtoFileType.WSDL.equals(grpcProtoFile.getType())){
-                path += WSDL_DIRECTORY;
-            } else if(GrpcProtoFileType.SCHEMA.equals(grpcProtoFile.getType())){
-                path += SCHEMA_DIRECTORY;
-            }
+            path += PROTO_DIRECTORY;
 
             try {
                 // Try to delete a GRPC resource.

@@ -17,18 +17,13 @@
 
 package com.castlemock.repository.grpc.file.project;
 
-import com.castlemock.model.core.http.HttpMethod;
 import com.castlemock.model.mock.grpc.domain.GrpcMethod;
-import com.castlemock.model.mock.grpc.domain.GrpcMethodIdentifier;
-import com.castlemock.model.mock.grpc.domain.GrpcMethodIdentifyStrategy;
 import com.castlemock.model.mock.grpc.domain.GrpcProtoService;
-import com.castlemock.model.mock.grpc.domain.GrpcVersion;
 import com.castlemock.repository.Profiles;
 import com.castlemock.repository.core.file.FileRepository;
 import com.castlemock.repository.grpc.file.project.converter.GrpcMethodConverter;
 import com.castlemock.repository.grpc.file.project.converter.GrpcMethodFileConverter;
 import com.castlemock.repository.grpc.file.project.model.GrpcMethodFile;
-import com.castlemock.repository.grpc.file.project.model.GrpcMethodIdentifierFile;
 import com.castlemock.repository.grpc.project.GrpcMethodRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
@@ -138,44 +133,6 @@ public class GrpcMethodFileRepository extends FileRepository<GrpcMethodFile, Grp
                 .filter(method -> method.getName().equals(grpcMethodName))
                 .findFirst()
                 .map(GrpcMethodFileConverter::toGrpcMethod);
-    }
-
-    /**
-     * Find a {@link GrpcMethod} with a provided {@link HttpMethod}, {@link GrpcVersion}
-     * and an identifier.
-     *
-     * @param method     The HTTP method
-     * @param version    The GRPC version
-     * @param methodIdentifier The identifier
-     * @return A {@link GrpcMethod} that matches the provided search criteria.
-     */
-    @Override
-    public Optional<GrpcMethod> findWithMethodAndVersionAndIdentifier(final String protoServiceId, final HttpMethod method,
-                                                               final GrpcVersion version,
-                                                               final GrpcMethodIdentifier methodIdentifier) {
-        for(GrpcMethodFile grpcMethod : this.collection.values()){
-            if(grpcMethod.getProtoServiceId().equals(protoServiceId) &&
-                    grpcMethod.getHttpMethod().equals(method) &&
-                    grpcMethod.getGrpcVersion().equals(version)){
-
-                final GrpcMethodIdentifierFile methodIdentifierFile =
-                        grpcMethod.getMethodIdentifier();
-
-                if(methodIdentifier.getName().equalsIgnoreCase(methodIdentifierFile.getName())){
-
-                    // Three ways to identify GRPC method:
-                    // 1. Namespace is missing from the stored files (Legacy)
-                    // 2. The identify strategy is ELEMENT (Ignore namespace)
-                    // 3. Both the name and namespace is matching
-                    if(methodIdentifierFile.getNamespace() == null ||
-                            grpcMethod.getIdentifyStrategy() == GrpcMethodIdentifyStrategy.ELEMENT ||
-                            methodIdentifierFile.getNamespace().equalsIgnoreCase(methodIdentifier.getNamespace().orElse(null))) {
-                        return Optional.of(GrpcMethodFileConverter.toGrpcMethod(grpcMethod));
-                    }
-                }
-            }
-        }
-        return Optional.empty();
     }
 
     /**

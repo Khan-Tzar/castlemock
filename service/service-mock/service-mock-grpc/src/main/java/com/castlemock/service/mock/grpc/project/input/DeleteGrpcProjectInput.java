@@ -38,8 +38,12 @@ public final class DeleteGrpcProjectInput implements Input{
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final DeleteGrpcProjectInput that = (DeleteGrpcProjectInput) o;
         return Objects.equals(projectId, that.projectId);
     }
@@ -51,9 +55,9 @@ public final class DeleteGrpcProjectInput implements Input{
 
     @Override
     public String toString() {
-        return "DeleteGrpcProjectInput{" +
-                "projectId='" + projectId + '\'' +
-                '}';
+        return "DeleteGrpcProjectInput{"
+                + "projectId=" + projectId
+                + '}';
     }
 
     public static Builder builder(){

@@ -39,7 +39,6 @@ public final class GrpcMockResponseConverter {
                         .orElse(null))
                 .status(grpcMockResponse.getStatus())
                 .methodId(grpcMockResponse.getMethodId())
-                .contentEncodings(grpcMockResponse.getContentEncodings())
                 .statusCode(grpcMockResponse.getStatusCode())
                 .name(grpcMockResponse.getName())
                 .httpHeaders(grpcMockResponse.getHttpHeaders()

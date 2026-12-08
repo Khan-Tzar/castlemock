@@ -51,11 +51,16 @@ public final class ImportGrpcProtoFileInput implements Input {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final ImportGrpcProtoFileInput that = (ImportGrpcProtoFileInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(resource, that.resource) &&
-                Objects.equals(raw, that.raw);
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(resource, that.resource)
+                && Objects.equals(raw, that.raw);
     }
 
     @Override
@@ -65,11 +70,11 @@ public final class ImportGrpcProtoFileInput implements Input {
 
     @Override
     public String toString() {
-        return "ImportGrpcProtoFileInput{" +
-                "projectId='" + projectId + '\'' +
-                ", resource=" + resource +
-                ", raw='" + raw + '\'' +
-                '}';
+        return "ImportGrpcProtoFileInput{"
+                + "projectId=" + projectId
+                + ", resource=" + resource
+                + ", raw=" + raw
+                + '}';
     }
 
     public static Builder builder(){

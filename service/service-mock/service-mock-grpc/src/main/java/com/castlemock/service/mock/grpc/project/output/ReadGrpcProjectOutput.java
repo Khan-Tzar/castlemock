@@ -40,8 +40,12 @@ public final class ReadGrpcProjectOutput implements Output{
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final ReadGrpcProjectOutput that = (ReadGrpcProjectOutput) o;
         return Objects.equals(project, that.project);
     }
@@ -53,9 +57,9 @@ public final class ReadGrpcProjectOutput implements Output{
 
     @Override
     public String toString() {
-        return "ReadGrpcProjectOutput{" +
-                "project=" + project +
-                '}';
+        return "ReadGrpcProjectOutput{"
+                + "project=" + project
+                + '}';
     }
 
     public static Builder builder(){

@@ -41,8 +41,12 @@ public final class ReadAllGrpcProjectsOutput implements Output {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final ReadAllGrpcProjectsOutput that = (ReadAllGrpcProjectsOutput) o;
         return Objects.equals(projects, that.projects);
     }
@@ -54,9 +58,9 @@ public final class ReadAllGrpcProjectsOutput implements Output {
 
     @Override
     public String toString() {
-        return "ReadAllGrpcProjectsOutput{" +
-                "projects=" + projects +
-                '}';
+        return "ReadAllGrpcProjectsOutput{"
+                + "projects=" + projects
+                + '}';
     }
 
     public static Builder builder(){

@@ -47,7 +47,6 @@ public class UpdateGrpcMethodService extends AbstractGrpcProjectService implemen
                 .map(grpcMethod -> grpcMethod.toBuilder()
                         .status(input.getStatus())
                         .responseStrategy(input.getResponseStrategy())
-                        .identifyStrategy(input.getIdentifyStrategy())
                         .simulateNetworkDelay(input.getSimulateNetworkDelay()
                                 .orElse(false))
                         .mockOnFailure(input.getMockOnFailure()

@@ -47,10 +47,15 @@ public final class ExportGrpcProjectOutput implements Output{
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final ExportGrpcProjectOutput that = (ExportGrpcProjectOutput) o;
-        return Objects.equals(project, that.project) && Objects.equals(leftOut, that.leftOut);
+        return Objects.equals(project, that.project)
+                && Objects.equals(leftOut, that.leftOut);
     }
 
     @Override
@@ -60,9 +65,10 @@ public final class ExportGrpcProjectOutput implements Output{
 
     @Override
     public String toString() {
-        return "ExportGrpcProjectOutput{" +
-                "project='" + project + '\'' +
-                '}';
+        return "ExportGrpcProjectOutput{"
+                + "project=" + project
+                + ", leftOut=" + leftOut
+                + '}';
     }
 
     public static Builder builder(){

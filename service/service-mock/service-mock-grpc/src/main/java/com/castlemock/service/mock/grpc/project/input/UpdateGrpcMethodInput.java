@@ -17,7 +17,6 @@
 package com.castlemock.service.mock.grpc.project.input;
 
 import com.castlemock.model.core.Input;
-import com.castlemock.model.mock.grpc.domain.GrpcMethodIdentifyStrategy;
 import com.castlemock.model.mock.grpc.domain.GrpcMethodStatus;
 import com.castlemock.model.mock.grpc.domain.GrpcResponseStrategy;
 
@@ -40,7 +39,6 @@ public final class UpdateGrpcMethodInput implements Input {
     private final Long networkDelay;
     private final String defaultMockResponseId;
     private final Boolean mockOnFailure;
-    private final GrpcMethodIdentifyStrategy identifyStrategy;
     private final Boolean automaticForward;
 
     public UpdateGrpcMethodInput(final Builder builder) {
@@ -49,7 +47,6 @@ public final class UpdateGrpcMethodInput implements Input {
         this.methodId = Objects.requireNonNull(builder.methodId, "methodId");
         this.responseStrategy = Objects.requireNonNull(builder.responseStrategy, "responseStrategy");
         this.status = Objects.requireNonNull(builder.status, "status");
-        this.identifyStrategy = Objects.requireNonNull(builder.identifyStrategy, "identifyStrategy");
 
         this.automaticForward = builder.automaticForward;
         this.simulateNetworkDelay = builder.simulateNetworkDelay;
@@ -99,48 +96,52 @@ public final class UpdateGrpcMethodInput implements Input {
         return Optional.ofNullable(mockOnFailure);
     }
 
-    public GrpcMethodIdentifyStrategy getIdentifyStrategy() {
-        return identifyStrategy;
-    }
-
     public Optional<Boolean> getAutomaticForward() {
         return Optional.ofNullable(automaticForward);
     }
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final UpdateGrpcMethodInput that = (UpdateGrpcMethodInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceId, that.protoServiceId) &&
-                Objects.equals(methodId, that.methodId) && responseStrategy == that.responseStrategy && status == that.status &&
-                Objects.equals(forwardedEndpoint, that.forwardedEndpoint) && Objects.equals(simulateNetworkDelay, that.simulateNetworkDelay) &&
-                Objects.equals(networkDelay, that.networkDelay) && Objects.equals(defaultMockResponseId, that.defaultMockResponseId) &&
-                Objects.equals(mockOnFailure, that.mockOnFailure) && identifyStrategy == that.identifyStrategy && Objects.equals(automaticForward, that.automaticForward);
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceId, that.protoServiceId)
+                && Objects.equals(methodId, that.methodId)
+                && Objects.equals(responseStrategy, that.responseStrategy)
+                && Objects.equals(status, that.status)
+                && Objects.equals(forwardedEndpoint, that.forwardedEndpoint)
+                && Objects.equals(simulateNetworkDelay, that.simulateNetworkDelay)
+                && Objects.equals(networkDelay, that.networkDelay)
+                && Objects.equals(defaultMockResponseId, that.defaultMockResponseId)
+                && Objects.equals(mockOnFailure, that.mockOnFailure)
+                && Objects.equals(automaticForward, that.automaticForward);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(projectId, protoServiceId, methodId, responseStrategy, status, forwardedEndpoint,
-                simulateNetworkDelay, networkDelay, defaultMockResponseId, mockOnFailure, identifyStrategy, automaticForward);
+        return Objects.hash(projectId, protoServiceId, methodId, responseStrategy, status, forwardedEndpoint, simulateNetworkDelay, networkDelay, defaultMockResponseId, mockOnFailure, automaticForward);
     }
 
     @Override
     public String toString() {
-        return "UpdateGrpcMethodInput{" +
-                "projectId='" + projectId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                ", methodId='" + methodId + '\'' +
-                ", responseStrategy=" + responseStrategy +
-                ", status=" + status +
-                ", forwardedEndpoint='" + forwardedEndpoint + '\'' +
-                ", simulateNetworkDelay=" + simulateNetworkDelay +
-                ", networkDelay=" + networkDelay +
-                ", defaultMockResponseId='" + defaultMockResponseId + '\'' +
-                ", mockOnFailure=" + mockOnFailure +
-                ", identifyStrategy=" + identifyStrategy +
-                ", automaticForward=" + automaticForward +
-                '}';
+        return "UpdateGrpcMethodInput{"
+                + "projectId=" + projectId
+                + ", protoServiceId=" + protoServiceId
+                + ", methodId=" + methodId
+                + ", responseStrategy=" + responseStrategy
+                + ", status=" + status
+                + ", forwardedEndpoint=" + forwardedEndpoint
+                + ", simulateNetworkDelay=" + simulateNetworkDelay
+                + ", networkDelay=" + networkDelay
+                + ", defaultMockResponseId=" + defaultMockResponseId
+                + ", mockOnFailure=" + mockOnFailure
+                + ", automaticForward=" + automaticForward
+                + '}';
     }
 
     public static Builder builder(){
@@ -158,7 +159,6 @@ public final class UpdateGrpcMethodInput implements Input {
         private Long networkDelay;
         private String defaultMockResponseId;
         private Boolean mockOnFailure;
-        private GrpcMethodIdentifyStrategy identifyStrategy;
         private Boolean automaticForward;
 
         private Builder(){
@@ -213,11 +213,6 @@ public final class UpdateGrpcMethodInput implements Input {
 
         public Builder mockOnFailure(final Boolean mockOnFailure) {
             this.mockOnFailure = mockOnFailure;
-            return this;
-        }
-
-        public Builder identifyStrategy(final GrpcMethodIdentifyStrategy identifyStrategy) {
-            this.identifyStrategy = identifyStrategy;
             return this;
         }
 

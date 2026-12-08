@@ -42,22 +42,30 @@ public final class ImportGrpcProjectInput implements Input {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final ImportGrpcProjectInput that = (ImportGrpcProjectInput) o;
-        return Objects.equals(projectRaw, that.projectRaw);
+        return Objects.equals(projectRaw, that.projectRaw)
+                && Objects.equals(importerTeam, that.importerTeam)
+                && Objects.equals(importerAdmin, that.importerAdmin);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(projectRaw);
+        return Objects.hash(projectRaw, importerTeam, importerAdmin);
     }
 
     @Override
     public String toString() {
-        return "ImportGrpcProjectInput{" +
-                "projectRaw='" + projectRaw + '\'' +
-                '}';
+        return "ImportGrpcProjectInput{"
+                + "projectRaw=" + projectRaw
+                + ", importerTeam=" + importerTeam
+                + ", importerAdmin=" + importerAdmin
+                + '}';
     }
 
     /**

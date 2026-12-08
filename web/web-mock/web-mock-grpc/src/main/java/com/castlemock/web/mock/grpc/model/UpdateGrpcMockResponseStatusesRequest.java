@@ -52,11 +52,15 @@ public class UpdateGrpcMockResponseStatusesRequest {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final UpdateGrpcMockResponseStatusesRequest that = (UpdateGrpcMockResponseStatusesRequest) o;
-        return Objects.equals(mockResponseIds, that.mockResponseIds) &&
-                status == that.status;
+        return Objects.equals(mockResponseIds, that.mockResponseIds)
+                && Objects.equals(status, that.status);
     }
 
     @Override
@@ -66,10 +70,10 @@ public class UpdateGrpcMockResponseStatusesRequest {
 
     @Override
     public String toString() {
-        return "UpdateGrpcMockResponseStatusesRequest{" +
-                "mockResponseIds=" + mockResponseIds +
-                ", status=" + status +
-                '}';
+        return "UpdateGrpcMockResponseStatusesRequest{"
+                + "mockResponseIds=" + mockResponseIds
+                + ", status=" + status
+                + '}';
     }
 
     public static Builder builder() {

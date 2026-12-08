@@ -16,8 +16,6 @@
 
 package com.castlemock.repository.grpc.file.event.model;
 
-import com.castlemock.model.core.http.HttpMethod;
-import com.castlemock.model.mock.grpc.domain.GrpcVersion;
 import com.castlemock.repository.core.file.http.model.HttpHeaderFile;
 
 import javax.xml.bind.annotation.XmlAccessType;
@@ -35,19 +33,11 @@ public class GrpcRequestFile {
     @XmlElement
     private String body;
     @XmlElement
-    private String envelope;
-    @XmlElement
     private String contentType;
     @XmlElement
     private String uri;
     @XmlElement
-    private HttpMethod httpMethod;
-    @XmlElement
     private String methodName;
-    @XmlElement
-    private GrpcMethodIdentifierFile methodIdentifier;
-    @XmlElement
-    private GrpcVersion grpcVersion;
     @XmlElementWrapper(name = "httpHeaders")
     @XmlElement(name = "httpHeader")
     private List<HttpHeaderFile> httpHeaders;
@@ -58,22 +48,14 @@ public class GrpcRequestFile {
 
     private GrpcRequestFile(final Builder builder) {
         this.body = Objects.requireNonNull(builder.body, "body");
-        this.envelope = builder.envelope;
         this.contentType = builder.contentType;
         this.uri = Objects.requireNonNull(builder.uri, "uri");
-        this.httpMethod = Objects.requireNonNull(builder.httpMethod, "httpMethod");
         this.methodName = builder.methodName;
-        this.grpcVersion = Objects.requireNonNull(builder.grpcVersion, "grpcVersion");
         this.httpHeaders = Objects.requireNonNull(builder.httpHeaders, "httpHeaders");
-        this.methodIdentifier = Objects.requireNonNull(builder.methodIdentifier, "methodIdentifier");
     }
 
     public String getBody() {
         return body;
-    }
-
-    public String getEnvelope() {
-        return envelope;
     }
 
     public String getContentType() {
@@ -84,20 +66,8 @@ public class GrpcRequestFile {
         return uri;
     }
 
-    public HttpMethod getHttpMethod() {
-        return httpMethod;
-    }
-
     public String getMethodName() {
         return methodName;
-    }
-
-    public GrpcMethodIdentifierFile getMethodIdentifier() {
-        return methodIdentifier;
-    }
-
-    public GrpcVersion getGrpcVersion() {
-        return grpcVersion;
     }
 
     public List<HttpHeaderFile> getHttpHeaders() {
@@ -110,13 +80,9 @@ public class GrpcRequestFile {
 
     public static final class Builder {
         private String body;
-        private String envelope;
         private String contentType;
         private String uri;
-        private HttpMethod httpMethod;
         private String methodName;
-        private GrpcMethodIdentifierFile methodIdentifier;
-        private GrpcVersion grpcVersion;
         private List<HttpHeaderFile> httpHeaders;
 
         private Builder() {
@@ -124,11 +90,6 @@ public class GrpcRequestFile {
 
         public Builder body(final String body) {
             this.body = body;
-            return this;
-        }
-
-        public Builder envelope(final String envelope) {
-            this.envelope = envelope;
             return this;
         }
 
@@ -142,23 +103,8 @@ public class GrpcRequestFile {
             return this;
         }
 
-        public Builder httpMethod(final HttpMethod httpMethod) {
-            this.httpMethod = httpMethod;
-            return this;
-        }
-
         public Builder methodName(final String methodName) {
             this.methodName = methodName;
-            return this;
-        }
-
-        public Builder methodIdentifier(final GrpcMethodIdentifierFile methodIdentifier) {
-            this.methodIdentifier = methodIdentifier;
-            return this;
-        }
-
-        public Builder grpcVersion(final GrpcVersion grpcVersion) {
-            this.grpcVersion = grpcVersion;
             return this;
         }
 

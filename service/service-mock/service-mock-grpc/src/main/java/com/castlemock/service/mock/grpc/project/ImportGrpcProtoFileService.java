@@ -20,7 +20,6 @@ import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
 import com.castlemock.model.core.ServiceTask;
 import com.castlemock.model.mock.grpc.domain.GrpcProtoFile;
-import com.castlemock.model.mock.grpc.domain.GrpcProtoFileType;
 import com.castlemock.service.mock.grpc.project.input.ImportGrpcProtoFileInput;
 import com.castlemock.service.mock.grpc.project.output.ImportGrpcProtoFileOutput;
 
@@ -42,17 +41,8 @@ public class ImportGrpcProtoFileService extends AbstractGrpcProjectService imple
     @Override
     public ServiceResult<ImportGrpcProtoFileOutput> process(final ServiceTask<ImportGrpcProtoFileInput> serviceTask) {
         final ImportGrpcProtoFileInput input = serviceTask.getInput();
-        final String projectId = input.getProjectId();
         final GrpcProtoFile grpcProtoFile = input.getResource();
         final String raw = input.getRaw();
-
-        if(GrpcProtoFileType.WSDL.equals(grpcProtoFile.getType())){
-            // Remove the already existing WSDL file if a new one is being uploaded.
-            this.resourceRepository.findGrpcProtoFiles(projectId, GrpcProtoFileType.WSDL)
-                    .stream()
-                    .map(GrpcProtoFile::getId)
-                    .forEach(this.resourceRepository::deleteWithProjectId);
-        }
 
         final GrpcProtoFile result = this.resourceRepository.saveGrpcProtoFile(grpcProtoFile, raw);
 

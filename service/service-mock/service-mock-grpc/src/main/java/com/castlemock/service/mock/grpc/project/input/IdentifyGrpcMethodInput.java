@@ -1,6 +1,4 @@
 /*
- * Copyright 2015 Karl Dahlgren
- *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -17,121 +15,71 @@
 package com.castlemock.service.mock.grpc.project.input;
 
 import com.castlemock.model.core.Input;
-import com.castlemock.model.core.http.HttpMethod;
-import com.castlemock.model.mock.grpc.domain.GrpcMethodIdentifier;
-import com.castlemock.model.mock.grpc.domain.GrpcVersion;
 
 import java.util.Objects;
+import java.util.Optional;
 
 /**
- * @author Karl Dahlgren
- * @since 1.0
+ * A call of a client: the full name of the service and the name of the method, and the
+ * project the caller named, if it named one.
+ *
+ * @since 2.1
  */
 public final class IdentifyGrpcMethodInput implements Input {
 
     private final String projectId;
-    private final GrpcMethodIdentifier methodIdentifier;
-    private final String uri;
-    private final HttpMethod httpMethod;
-    private final GrpcVersion type;
+    private final String serviceName;
+    private final String methodName;
 
     private IdentifyGrpcMethodInput(final Builder builder) {
-        this.projectId = Objects.requireNonNull(builder.projectId);
-        this.methodIdentifier = Objects.requireNonNull(builder.methodIdentifier);
-        this.uri = Objects.requireNonNull(builder.uri);
-        this.httpMethod = Objects.requireNonNull(builder.httpMethod);
-        this.type = Objects.requireNonNull(builder.type);
+        this.serviceName = Objects.requireNonNull(builder.serviceName, "serviceName");
+        this.methodName = Objects.requireNonNull(builder.methodName, "methodName");
+        this.projectId = builder.projectId;
     }
 
-    public String getProjectId() {
-        return projectId;
+    /** The id or the name of the project the caller asked for. */
+    public Optional<String> getProjectId() {
+        return Optional.ofNullable(projectId);
     }
 
-    public GrpcMethodIdentifier getMethodIdentifier() {
-        return methodIdentifier;
+    public String getServiceName() {
+        return serviceName;
     }
 
-    public String getUri() {
-        return uri;
+    public String getMethodName() {
+        return methodName;
     }
 
-    public HttpMethod getHttpMethod() {
-        return httpMethod;
-    }
-
-    public GrpcVersion getType() {
-        return type;
-    }
-
-    @Override
-    public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        final IdentifyGrpcMethodInput that = (IdentifyGrpcMethodInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(methodIdentifier, that.methodIdentifier) &&
-                Objects.equals(uri, that.uri) && httpMethod == that.httpMethod && type == that.type;
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(projectId, methodIdentifier, uri, httpMethod, type);
-    }
-
-    @Override
-    public String toString() {
-        return "IdentifyGrpcMethodInput{" +
-                "projectId='" + projectId + '\'' +
-                ", methodIdentifier=" + methodIdentifier +
-                ", uri='" + uri + '\'' +
-                ", httpMethod=" + httpMethod +
-                ", type=" + type +
-                '}';
-    }
-
-    public static Builder builder(){
+    public static Builder builder() {
         return new Builder();
     }
 
-    public static class Builder {
+    public static final class Builder {
 
         private String projectId;
-        private GrpcMethodIdentifier methodIdentifier;
-        private String uri;
-        private HttpMethod httpMethod;
-        private GrpcVersion type;
+        private String serviceName;
+        private String methodName;
 
-        private Builder(){
-
+        private Builder() {
         }
 
-        public Builder projectId(final String projectId){
+        public Builder projectId(final String projectId) {
             this.projectId = projectId;
             return this;
         }
 
-        public Builder methodIdentifier(final GrpcMethodIdentifier methodIdentifier){
-            this.methodIdentifier = methodIdentifier;
+        public Builder serviceName(final String serviceName) {
+            this.serviceName = serviceName;
             return this;
         }
 
-        public Builder uri(final String uri){
-            this.uri = uri;
+        public Builder methodName(final String methodName) {
+            this.methodName = methodName;
             return this;
         }
 
-        public Builder httpMethod(final HttpMethod httpMethod){
-            this.httpMethod = httpMethod;
-            return this;
-        }
-
-        public Builder type(final GrpcVersion type){
-            this.type = type;
-            return this;
-        }
-
-        public IdentifyGrpcMethodInput build(){
+        public IdentifyGrpcMethodInput build() {
             return new IdentifyGrpcMethodInput(this);
         }
     }
-
 }

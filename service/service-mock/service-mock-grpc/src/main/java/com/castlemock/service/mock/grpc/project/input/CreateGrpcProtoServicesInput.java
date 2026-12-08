@@ -1,6 +1,4 @@
 /*
- * Copyright 2015 Karl Dahlgren
- *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -18,144 +16,91 @@ package com.castlemock.service.mock.grpc.project.input;
 
 import com.castlemock.model.core.Input;
 
-import java.io.File;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 /**
- * @author Karl Dahlgren
- * @since 1.0
+ * The .proto files of a project, uploaded for the first time or again.
+ *
+ * @since 2.1
  */
 public final class CreateGrpcProtoServicesInput implements Input {
 
     private final String projectId;
-
     private final Boolean generateResponse;
-
-    private final Boolean includeImports;
-
-    private final List<File> files;
-    private final String location;
-    private final Map<String, String> schemas;
-
+    private final Map<String, String> protoFiles;
 
     private CreateGrpcProtoServicesInput(final Builder builder) {
         this.projectId = Objects.requireNonNull(builder.projectId, "projectId");
-        this.includeImports = builder.includeImports;
+        this.protoFiles = Map.copyOf(Objects.requireNonNull(builder.protoFiles, "protoFiles"));
         this.generateResponse = builder.generateResponse;
-        this.files = builder.files;
-        this.location = builder.location;
-        this.schemas = builder.schemas == null ? null : Map.copyOf(builder.schemas);
-    }
-
-    /**
-     * The schema files that came with the WSDL, by their path in the upload. Present: they replace
-     * the schema files of the project. Absent: the schema files of the project stay as they are.
-     */
-    public Optional<Map<String, String>> getSchemas() {
-        return Optional.ofNullable(schemas);
     }
 
     public String getProjectId() {
         return projectId;
     }
 
+    /**
+     * The text of every .proto file, by its path. They replace the files of the project.
+     */
+    public Map<String, String> getProtoFiles() {
+        return protoFiles;
+    }
+
     public Optional<Boolean> getGenerateResponse() {
         return Optional.ofNullable(generateResponse);
     }
 
-    public List<File> getFiles() {
-        return Optional.ofNullable(files)
-                .map(List::copyOf)
-                .orElseGet(List::of);
-    }
-
-    public Optional<String> getLocation() {
-        return Optional.ofNullable(location);
-    }
-
-    public Optional<Boolean> getIncludeImports() {
-        return Optional.ofNullable(includeImports);
-    }
-
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final CreateGrpcProtoServicesInput that = (CreateGrpcProtoServicesInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(generateResponse, that.generateResponse) &&
-                Objects.equals(includeImports, that.includeImports) && Objects.equals(files, that.files) &&
-                Objects.equals(location, that.location);
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(generateResponse, that.generateResponse)
+                && Objects.equals(protoFiles, that.protoFiles);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(projectId, generateResponse, includeImports, files, location);
+        return Objects.hash(projectId, generateResponse, protoFiles);
     }
 
-    @Override
-    public String toString() {
-        return "CreateGrpcProtoServicesInput{" +
-                "projectId='" + projectId + '\'' +
-                ", generateResponse=" + generateResponse +
-                ", includeImports=" + includeImports +
-                ", files=" + files +
-                ", location='" + location + '\'' +
-                '}';
-    }
-
-    public static Builder builder(){
+    public static Builder builder() {
         return new Builder();
     }
 
     public static final class Builder {
 
         private String projectId;
-        private boolean includeImports;
         private Boolean generateResponse;
-        private List<File> files;
-        private Map<String, String> schemas;
-        private String location;
+        private Map<String, String> protoFiles;
 
-        private Builder(){
-
+        private Builder() {
         }
 
-        public Builder schemas(final Map<String, String> schemas){
-            this.schemas = schemas;
-            return this;
-        }
-
-        public Builder projectId(final String projectId){
+        public Builder projectId(final String projectId) {
             this.projectId = projectId;
             return this;
         }
 
-        public Builder includeImports(final boolean includeImports){
-            this.includeImports = includeImports;
-            return this;
-        }
-
-        public Builder generateResponse(final Boolean generateResponse){
+        public Builder generateResponse(final Boolean generateResponse) {
             this.generateResponse = generateResponse;
             return this;
         }
 
-        public Builder files(final List<File> files){
-            this.files = files;
+        public Builder protoFiles(final Map<String, String> protoFiles) {
+            this.protoFiles = protoFiles;
             return this;
         }
 
-        public Builder location(final String location){
-            this.location = location;
-            return this;
-        }
-
-        public CreateGrpcProtoServicesInput build(){
+        public CreateGrpcProtoServicesInput build() {
             return new CreateGrpcProtoServicesInput(this);
         }
-
     }
 }

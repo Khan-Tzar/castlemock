@@ -63,12 +63,18 @@ public final class UpdateGrpcMockResponseStatusInput implements Input {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final UpdateGrpcMockResponseStatusInput that = (UpdateGrpcMockResponseStatusInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceId, that.protoServiceId) &&
-                Objects.equals(methodId, that.methodId) && Objects.equals(mockResponseId, that.mockResponseId)
-                && mockResponseStatus == that.mockResponseStatus;
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceId, that.protoServiceId)
+                && Objects.equals(methodId, that.methodId)
+                && Objects.equals(mockResponseId, that.mockResponseId)
+                && Objects.equals(mockResponseStatus, that.mockResponseStatus);
     }
 
     @Override
@@ -78,13 +84,13 @@ public final class UpdateGrpcMockResponseStatusInput implements Input {
 
     @Override
     public String toString() {
-        return "UpdateGrpcMockResponseStatusInput{" +
-                "projectId='" + projectId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                ", methodId='" + methodId + '\'' +
-                ", mockResponseId='" + mockResponseId + '\'' +
-                ", mockResponseStatus=" + mockResponseStatus +
-                '}';
+        return "UpdateGrpcMockResponseStatusInput{"
+                + "projectId=" + projectId
+                + ", protoServiceId=" + protoServiceId
+                + ", methodId=" + methodId
+                + ", mockResponseId=" + mockResponseId
+                + ", mockResponseStatus=" + mockResponseStatus
+                + '}';
     }
 
     public static Builder builder(){

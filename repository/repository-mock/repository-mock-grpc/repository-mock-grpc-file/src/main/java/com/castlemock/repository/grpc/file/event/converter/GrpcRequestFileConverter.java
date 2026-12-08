@@ -31,18 +31,13 @@ public final class GrpcRequestFileConverter {
     public static GrpcRequest toGrpcRequest(final GrpcRequestFile grpcRequestFile) {
         return GrpcRequest.builder()
                 .body(grpcRequestFile.getBody())
-                .envelope(grpcRequestFile.getEnvelope())
                 .contentType(grpcRequestFile.getContentType())
                 .uri(grpcRequestFile.getUri())
-                .httpMethod(grpcRequestFile.getHttpMethod())
                 .methodName(grpcRequestFile.getMethodName())
-                .grpcVersion(grpcRequestFile.getGrpcVersion())
                 .httpHeaders(grpcRequestFile.getHttpHeaders()
                         .stream()
                         .map(HttpHeaderFileConverter::toHttpHeader)
                         .collect(Collectors.toSet()))
-                .methodIdentifier(GrpcMethodIdentifierFileConverter
-                        .toGrpcMethodIdentifier(grpcRequestFile.getMethodIdentifier()))
                 .build();
     }
 

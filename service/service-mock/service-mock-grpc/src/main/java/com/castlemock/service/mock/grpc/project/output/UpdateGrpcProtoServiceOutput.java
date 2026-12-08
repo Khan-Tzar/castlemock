@@ -40,8 +40,12 @@ public final class UpdateGrpcProtoServiceOutput implements Output {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final UpdateGrpcProtoServiceOutput that = (UpdateGrpcProtoServiceOutput) o;
         return Objects.equals(protoService, that.protoService);
     }
@@ -53,9 +57,9 @@ public final class UpdateGrpcProtoServiceOutput implements Output {
 
     @Override
     public String toString() {
-        return "UpdateGrpcProtoServiceOutput{" +
-                "protoService=" + protoService +
-                '}';
+        return "UpdateGrpcProtoServiceOutput{"
+                + "protoService=" + protoService
+                + '}';
     }
 
     public static Builder builder(){

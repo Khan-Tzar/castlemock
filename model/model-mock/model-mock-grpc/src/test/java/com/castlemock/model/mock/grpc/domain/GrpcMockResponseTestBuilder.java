@@ -27,7 +27,6 @@ public final class GrpcMockResponseTestBuilder {
     public static GrpcMockResponse.Builder builder(){
         return GrpcMockResponse.builder()
                 .body("Grpc mock response body")
-                .contentEncodings(List.of())
                 .httpHeaders(List.of())
                 .statusCode(200)
                 .id("GRPC MOCK RESPONSE")

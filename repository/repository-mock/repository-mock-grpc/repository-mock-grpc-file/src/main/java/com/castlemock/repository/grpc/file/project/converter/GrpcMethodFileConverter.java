@@ -32,22 +32,20 @@ public final class GrpcMethodFileConverter {
                 .name(grpcMethodFile.getName())
                 .protoServiceId(grpcMethodFile.getProtoServiceId())
                 .responseStrategy(grpcMethodFile.getResponseStrategy())
-                .methodIdentifier(GrpcMethodIdentifierFileConverter
-                        .toGrpcMethodIdentifier(grpcMethodFile.getMethodIdentifier()))
                 .status(grpcMethodFile.getStatus())
-                .httpMethod(grpcMethodFile.getHttpMethod())
-                .grpcVersion(grpcMethodFile.getGrpcVersion())
                 .defaultBody(grpcMethodFile.getDefaultBody())
                 .currentResponseSequenceIndex(grpcMethodFile.getCurrentResponseSequenceIndex())
                 .forwardedEndpoint(grpcMethodFile.getForwardedEndpoint())
-                .originalEndpoint(grpcMethodFile.getOriginalEndpoint())
+                .outputType(grpcMethodFile.getOutputType())
+                .inputType(grpcMethodFile.getInputType())
                 .defaultMockResponseId(grpcMethodFile.getDefaultMockResponseId())
                 .simulateNetworkDelay(grpcMethodFile.getSimulateNetworkDelay())
                 .networkDelay(grpcMethodFile.getNetworkDelay())
                 .mockOnFailure(grpcMethodFile.getMockOnFailure())
-                .identifyStrategy(grpcMethodFile.getIdentifyStrategy())
                 .responseRules(ResponseRuleFile.toRules(grpcMethodFile.getResponseRules()))
                 .automaticForward(grpcMethodFile.getAutomaticForward())
+                .serverStreaming(grpcMethodFile.getServerStreaming())
+                .clientStreaming(grpcMethodFile.getClientStreaming())
                 .build();
     }
 

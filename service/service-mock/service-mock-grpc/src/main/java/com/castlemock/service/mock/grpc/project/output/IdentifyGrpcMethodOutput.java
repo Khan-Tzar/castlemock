@@ -61,11 +61,17 @@ public final class IdentifyGrpcMethodOutput implements Output{
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final IdentifyGrpcMethodOutput that = (IdentifyGrpcMethodOutput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceId, that.protoServiceId) &&
-                Objects.equals(methodId, that.methodId) && Objects.equals(method, that.method);
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceId, that.protoServiceId)
+                && Objects.equals(methodId, that.methodId)
+                && Objects.equals(method, that.method);
     }
 
     @Override
@@ -75,12 +81,12 @@ public final class IdentifyGrpcMethodOutput implements Output{
 
     @Override
     public String toString() {
-        return "IdentifyGrpcMethodOutput{" +
-                "projectId='" + projectId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                ", methodId='" + methodId + '\'' +
-                ", method=" + method +
-                '}';
+        return "IdentifyGrpcMethodOutput{"
+                + "projectId=" + projectId
+                + ", protoServiceId=" + protoServiceId
+                + ", methodId=" + methodId
+                + ", method=" + method
+                + '}';
     }
 
     public static Builder builder(){

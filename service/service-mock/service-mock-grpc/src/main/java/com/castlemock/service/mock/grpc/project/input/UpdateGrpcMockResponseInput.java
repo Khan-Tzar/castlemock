@@ -120,39 +120,50 @@ public final class UpdateGrpcMockResponseInput implements Input {
 
     @Override
     public boolean equals(final Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         final UpdateGrpcMockResponseInput that = (UpdateGrpcMockResponseInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceId, that.protoServiceId) &&
-                Objects.equals(methodId, that.methodId) && Objects.equals(mockResponseId, that.mockResponseId) &&
-                Objects.equals(name, that.name) && Objects.equals(body, that.body) && status == that.status &&
-                Objects.equals(statusCode, that.statusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks) &&
-                Objects.equals(jsonPathExpressions, that.jsonPathExpressions) && Objects.equals(usingExpressions, that.usingExpressions) && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate);
+        return Objects.equals(projectId, that.projectId)
+                && Objects.equals(protoServiceId, that.protoServiceId)
+                && Objects.equals(methodId, that.methodId)
+                && Objects.equals(mockResponseId, that.mockResponseId)
+                && Objects.equals(name, that.name)
+                && Objects.equals(body, that.body)
+                && Objects.equals(status, that.status)
+                && Objects.equals(statusCode, that.statusCode)
+                && Objects.equals(httpHeaders, that.httpHeaders)
+                && Objects.equals(callbacks, that.callbacks)
+                && Objects.equals(jsonPathExpressions, that.jsonPathExpressions)
+                && Objects.equals(usingExpressions, that.usingExpressions)
+                && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(projectId, protoServiceId, methodId, mockResponseId, name, body, status,
-                statusCode, httpHeaders, callbacks, jsonPathExpressions, usingExpressions, usingAdvancedTemplate);
+        return Objects.hash(projectId, protoServiceId, methodId, mockResponseId, name, body, status, statusCode, httpHeaders, callbacks, jsonPathExpressions, usingExpressions, usingAdvancedTemplate);
     }
 
     @Override
     public String toString() {
-        return "UpdateGrpcMockResponseInput{" +
-                "projectId='" + projectId + '\'' +
-                ", protoServiceId='" + protoServiceId + '\'' +
-                ", methodId='" + methodId + '\'' +
-                ", mockResponseId='" + mockResponseId + '\'' +
-                ", name='" + name + '\'' +
-                ", body='" + body + '\'' +
-                ", status=" + status +
-                ", statusCode=" + statusCode +
-                ", httpHeaders=" + httpHeaders +
-                ", callbacks=" + callbacks +
-                ", jsonPathExpressions=" + jsonPathExpressions +
-                ", usingExpressions=" + usingExpressions +
-                ", usingAdvancedTemplate=" + usingAdvancedTemplate +
-                '}';
+        return "UpdateGrpcMockResponseInput{"
+                + "projectId=" + projectId
+                + ", protoServiceId=" + protoServiceId
+                + ", methodId=" + methodId
+                + ", mockResponseId=" + mockResponseId
+                + ", name=" + name
+                + ", body=" + body
+                + ", status=" + status
+                + ", statusCode=" + statusCode
+                + ", httpHeaders=" + httpHeaders
+                + ", callbacks=" + callbacks
+                + ", jsonPathExpressions=" + jsonPathExpressions
+                + ", usingExpressions=" + usingExpressions
+                + ", usingAdvancedTemplate=" + usingAdvancedTemplate
+                + '}';
     }
 
     public static Builder builder(){
