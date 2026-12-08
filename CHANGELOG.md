@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 2.0
 
 ### Changed
 - Moved to Spring Boot 4.1, Spring Framework 7.0 and Spring Security 7.1, with CXF 4.2, spring-ldap 4.1, springdoc 3.1 and Tomcat 11.0.30. The free support of Spring Boot 3.5 and Spring Framework 6.2 ended in June 2026, so the earlier versions get no more fixes from Spring, among them the fixes for the two critical findings in spring-webmvc 6.2.19 (CVE-2026-47884 and CVE-2026-47890). Nothing changes in the use of Castle Mock: the pages, the REST API, the mock addresses, the stored files, the settings and the environment variables are the same, and a volume of 1.91 is read as it is. The REST API still writes and reads its JSON with Jackson 2.
