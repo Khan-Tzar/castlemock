@@ -72,7 +72,7 @@ public final class GrpcDefinitionCheck {
         kept.remove(projectId);
     }
 
-    /** The WSDL and the schema files that the project keeps */
+    /** The .proto files that the project keeps */
     public List<GrpcDefinition.Source> sources(final String projectId) {
         final List<GrpcDefinition.Source> sources = new ArrayList<>();
         final ReadGrpcProjectOutput project = serviceProcessor.process(ReadGrpcProjectInput.builder()
@@ -94,7 +94,7 @@ public final class GrpcDefinitionCheck {
             }
             if (loaded != null) {
                 loaded.getResource().ifPresent(content ->
-                        sources.add(new GrpcDefinition.Source(resource.getName(), resource.getType(), content)));
+                        sources.add(new GrpcDefinition.Source(resource.getName(), content)));
             }
         }
         return sources;

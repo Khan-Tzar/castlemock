@@ -17,7 +17,6 @@
 package com.castlemock.web.mock.grpc.model;
 
 
-import com.castlemock.web.mock.grpc.controller.mock.GrpcServiceController;
 
 import java.io.Serial;
 

@@ -20,7 +20,6 @@ import com.castlemock.model.mock.grpc.domain.GrpcMockResponse;
 import com.castlemock.model.mock.grpc.domain.GrpcMethod;
 import com.castlemock.model.mock.grpc.domain.GrpcProtoService;
 import com.castlemock.model.mock.grpc.domain.GrpcProject;
-import com.castlemock.model.mock.grpc.domain.GrpcProtoFileType;
 import com.castlemock.service.mock.grpc.project.input.ReadGrpcMockResponseInput;
 import com.castlemock.service.mock.grpc.project.input.ReadGrpcMethodInput;
 import com.castlemock.service.mock.grpc.project.input.ReadGrpcProtoServiceInput;
@@ -34,18 +33,15 @@ import com.castlemock.web.core.definition.DefinitionChecks;
 import com.castlemock.web.mock.grpc.definition.GrpcDefinition;
 import com.castlemock.web.mock.grpc.definition.GrpcDefinitionCheck;
 import com.castlemock.web.mock.grpc.definition.GrpcDefinitionDifference;
-import com.castlemock.web.mock.grpc.definition.WsdlArchive;
+import com.castlemock.service.mock.grpc.proto.ProtoException;
+import com.castlemock.web.mock.grpc.definition.ProtoArchive;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -57,7 +53,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -73,52 +68,28 @@ import java.util.Set;
 @Tag(name = "GRPC - Definition check", description = "Checks requests and mock responses against the WSDL of the project")
 public class GrpcDefinitionRestController extends AbstractRestController {
 
-    public record ModeRequest(String mode) {
-    }
-
-    private static final String KIND = "GRPC";
     /** More mock responses that do not match than this are not listed */
     private static final int MAX_RESPONSES = 200;
-    private static final Logger LOGGER = LoggerFactory.getLogger(GrpcDefinitionRestController.class);
 
-    private final DefinitionChecks definitionChecks;
     private final GrpcDefinitionCheck grpcDefinitionCheck;
 
     @Autowired
-    public GrpcDefinitionRestController(final ServiceProcessor serviceProcessor, final DefinitionChecks definitionChecks,
+    public GrpcDefinitionRestController(final ServiceProcessor serviceProcessor,
                                         final GrpcDefinitionCheck grpcDefinitionCheck) {
         super(serviceProcessor);
-        this.definitionChecks = definitionChecks;
         this.grpcDefinitionCheck = grpcDefinitionCheck;
     }
 
-    @Operation(summary = "Get the definition check of a project",
-            description = "The mode is OFF, WARN or REFUSE. usable says whether the WSDL and its schema files can be used for the check; when they cannot, reason says why.")
+    @Operation(summary = "Get the .proto files of a project",
+            description = "usable says whether the files can be read; when they cannot, reason says why and no method of the project is answered. files are their paths.")
     @RequestMapping(method = RequestMethod.GET, value = "/project/{projectId}/definition")
     @PreAuthorize("hasAuthority('READER') or hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody ResponseEntity<Map<String, Object>> getDefinition(@PathVariable("projectId") final String projectId) {
         return ResponseEntity.ok(state(projectId));
     }
 
-    @Operation(summary = "Set the definition check of a project",
-            description = "OFF: nothing is checked. WARN: a request that does not match the WSDL is answered as usual and its event says what did not match. REFUSE: such a request gets a GRPC fault with the reason. Required authorization: Modifier or Admin.")
-    @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/definition")
-    @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
-    public @ResponseBody ResponseEntity<?> setDefinition(@PathVariable("projectId") final String projectId,
-                                                         @RequestBody final ModeRequest request,
-                                                         final Authentication authentication) {
-        try {
-            final DefinitionChecks.Mode mode = definitionChecks.set(KIND, projectId, mode(request));
-            LOGGER.info("The user {} set the definition check of the GRPC project {} to {}",
-                    authentication == null ? "" : authentication.getName(), projectId, mode);
-            return ResponseEntity.ok(state(projectId));
-        } catch (IllegalArgumentException exception) {
-            return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
-        }
-    }
-
-    @Operation(summary = "Check a mock response against the WSDL of the project",
-            description = "The saved mock response is checked, whatever the mode of the project. checked is false when the WSDL cannot be used for a check; reason says why.")
+    @Operation(summary = "Check a mock response against the .proto files of the project",
+            description = "The saved body is checked against the type of the answer of its method. checked is false when there is nothing to check: the files cannot be read, or the body is made for every request (expressions or an advanced template); reason says which.")
     @RequestMapping(method = RequestMethod.GET,
             value = "/project/{projectId}/protoService/{protoServiceId}/method/{methodId}/mockresponse/{responseId}/definition")
     @PreAuthorize("hasAuthority('READER') or hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
@@ -132,33 +103,47 @@ public class GrpcDefinitionRestController extends AbstractRestController {
                 .mockResponseId(responseId)
                 .build());
         final Optional<GrpcMockResponse> mockResponse = output.getMockResponse();
-        if (mockResponse.isEmpty()) {
+        final Optional<String> name = name(projectId, protoServiceId, methodId);
+        if (mockResponse.isEmpty() || name.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
         final GrpcDefinition definition = grpcDefinitionCheck.of(projectId);
         final Map<String, Object> answer = new LinkedHashMap<>();
-        // The body of an advanced template is made for every request: there is nothing to check
-        final boolean template = mockResponse.get().getUsingAdvancedTemplate().orElse(false);
-        answer.put("checked", definition.usable() && !template);
-        if (definition.usable() && template) {
-            answer.put("reason", "The response is an advanced template: its body is made for every request and is not checked");
-        } else if (definition.usable()) {
-            final List<String> problems = definition.response(mockResponse.get().getBody());
-            answer.put("problems", problems.size() > DefinitionChecks.MAX_PROBLEMS
-                    ? problems.subList(0, DefinitionChecks.MAX_PROBLEMS) : problems);
-            answer.put("more", Math.max(0, problems.size() - DefinitionChecks.MAX_PROBLEMS));
-        } else {
+        final boolean made = made(mockResponse.get());
+        answer.put("checked", definition.usable() && !made);
+        if (!definition.usable()) {
             answer.put("reason", definition.reason());
+        } else if (made) {
+            answer.put("reason", "The body is made for every request (expressions or an advanced template) and is not checked");
+        } else {
+            answer.put("problems", definition.response(name.get(), mockResponse.get().getBody()));
+            answer.put("more", 0);
         }
         return ResponseEntity.ok(answer);
     }
 
-    @Operation(summary = "Compare a newer WSDL with the project",
-            description = "Nothing of the project is changed. The file is a WSDL, or a zip archive with the WSDL and its schema files, as for the upload. The answer lists the methods that the file adds, the methods of the project that the file does not have, the methods whose request or response is described differently, and the mock responses that do not match the file. Required authorization: Modifier or Admin.")
+    /** True for a body that is not sent as it is saved */
+    private static boolean made(final GrpcMockResponse mockResponse) {
+        return mockResponse.getUsingAdvancedTemplate().orElse(false) || mockResponse.getUsingExpressions().orElse(false);
+    }
+
+    /** The full name of a method of the project: package.Service/Method */
+    private Optional<String> name(final String projectId, final String protoServiceId, final String methodId) {
+        final ReadGrpcProtoServiceOutput output = serviceProcessor.process(ReadGrpcProtoServiceInput.builder()
+                .projectId(projectId).protoServiceId(protoServiceId).build());
+        final Optional<GrpcProtoService> protoService = output == null ? Optional.empty() : output.getProtoService();
+        return protoService.flatMap(service -> service.getMethods().stream()
+                .filter(method -> method.getId().equals(methodId))
+                .findFirst()
+                .map(method -> GrpcDefinitionDifference.key(service.getName(), method.getName())));
+    }
+
+    @Operation(summary = "Compare newer .proto files with the project",
+            description = "Nothing of the project is changed. The files are .proto files or a zip archive of them, as for the upload. The answer lists the methods that the files add, the methods of the project that they no longer have, the methods whose types changed, and the mock responses whose body does not fit the newer type of the answer.")
     @RequestMapping(method = RequestMethod.POST, value = "/project/{projectId}/definition/compare")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody ResponseEntity<Map<String, Object>> compare(@PathVariable("projectId") final String projectId,
-                                                                     @RequestParam("file") final MultipartFile file) {
+                                                                     @RequestParam("file") final List<MultipartFile> uploaded) {
         final ReadGrpcProjectOutput read = serviceProcessor.process(ReadGrpcProjectInput.builder()
                 .projectId(projectId)
                 .build());
@@ -170,37 +155,28 @@ public class GrpcDefinitionRestController extends AbstractRestController {
         final List<GrpcDefinition.Source> newer = new ArrayList<>();
         final Map<String, GrpcDefinitionDifference.Described> after;
         try {
-            final byte[] content = file.getBytes();
-            if (WsdlArchive.isZip(content)) {
-                final WsdlArchive archive = WsdlArchive.read(content);
-                archive.wsdls().forEach((name, bytes) ->
-                        newer.add(new GrpcDefinition.Source(name, GrpcProtoFileType.WSDL, WsdlArchive.text(bytes))));
-                archive.schemas().forEach((name, text) ->
-                        newer.add(new GrpcDefinition.Source(name, GrpcProtoFileType.SCHEMA, text)));
-            } else {
-                newer.add(new GrpcDefinition.Source(file.getOriginalFilename() == null ? "the uploaded file" : file.getOriginalFilename(),
-                        GrpcProtoFileType.WSDL, WsdlArchive.text(content)));
-                // An upload of a WSDL alone leaves the schema files of the project as they are
-                kept.stream().filter(source -> source.type() == GrpcProtoFileType.SCHEMA).forEach(newer::add);
+            final List<ProtoArchive.Upload> uploads = new ArrayList<>();
+            for (MultipartFile file : uploaded) {
+                uploads.add(new ProtoArchive.Upload(file.getOriginalFilename(), file.getBytes()));
             }
+            ProtoArchive.read(uploads).forEach((name, text) -> newer.add(new GrpcDefinition.Source(name, text)));
             after = GrpcDefinitionDifference.methods(newer);
-        } catch (WsdlArchive.Refused | IllegalArgumentException refused) {
+        } catch (ProtoArchive.Refused | ProtoException refused) {
             return ResponseEntity.badRequest().body(Map.of("message", refused.getMessage()));
         } catch (IOException exception) {
             return ResponseEntity.badRequest().body(Map.of("message", "The file cannot be read."));
         }
         if (after.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "The file has no protoService with methods."));
+            return ResponseEntity.badRequest().body(Map.of("message", "The files have no service with methods."));
         }
         Map<String, GrpcDefinitionDifference.Described> before;
         try {
             before = GrpcDefinitionDifference.methods(kept);
-        } catch (IllegalArgumentException exception) {
+        } catch (ProtoException exception) {
             before = Map.of();
         }
         final GrpcDefinition current = grpcDefinitionCheck.of(projectId);
         final GrpcDefinition next = GrpcDefinition.of(newer);
-
         final Set<String> present = new LinkedHashSet<>();
         final List<String> removed = new ArrayList<>();
         final List<Map<String, Object>> changed = new ArrayList<>();
@@ -239,12 +215,12 @@ public class GrpcDefinitionRestController extends AbstractRestController {
                     continue;
                 }
                 for (GrpcMockResponse mockResponse : method.get().getMockResponses()) {
-                    if (mockResponse.getUsingAdvancedTemplate().orElse(false)) {
-                        // The body of an advanced template is made for every request: nothing to compare
+                    if (made(mockResponse)) {
+                        // A body that is made for every request: nothing to compare
                         continue;
                     }
                     checked++;
-                    final List<String> problems = next.response(mockResponse.getBody());
+                    final List<String> problems = next.response(key, mockResponse.getBody());
                     if (problems.isEmpty()) {
                         continue;
                     }
@@ -259,8 +235,8 @@ public class GrpcDefinitionRestController extends AbstractRestController {
                     response.put("problems", problems.size() > DefinitionChecks.MAX_PROBLEMS
                             ? problems.subList(0, DefinitionChecks.MAX_PROBLEMS) : problems);
                     response.put("more", Math.max(0, problems.size() - DefinitionChecks.MAX_PROBLEMS));
-                    // Already so with the WSDL that the project has now: the newer file does not make it worse
-                    response.put("before", current.usable() && !current.response(mockResponse.getBody()).isEmpty());
+                    // Already so with the files that the project has now: the newer file does not make it worse
+                    response.put("before", current.usable() && !current.response(key, mockResponse.getBody()).isEmpty());
                     responses.add(response);
                 }
             }
@@ -272,7 +248,7 @@ public class GrpcDefinitionRestController extends AbstractRestController {
         answer.put("added", added);
         answer.put("removed", removed);
         answer.put("changed", changed);
-        // Methods that the WSDL of the project does not describe (or the project keeps no WSDL): nothing to compare with
+        // Methods that the files of the project do not describe (or the project keeps no file): nothing to compare with
         answer.put("notCompared", unknown);
         answer.put("responsesChecked", next.usable());
         if (next.usable()) {
@@ -285,28 +261,14 @@ public class GrpcDefinitionRestController extends AbstractRestController {
         return ResponseEntity.ok(answer);
     }
 
-    /** The mode of the request; null when it is missing or not one of the three, and the answer says which they are */
-    private static DefinitionChecks.Mode mode(final ModeRequest request) {
-        if (request == null || request.mode() == null) {
-            return null;
-        }
-        try {
-            return DefinitionChecks.Mode.valueOf(request.mode().trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException exception) {
-            return null;
-        }
-    }
-
     private Map<String, Object> state(final String projectId) {
         final GrpcDefinition definition = grpcDefinitionCheck.of(projectId);
         final Map<String, Object> state = new LinkedHashMap<>();
-        state.put("mode", definitionChecks.mode(KIND, projectId));
         state.put("usable", definition.usable());
-        state.put("schemas", definition.schemas());
+        state.put("files", definition.files());
         if (!definition.usable()) {
             state.put("reason", definition.reason());
         }
         return state;
     }
-
 }
