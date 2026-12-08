@@ -34,6 +34,7 @@ public final class GrpcResponseFileConverter {
                 .contentType(grpcResponseFile.getContentType())
                 .statusCode(grpcResponseFile.getStatusCode())
                 .mockResponseName(grpcResponseFile.getMockResponseName())
+                .statusMessage(grpcResponseFile.getStatusMessage())
                 .httpHeaders(grpcResponseFile.getHttpHeaders()
                         .stream()
                         .map(HttpHeaderFileConverter::toHttpHeader)

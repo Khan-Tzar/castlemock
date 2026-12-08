@@ -13,6 +13,14 @@
     </parent>
 
     <dependencies>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-netty-shaded</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-api</artifactId>
+        </dependency>
         <!-- Castle Mock dependencies -->
         <dependency>
             <groupId>com.castlemock.model.mock</groupId>

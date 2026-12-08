@@ -38,6 +38,8 @@ public final class GrpcResponseConverter {
                         .collect(Collectors.toList()))
                 .mockResponseName(grpcResponse.getMockResponseName()
                         .orElse(null))
+                .statusMessage(grpcResponse.getStatusMessage()
+                        .orElse(null))
                 .contentType(grpcResponse.getContentType()
                         .orElse(null))
                 .build();

@@ -35,6 +35,7 @@ public final class GrpcMockResponseFileConverter {
                 .body(grpcMockResponseFile.getBody())
                 .usingExpressions(grpcMockResponseFile.getUsingExpressions())
                 .usingAdvancedTemplate(grpcMockResponseFile.getUsingAdvancedTemplate())
+                .statusMessage(grpcMockResponseFile.getStatusMessage())
                 .status(grpcMockResponseFile.getStatus())
                 .methodId(grpcMockResponseFile.getMethodId())
                 .statusCode(grpcMockResponseFile.getStatusCode())

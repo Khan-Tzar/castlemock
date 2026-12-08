@@ -53,6 +53,9 @@ public class GrpcMockResponseFile implements Saveable<String> {
 
     @XmlElement
     private Boolean usingAdvancedTemplate;
+
+    @XmlElement
+    private String statusMessage;
     @XmlElementWrapper(name = "httpHeaders")
     @XmlElement(name = "httpHeader")
     private List<HttpHeaderFile> httpHeaders;
@@ -76,6 +79,7 @@ public class GrpcMockResponseFile implements Saveable<String> {
         this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
+        this.statusMessage = builder.statusMessage;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders)
                 .orElseGet(List::of);
         this.callbacks = builder.callbacks;
@@ -116,6 +120,10 @@ public class GrpcMockResponseFile implements Saveable<String> {
         return usingAdvancedTemplate;
     }
 
+    public String getStatusMessage() {
+        return statusMessage;
+    }
+
     public List<HttpHeaderFile> getHttpHeaders() {
         return httpHeaders;
     }
@@ -147,6 +155,7 @@ public class GrpcMockResponseFile implements Saveable<String> {
                 && Objects.equals(statusCode, that.statusCode)
                 && Objects.equals(usingExpressions, that.usingExpressions)
                 && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate)
+                && Objects.equals(statusMessage, that.statusMessage)
                 && Objects.equals(httpHeaders, that.httpHeaders)
                 && Objects.equals(callbacks, that.callbacks)
                 && Objects.equals(jsonPathExpressions, that.jsonPathExpressions);
@@ -154,7 +163,7 @@ public class GrpcMockResponseFile implements Saveable<String> {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, body, methodId, status, statusCode, usingExpressions, usingAdvancedTemplate, httpHeaders, callbacks, jsonPathExpressions);
+        return Objects.hash(id, name, body, methodId, status, statusCode, usingExpressions, usingAdvancedTemplate, statusMessage, httpHeaders, callbacks, jsonPathExpressions);
     }
 
     public static Builder builder() {
@@ -170,6 +179,7 @@ public class GrpcMockResponseFile implements Saveable<String> {
         private Integer statusCode;
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
+        private String statusMessage;
         private List<HttpHeaderFile> httpHeaders;
         private List<MockCallbackFile> callbacks;
         private List<GrpcJsonPathExpressionFile> jsonPathExpressions;
@@ -214,6 +224,11 @@ public class GrpcMockResponseFile implements Saveable<String> {
 
         public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
             this.usingAdvancedTemplate = usingAdvancedTemplate;
+            return this;
+        }
+
+        public Builder statusMessage(final String statusMessage) {
+            this.statusMessage = statusMessage;
             return this;
         }
 

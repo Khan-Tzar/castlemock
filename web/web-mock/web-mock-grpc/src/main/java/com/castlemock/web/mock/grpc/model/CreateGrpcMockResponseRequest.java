@@ -45,6 +45,7 @@ public class CreateGrpcMockResponseRequest {
     private final Integer statusCode;
     private final Boolean usingExpressions;
     private final Boolean usingAdvancedTemplate;
+    private final String statusMessage;
     private final List<HttpHeader> httpHeaders;
     private final List<MockCallback> callbacks;
     private final List<GrpcJsonPathExpression> jsonPathExpressions;
@@ -56,6 +57,7 @@ public class CreateGrpcMockResponseRequest {
         this.statusCode = builder.statusCode;
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
+        this.statusMessage = builder.statusMessage;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.callbacks = builder.callbacks;
         this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions).orElseGet(List::of);
@@ -83,6 +85,10 @@ public class CreateGrpcMockResponseRequest {
 
     public Boolean getUsingAdvancedTemplate() {
         return usingAdvancedTemplate;
+    }
+
+    public String getStatusMessage() {
+        return statusMessage;
     }
 
     public List<HttpHeader> getHttpHeaders() {
@@ -116,6 +122,7 @@ public class CreateGrpcMockResponseRequest {
         private Integer statusCode;
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
+        private String statusMessage;
         private List<HttpHeader> httpHeaders;
         private List<MockCallback> callbacks;
         private List<GrpcJsonPathExpression> jsonPathExpressions;
@@ -150,6 +157,11 @@ public class CreateGrpcMockResponseRequest {
 
         public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
             this.usingAdvancedTemplate = usingAdvancedTemplate;
+            return this;
+        }
+
+        public Builder statusMessage(final String statusMessage) {
+            this.statusMessage = statusMessage;
             return this;
         }
 

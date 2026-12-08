@@ -37,6 +37,8 @@ public final class GrpcMockResponseConverter {
                         .orElse(null))
                 .usingAdvancedTemplate(grpcMockResponse.getUsingAdvancedTemplate()
                         .orElse(null))
+                .statusMessage(grpcMockResponse.getStatusMessage()
+                        .orElse(null))
                 .status(grpcMockResponse.getStatus())
                 .methodId(grpcMockResponse.getMethodId())
                 .statusCode(grpcMockResponse.getStatusCode())

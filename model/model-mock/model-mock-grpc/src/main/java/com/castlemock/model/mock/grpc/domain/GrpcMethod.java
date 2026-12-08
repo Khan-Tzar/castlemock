@@ -246,6 +246,8 @@ public class GrpcMethod {
                 && Objects.equals(defaultBody, that.defaultBody)
                 && Objects.equals(currentResponseSequenceIndex, that.currentResponseSequenceIndex)
                 && Objects.equals(forwardedEndpoint, that.forwardedEndpoint)
+                && Objects.equals(outputType, that.outputType)
+                && Objects.equals(inputType, that.inputType)
                 && Objects.equals(simulateNetworkDelay, that.simulateNetworkDelay)
                 && Objects.equals(networkDelay, that.networkDelay)
                 && Objects.equals(defaultMockResponseId, that.defaultMockResponseId)
@@ -255,12 +257,14 @@ public class GrpcMethod {
                 && Objects.equals(defaultResponseName, that.defaultResponseName)
                 && Objects.equals(responseRules, that.responseRules)
                 && Objects.equals(automaticForward, that.automaticForward)
+                && Objects.equals(serverStreaming, that.serverStreaming)
+                && Objects.equals(clientStreaming, that.clientStreaming)
                 && Objects.equals(noEnabledMockResponse, that.noEnabledMockResponse);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, responseStrategy, status, defaultBody, currentResponseSequenceIndex, forwardedEndpoint, simulateNetworkDelay, networkDelay, defaultMockResponseId, protoServiceId, mockOnFailure, mockResponses, defaultResponseName, responseRules, automaticForward, noEnabledMockResponse);
+        return Objects.hash(id, name, responseStrategy, status, defaultBody, currentResponseSequenceIndex, forwardedEndpoint, outputType, inputType, simulateNetworkDelay, networkDelay, defaultMockResponseId, protoServiceId, mockOnFailure, mockResponses, defaultResponseName, responseRules, automaticForward, serverStreaming, clientStreaming, noEnabledMockResponse);
     }
 
     @Override
@@ -273,6 +277,8 @@ public class GrpcMethod {
                 + ", defaultBody=" + defaultBody
                 + ", currentResponseSequenceIndex=" + currentResponseSequenceIndex
                 + ", forwardedEndpoint=" + forwardedEndpoint
+                + ", outputType=" + outputType
+                + ", inputType=" + inputType
                 + ", simulateNetworkDelay=" + simulateNetworkDelay
                 + ", networkDelay=" + networkDelay
                 + ", defaultMockResponseId=" + defaultMockResponseId
@@ -282,6 +288,8 @@ public class GrpcMethod {
                 + ", defaultResponseName=" + defaultResponseName
                 + ", responseRules=" + responseRules
                 + ", automaticForward=" + automaticForward
+                + ", serverStreaming=" + serverStreaming
+                + ", clientStreaming=" + clientStreaming
                 + ", noEnabledMockResponse=" + noEnabledMockResponse
                 + '}';
     }

@@ -45,6 +45,7 @@ public final class UpdateGrpcMockResponseInput implements Input {
     private final List<GrpcJsonPathExpression> jsonPathExpressions;
     private final Boolean usingExpressions;
     private final Boolean usingAdvancedTemplate;
+    private final String statusMessage;
 
 
     public UpdateGrpcMockResponseInput(final Builder builder) {
@@ -58,6 +59,7 @@ public final class UpdateGrpcMockResponseInput implements Input {
         this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
+        this.statusMessage = builder.statusMessage;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders)
                 .orElseGet(List::of);
         this.callbacks = builder.callbacks;
@@ -105,6 +107,10 @@ public final class UpdateGrpcMockResponseInput implements Input {
         return Optional.ofNullable(usingAdvancedTemplate);
     }
 
+    public Optional<String> getStatusMessage() {
+        return Optional.ofNullable(statusMessage);
+    }
+
     public List<HttpHeader> getHttpHeaders() {
         return List.copyOf(httpHeaders);
     }
@@ -139,12 +145,13 @@ public final class UpdateGrpcMockResponseInput implements Input {
                 && Objects.equals(callbacks, that.callbacks)
                 && Objects.equals(jsonPathExpressions, that.jsonPathExpressions)
                 && Objects.equals(usingExpressions, that.usingExpressions)
-                && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate);
+                && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate)
+                && Objects.equals(statusMessage, that.statusMessage);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(projectId, protoServiceId, methodId, mockResponseId, name, body, status, statusCode, httpHeaders, callbacks, jsonPathExpressions, usingExpressions, usingAdvancedTemplate);
+        return Objects.hash(projectId, protoServiceId, methodId, mockResponseId, name, body, status, statusCode, httpHeaders, callbacks, jsonPathExpressions, usingExpressions, usingAdvancedTemplate, statusMessage);
     }
 
     @Override
@@ -163,6 +170,7 @@ public final class UpdateGrpcMockResponseInput implements Input {
                 + ", jsonPathExpressions=" + jsonPathExpressions
                 + ", usingExpressions=" + usingExpressions
                 + ", usingAdvancedTemplate=" + usingAdvancedTemplate
+                + ", statusMessage=" + statusMessage
                 + '}';
     }
 
@@ -181,6 +189,7 @@ public final class UpdateGrpcMockResponseInput implements Input {
         private Integer statusCode;
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
+        private String statusMessage;
         private List<HttpHeader> httpHeaders;
         private List<MockCallback> callbacks;
         private List<GrpcJsonPathExpression> jsonPathExpressions;
@@ -236,6 +245,11 @@ public final class UpdateGrpcMockResponseInput implements Input {
 
         public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
             this.usingAdvancedTemplate = usingAdvancedTemplate;
+            return this;
+        }
+
+        public Builder statusMessage(final String statusMessage) {
+            this.statusMessage = statusMessage;
             return this;
         }
 

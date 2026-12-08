@@ -64,6 +64,9 @@ public class GrpcMockResponse {
     @XmlElement
     private final Boolean usingAdvancedTemplate;
 
+    @XmlElement
+    private final String statusMessage;
+
     @XmlElementWrapper(name = "httpHeaders")
     @XmlElement(name = "httpHeader")
     private final List<HttpHeader> httpHeaders;
@@ -84,6 +87,7 @@ public class GrpcMockResponse {
         this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
+        this.statusMessage = builder.statusMessage;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.callbacks = Optional.ofNullable(builder.callbacks).orElseGet(List::of);
         this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions).orElseGet(List::of);
@@ -122,6 +126,10 @@ public class GrpcMockResponse {
         return Optional.ofNullable(usingAdvancedTemplate);
     }
 
+    public Optional<String> getStatusMessage() {
+        return Optional.ofNullable(statusMessage);
+    }
+
 
     public List<HttpHeader> getHttpHeaders() {
         return Optional.ofNullable(httpHeaders)
@@ -153,6 +161,7 @@ public class GrpcMockResponse {
                 .statusCode(statusCode)
                 .usingExpressions(usingExpressions)
                 .usingAdvancedTemplate(usingAdvancedTemplate)
+                .statusMessage(statusMessage)
                 .httpHeaders(Optional.ofNullable(httpHeaders)
                         .map(headers -> headers
                                 .stream()
@@ -191,6 +200,7 @@ public class GrpcMockResponse {
                 && Objects.equals(statusCode, that.statusCode)
                 && Objects.equals(usingExpressions, that.usingExpressions)
                 && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate)
+                && Objects.equals(statusMessage, that.statusMessage)
                 && Objects.equals(httpHeaders, that.httpHeaders)
                 && Objects.equals(callbacks, that.callbacks)
                 && Objects.equals(jsonPathExpressions, that.jsonPathExpressions);
@@ -198,7 +208,7 @@ public class GrpcMockResponse {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, body, methodId, status, statusCode, usingExpressions, usingAdvancedTemplate, httpHeaders, callbacks, jsonPathExpressions);
+        return Objects.hash(id, name, body, methodId, status, statusCode, usingExpressions, usingAdvancedTemplate, statusMessage, httpHeaders, callbacks, jsonPathExpressions);
     }
 
     @Override
@@ -212,6 +222,7 @@ public class GrpcMockResponse {
                 + ", statusCode=" + statusCode
                 + ", usingExpressions=" + usingExpressions
                 + ", usingAdvancedTemplate=" + usingAdvancedTemplate
+                + ", statusMessage=" + statusMessage
                 + ", httpHeaders=" + httpHeaders
                 + ", callbacks=" + callbacks
                 + ", jsonPathExpressions=" + jsonPathExpressions
@@ -228,6 +239,7 @@ public class GrpcMockResponse {
         private Integer statusCode;
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
+        private String statusMessage;
         private List<HttpHeader> httpHeaders;
         private List<MockCallback> callbacks;
         private List<GrpcJsonPathExpression> jsonPathExpressions;
@@ -272,6 +284,11 @@ public class GrpcMockResponse {
 
         public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
             this.usingAdvancedTemplate = usingAdvancedTemplate;
+            return this;
+        }
+
+        public Builder statusMessage(final String statusMessage) {
+            this.statusMessage = statusMessage;
             return this;
         }
 

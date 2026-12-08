@@ -46,6 +46,9 @@ public class GrpcResponse {
     private final String mockResponseName;
 
     @XmlElement
+    private final String statusMessage;
+
+    @XmlElement
     private final Integer statusCode;
 
     @XmlElement
@@ -62,6 +65,7 @@ public class GrpcResponse {
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.contentType = builder.contentType;
         this.mockResponseName = builder.mockResponseName;
+        this.statusMessage = builder.statusMessage;
     }
 
     public String getBody() {
@@ -70,6 +74,10 @@ public class GrpcResponse {
 
     public Optional<String> getMockResponseName() {
         return Optional.ofNullable(mockResponseName);
+    }
+
+    public Optional<String> getStatusMessage() {
+        return Optional.ofNullable(statusMessage);
     }
 
     public Integer getStatusCode() {
@@ -101,6 +109,7 @@ public class GrpcResponse {
         final GrpcResponse that = (GrpcResponse) o;
         return Objects.equals(body, that.body)
                 && Objects.equals(mockResponseName, that.mockResponseName)
+                && Objects.equals(statusMessage, that.statusMessage)
                 && Objects.equals(statusCode, that.statusCode)
                 && Objects.equals(contentType, that.contentType)
                 && Objects.equals(httpHeaders, that.httpHeaders);
@@ -108,7 +117,7 @@ public class GrpcResponse {
 
     @Override
     public int hashCode() {
-        return Objects.hash(body, mockResponseName, statusCode, contentType, httpHeaders);
+        return Objects.hash(body, mockResponseName, statusMessage, statusCode, contentType, httpHeaders);
     }
 
     @Override
@@ -116,6 +125,7 @@ public class GrpcResponse {
         return "GrpcResponse{"
                 + "body=" + body
                 + ", mockResponseName=" + mockResponseName
+                + ", statusMessage=" + statusMessage
                 + ", statusCode=" + statusCode
                 + ", contentType=" + contentType
                 + ", httpHeaders=" + httpHeaders
@@ -127,6 +137,7 @@ public class GrpcResponse {
 
         private String body;
         private String mockResponseName;
+        private String statusMessage;
         private Integer statusCode;
         private String contentType;
         private List<HttpHeader> httpHeaders;
@@ -140,6 +151,11 @@ public class GrpcResponse {
 
         public Builder mockResponseName(final String mockResponseName) {
             this.mockResponseName = mockResponseName;
+            return this;
+        }
+
+        public Builder statusMessage(final String statusMessage) {
+            this.statusMessage = statusMessage;
             return this;
         }
 

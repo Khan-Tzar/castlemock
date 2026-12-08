@@ -56,6 +56,7 @@ public class UpdateGrpcMockResponseService extends AbstractGrpcProjectService im
                         .status(input.getStatus())
                         .httpHeaders(input.getHttpHeaders())
                         // Like the switch: a client that does not send the callbacks leaves them as they are
+                        .statusMessage(input.getStatusMessage().map(String::strip).filter(text -> !text.isEmpty()).orElse(null))
                         .callbacks(MockCallback.checked(input.getCallbacks().orElseGet(mockResponse::getCallbacks),
                                 input.getUsingAdvancedTemplate().or(mockResponse::getUsingAdvancedTemplate).orElse(false)))
                         .usingExpressions(input.getUsingExpressions()

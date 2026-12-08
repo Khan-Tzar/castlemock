@@ -55,6 +55,7 @@ public class CreateGrpcMockResponseService extends AbstractGrpcProjectService im
                 .status(input.getStatus())
                 .methodId(input.getMethodId())
                 .httpHeaders(input.getHttpHeaders())
+                .statusMessage(input.getStatusMessage().map(String::strip).filter(text -> !text.isEmpty()).orElse(null))
                 .callbacks(MockCallback.checked(input.getCallbacks(), input.getUsingAdvancedTemplate().orElse(false)))
                 .jsonPathExpressions(input.getJsonPathExpressions())
                 .build();

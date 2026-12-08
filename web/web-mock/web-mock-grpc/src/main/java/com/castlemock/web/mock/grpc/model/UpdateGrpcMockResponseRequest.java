@@ -48,6 +48,7 @@ public class UpdateGrpcMockResponseRequest {
     private final Integer statusCode;
     private final Boolean usingExpressions;
     private final Boolean usingAdvancedTemplate;
+    private final String statusMessage;
     private final List<HttpHeader> httpHeaders;
     private final List<MockCallback> callbacks;
     private final List<GrpcJsonPathExpression> jsonPathExpressions;
@@ -59,6 +60,7 @@ public class UpdateGrpcMockResponseRequest {
         this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
+        this.statusMessage = builder.statusMessage;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.callbacks = builder.callbacks;
         this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions).orElseGet(List::of);
@@ -92,6 +94,10 @@ public class UpdateGrpcMockResponseRequest {
     @XmlElement
     public Optional<Boolean> getUsingAdvancedTemplate() {
         return Optional.ofNullable(usingAdvancedTemplate);
+    }
+
+    public Optional<String> getStatusMessage() {
+        return Optional.ofNullable(statusMessage);
     }
 
     @XmlElementWrapper(name = "httpHeaders")
@@ -131,6 +137,7 @@ public class UpdateGrpcMockResponseRequest {
         private Integer statusCode;
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
+        private String statusMessage;
         private List<HttpHeader> httpHeaders;
         private List<MockCallback> callbacks;
         private List<GrpcJsonPathExpression> jsonPathExpressions;
@@ -165,6 +172,11 @@ public class UpdateGrpcMockResponseRequest {
 
         public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
             this.usingAdvancedTemplate = usingAdvancedTemplate;
+            return this;
+        }
+
+        public Builder statusMessage(final String statusMessage) {
+            this.statusMessage = statusMessage;
             return this;
         }
 
