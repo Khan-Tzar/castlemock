@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Added
+- Callbacks of a mock response: calls that the mock makes by itself after its answer, to play the second step of a service that answers "accepted" at once and sends the result later. A response (SOAP and REST) has up to ten callbacks on its new tab *Callbacks*, each with a method, a URL, headers, a body and a delay after the answer. The URL, the headers and the body are filled in from the request like the body of the response, with the expressions `${...}` or as an advanced template, so a callback can carry the id of its request. A callback is sent in the background and does not delay the answer. Its result (the status and the time, the error, or the reason why it was not sent) is shown in the event of the request and written to the log as one line. Callbacks go only to the hosts of the new setting `CASTLEMOCK_CALLBACK_HOSTS`; the list is empty by default, and then no callback is sent. A response has no callback until somebody adds one, and is answered exactly as before. See *Callbacks* in the README.
+
 ## 1.90
 
 ### Added

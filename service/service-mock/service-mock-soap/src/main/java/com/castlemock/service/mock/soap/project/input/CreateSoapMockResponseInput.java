@@ -16,6 +16,7 @@
 
 package com.castlemock.service.mock.soap.project.input;
 
+import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.Input;
 import com.castlemock.model.core.http.HttpHeader;
 import com.castlemock.model.mock.soap.domain.SoapMockResponseStatus;
@@ -40,6 +41,7 @@ public final class CreateSoapMockResponseInput implements Input {
     private final String body;
     private final Integer httpStatusCode;
     private final List<HttpHeader> httpHeaders;
+    private final List<MockCallback> callbacks;
     private final List<SoapXPathExpression> xpathExpressions;
 
     private final Boolean usingExpressions;
@@ -54,6 +56,7 @@ public final class CreateSoapMockResponseInput implements Input {
         this.status = Objects.requireNonNull(builder.status, "status");
         this.httpStatusCode = Objects.requireNonNull(builder.httpStatusCode, "httpStatusCode");
         this.httpHeaders = builder.httpHeaders;
+        this.callbacks = builder.callbacks;
         this.xpathExpressions = builder.xpathExpressions;
         this.body = builder.body;
         this.usingExpressions = builder.usingExpressions;
@@ -102,6 +105,12 @@ public final class CreateSoapMockResponseInput implements Input {
                 .orElseGet(List::of);
     }
 
+    public List<MockCallback> getCallbacks() {
+        return Optional.ofNullable(callbacks)
+                .map(List::copyOf)
+                .orElseGet(List::of);
+    }
+
     public List<SoapXPathExpression> getXpathExpressions() {
         return Optional.ofNullable(xpathExpressions)
                 .map(List::copyOf)
@@ -113,13 +122,13 @@ public final class CreateSoapMockResponseInput implements Input {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         final CreateSoapMockResponseInput that = (CreateSoapMockResponseInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(portId, that.portId) && Objects.equals(operationId, that.operationId) && Objects.equals(name, that.name) && status == that.status && Objects.equals(body, that.body) && Objects.equals(httpStatusCode, that.httpStatusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(xpathExpressions, that.xpathExpressions) && Objects.equals(usingExpressions, that.usingExpressions) && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate);
+        return Objects.equals(projectId, that.projectId) && Objects.equals(portId, that.portId) && Objects.equals(operationId, that.operationId) && Objects.equals(name, that.name) && status == that.status && Objects.equals(body, that.body) && Objects.equals(httpStatusCode, that.httpStatusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks) && Objects.equals(xpathExpressions, that.xpathExpressions) && Objects.equals(usingExpressions, that.usingExpressions) && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(projectId, portId, operationId, name, status, body,
-                httpStatusCode, httpHeaders, xpathExpressions, usingExpressions, usingAdvancedTemplate);
+                httpStatusCode, httpHeaders, callbacks, xpathExpressions, usingExpressions, usingAdvancedTemplate);
     }
 
     @Override
@@ -133,6 +142,7 @@ public final class CreateSoapMockResponseInput implements Input {
                 ", body='" + body + '\'' +
                 ", httpStatusCode=" + httpStatusCode +
                 ", httpHeaders=" + httpHeaders +
+                ", callbacks=" + callbacks +
                 ", xpathExpressions=" + xpathExpressions +
                 ", usingExpressions=" + usingExpressions +
                 ", usingAdvancedTemplate=" + usingAdvancedTemplate +
@@ -154,6 +164,7 @@ public final class CreateSoapMockResponseInput implements Input {
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
+        private List<MockCallback> callbacks;
         private List<SoapXPathExpression> xpathExpressions;
 
         private Builder(){
@@ -207,6 +218,11 @@ public final class CreateSoapMockResponseInput implements Input {
 
         public Builder httpHeaders(final List<HttpHeader> httpHeaders) {
             this.httpHeaders = httpHeaders;
+            return this;
+        }
+
+        public Builder callbacks(final List<MockCallback> callbacks) {
+            this.callbacks = callbacks;
             return this;
         }
 

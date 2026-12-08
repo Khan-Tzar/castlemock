@@ -16,6 +16,7 @@
 
 package com.castlemock.web.mock.soap.model;
 
+import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.http.HttpHeader;
 import com.castlemock.model.mock.soap.domain.SoapMockResponseStatus;
 import com.castlemock.model.mock.soap.domain.SoapXPathExpression;
@@ -45,6 +46,7 @@ public class CreateSoapMockResponseRequest {
     private final Boolean usingExpressions;
     private final Boolean usingAdvancedTemplate;
     private final List<HttpHeader> httpHeaders;
+    private final List<MockCallback> callbacks;
     private final List<SoapXPathExpression> xpathExpressions;
 
     private CreateSoapMockResponseRequest(final Builder builder){
@@ -55,6 +57,7 @@ public class CreateSoapMockResponseRequest {
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
+        this.callbacks = builder.callbacks;
         this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions).orElseGet(List::of);
     }
 
@@ -88,6 +91,12 @@ public class CreateSoapMockResponseRequest {
                 .orElseGet(List::of);
     }
 
+    public List<MockCallback> getCallbacks() {
+        return Optional.ofNullable(callbacks)
+                .map(List::copyOf)
+                .orElseGet(List::of);
+    }
+
     public List<SoapXPathExpression> getXpathExpressions() {
         return Optional.ofNullable(xpathExpressions)
                 .map(List::copyOf)
@@ -108,6 +117,7 @@ public class CreateSoapMockResponseRequest {
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
+        private List<MockCallback> callbacks;
         private List<SoapXPathExpression> xpathExpressions;
 
         private Builder() {
@@ -145,6 +155,11 @@ public class CreateSoapMockResponseRequest {
 
         public Builder httpHeaders(final List<HttpHeader> httpHeaders) {
             this.httpHeaders = httpHeaders;
+            return this;
+        }
+
+        public Builder callbacks(final List<MockCallback> callbacks) {
+            this.callbacks = callbacks;
             return this;
         }
 

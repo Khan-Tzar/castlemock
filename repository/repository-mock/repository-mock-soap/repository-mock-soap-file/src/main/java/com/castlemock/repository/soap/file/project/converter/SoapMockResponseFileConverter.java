@@ -16,6 +16,7 @@
 
 package com.castlemock.repository.soap.file.project.converter;
 
+import com.castlemock.repository.core.file.http.converter.MockCallbackConverter;
 import com.castlemock.model.mock.soap.domain.SoapMockResponse;
 import com.castlemock.repository.core.file.http.converter.HttpHeaderFileConverter;
 import com.castlemock.repository.soap.file.project.model.SoapMockResponseFile;
@@ -43,6 +44,7 @@ public final class SoapMockResponseFileConverter {
                         .stream()
                         .map(HttpHeaderFileConverter::toHttpHeader)
                         .collect(Collectors.toList()))
+                .callbacks(MockCallbackConverter.toCallbacks(soapMockResponseFile.getCallbacks()))
                 .xpathExpressions(soapMockResponseFile.getXpathExpressions()
                         .stream()
                         .map(SoapXPathExpressionFileConverter::toSoapXPathExpression)

@@ -16,6 +16,7 @@
 
 package com.castlemock.model.mock.soap.domain;
 
+import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.http.HttpContentEncoding;
 import com.castlemock.model.core.http.HttpHeader;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -68,6 +69,9 @@ public class SoapMockResponse {
     @XmlElementWrapper(name = "httpHeaders")
     @XmlElement(name = "httpHeader")
     private final List<HttpHeader> httpHeaders;
+    @XmlElementWrapper(name = "callbacks")
+    @XmlElement(name = "callback")
+    private final List<MockCallback> callbacks;
 
     @XmlElementWrapper(name = "contentEncodings")
     @XmlElement(name = "contentEncoding")
@@ -87,6 +91,7 @@ public class SoapMockResponse {
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
+        this.callbacks = Optional.ofNullable(builder.callbacks).orElseGet(List::of);
         this.contentEncodings = Optional.ofNullable(builder.contentEncodings).orElseGet(List::of);
         this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions).orElseGet(List::of);
     }
@@ -131,6 +136,12 @@ public class SoapMockResponse {
                 .orElseGet(List::of);
     }
 
+    public List<MockCallback> getCallbacks() {
+        return Optional.ofNullable(callbacks)
+                .map(List::copyOf)
+                .orElseGet(List::of);
+    }
+
 
     public List<HttpContentEncoding> getContentEncodings() {
         return Optional.ofNullable(contentEncodings)
@@ -162,6 +173,7 @@ public class SoapMockResponse {
                                 .map(HttpHeader.Builder::build)
                                 .collect(Collectors.toList()))
                         .orElse(null))
+                .callbacks(callbacks)
                 .contentEncodings(Optional.ofNullable(contentEncodings)
                         .map(ArrayList::new)
                         .orElse(null))
@@ -186,14 +198,14 @@ public class SoapMockResponse {
         return usingExpressions == that.usingExpressions && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate) && Objects.equals(id, that.id)
                 && Objects.equals(name, that.name) && Objects.equals(body, that.body)
                 && Objects.equals(operationId, that.operationId) && status == that.status
-                && Objects.equals(httpStatusCode, that.httpStatusCode) && Objects.equals(httpHeaders, that.httpHeaders)
+                && Objects.equals(httpStatusCode, that.httpStatusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks)
                 && Objects.equals(contentEncodings, that.contentEncodings) && Objects.equals(xpathExpressions, that.xpathExpressions);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(id, name, body, operationId, status, httpStatusCode,
-                usingExpressions, usingAdvancedTemplate, httpHeaders, contentEncodings, xpathExpressions);
+                usingExpressions, usingAdvancedTemplate, httpHeaders, callbacks, contentEncodings, xpathExpressions);
     }
 
     @Override
@@ -208,6 +220,7 @@ public class SoapMockResponse {
                 ", usingExpressions=" + usingExpressions +
                 ", usingAdvancedTemplate=" + usingAdvancedTemplate +
                 ", httpHeaders=" + httpHeaders +
+                ", callbacks=" + callbacks +
                 ", contentEncodings=" + contentEncodings +
                 ", xpathExpressions=" + xpathExpressions +
                 '}';
@@ -224,6 +237,7 @@ public class SoapMockResponse {
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
+        private List<MockCallback> callbacks;
         private List<HttpContentEncoding> contentEncodings;
         private List<SoapXPathExpression> xpathExpressions;
 
@@ -272,6 +286,11 @@ public class SoapMockResponse {
 
         public Builder httpHeaders(final List<HttpHeader> httpHeaders) {
             this.httpHeaders = httpHeaders;
+            return this;
+        }
+
+        public Builder callbacks(final List<MockCallback> callbacks) {
+            this.callbacks = callbacks;
             return this;
         }
 

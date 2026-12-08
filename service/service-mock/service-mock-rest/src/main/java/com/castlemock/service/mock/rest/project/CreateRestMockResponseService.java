@@ -16,6 +16,7 @@
 
 package com.castlemock.service.mock.rest.project;
 
+import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.template.ResponseTemplate;
 import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
@@ -50,6 +51,7 @@ public class CreateRestMockResponseService extends AbstractRestProjectService im
                 .contentEncodings(input.getContentEncodings())
                 .headerQueries(input.getHeaderQueries())
                 .httpHeaders(input.getHttpHeaders())
+                .callbacks(MockCallback.checked(input.getCallbacks(), input.getUsingAdvancedTemplate().orElse(false)))
                 .jsonPathExpressions(input.getJsonPathExpressions())
                 .parameterQueries(input.getParameterQueries())
                 .status(input.getStatus().orElse(RestMockResponseStatus.ENABLED))

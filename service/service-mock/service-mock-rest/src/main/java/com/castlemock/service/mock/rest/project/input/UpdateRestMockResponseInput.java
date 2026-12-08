@@ -16,6 +16,7 @@
 
 package com.castlemock.service.mock.rest.project.input;
 
+import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.Input;
 import com.castlemock.model.core.http.HttpContentEncoding;
 import com.castlemock.model.core.http.HttpHeader;
@@ -47,6 +48,7 @@ public final class UpdateRestMockResponseInput implements Input {
     private final Boolean usingExpressions;
     private final Boolean usingAdvancedTemplate;
     private final List<HttpHeader> httpHeaders;
+    private final List<MockCallback> callbacks;
     private final List<HttpContentEncoding> contentEncodings;
     private final List<RestParameterQuery> parameterQueries;
     private final List<RestXPathExpression> xpathExpressions;
@@ -66,6 +68,7 @@ public final class UpdateRestMockResponseInput implements Input {
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = builder.httpHeaders;
+        this.callbacks = builder.callbacks;
         this.contentEncodings = builder.contentEncodings;
         this.parameterQueries = builder.parameterQueries;
         this.xpathExpressions = builder.xpathExpressions;
@@ -123,6 +126,11 @@ public final class UpdateRestMockResponseInput implements Input {
                 .orElseGet(List::of);
     }
 
+    public Optional<List<MockCallback>> getCallbacks() {
+        return Optional.ofNullable(callbacks)
+                .map(List::copyOf);
+    }
+
     public List<HttpContentEncoding> getContentEncodings() {
         return Optional.ofNullable(contentEncodings)
                 .map(List::copyOf)
@@ -163,7 +171,7 @@ public final class UpdateRestMockResponseInput implements Input {
                 Objects.equals(mockResponseId, that.mockResponseId) && Objects.equals(name, that.name) &&
                 Objects.equals(httpStatusCode, that.httpStatusCode) && status == that.status &&
                 Objects.equals(body, that.body) && Objects.equals(usingExpressions, that.usingExpressions) && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate) &&
-                Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(contentEncodings, that.contentEncodings) &&
+                Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks) && Objects.equals(contentEncodings, that.contentEncodings) &&
                 Objects.equals(parameterQueries, that.parameterQueries) &&
                 Objects.equals(xpathExpressions, that.xpathExpressions) &&
                 Objects.equals(jsonPathExpressions, that.jsonPathExpressions) &&
@@ -173,7 +181,7 @@ public final class UpdateRestMockResponseInput implements Input {
     @Override
     public int hashCode() {
         return Objects.hash(projectId, applicationId, resourceId, methodId, mockResponseId,
-                name, httpStatusCode, status, body, usingExpressions, usingAdvancedTemplate, httpHeaders,
+                name, httpStatusCode, status, body, usingExpressions, usingAdvancedTemplate, httpHeaders, callbacks,
                 contentEncodings, parameterQueries, xpathExpressions, jsonPathExpressions, headerQueries);
     }
 
@@ -192,6 +200,7 @@ public final class UpdateRestMockResponseInput implements Input {
                 ", usingExpressions=" + usingExpressions +
                 ", usingAdvancedTemplate=" + usingAdvancedTemplate +
                 ", httpHeaders=" + httpHeaders +
+                ", callbacks=" + callbacks +
                 ", contentEncodings=" + contentEncodings +
                 ", parameterQueries=" + parameterQueries +
                 ", xpathExpressions=" + xpathExpressions +
@@ -218,6 +227,7 @@ public final class UpdateRestMockResponseInput implements Input {
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
+        private List<MockCallback> callbacks;
         private List<HttpContentEncoding> contentEncodings;
         private List<RestParameterQuery> parameterQueries;
         private List<RestXPathExpression> xpathExpressions;
@@ -284,6 +294,11 @@ public final class UpdateRestMockResponseInput implements Input {
 
         public Builder httpHeaders(final List<HttpHeader> httpHeaders) {
             this.httpHeaders = httpHeaders;
+            return this;
+        }
+
+        public Builder callbacks(final List<MockCallback> callbacks) {
+            this.callbacks = callbacks;
             return this;
         }
 

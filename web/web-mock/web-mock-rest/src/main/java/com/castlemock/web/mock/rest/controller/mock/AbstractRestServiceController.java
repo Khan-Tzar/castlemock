@@ -35,6 +35,8 @@ import com.castlemock.model.mock.rest.domain.RestRequest;
 import com.castlemock.model.mock.rest.domain.RestResponse;
 import com.castlemock.model.mock.rest.domain.RestResponseStrategy;
 import com.castlemock.service.mock.rest.event.input.CreateRestEventInput;
+import com.castlemock.service.mock.rest.event.input.UpdateRestEventCallbacksInput;
+import com.castlemock.service.mock.rest.event.output.UpdateRestEventCallbacksOutput;
 import com.castlemock.service.mock.rest.project.exception.RestMethodNotFoundException;
 import com.castlemock.service.mock.rest.project.input.CreateRestMockResponseInput;
 import com.castlemock.service.mock.rest.project.input.IdentifyRestMethodInput;
@@ -48,6 +50,8 @@ import com.castlemock.web.core.usage.MockUsage;
 import com.castlemock.web.core.event.EventSecrets;
 import com.castlemock.web.core.definition.DefinitionChecks;
 import com.castlemock.web.core.fault.MockFaults;
+import com.castlemock.web.core.callback.MockCallbacks;
+import com.castlemock.model.core.template.TemplateRequest;
 import com.castlemock.web.core.template.MockTemplates;
 import com.castlemock.web.mock.rest.definition.RestDefinition;
 import com.castlemock.web.mock.rest.definition.RestDefinitionCheck;
@@ -83,6 +87,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -111,6 +116,7 @@ public abstract class AbstractRestServiceController extends AbstractController {
     private MockUsage mockUsage = new MockUsage();
     private EventSecrets eventSecrets = new EventSecrets();
     private MockFaults mockFaults = new MockFaults();
+    private MockCallbacks mockCallbacks = new MockCallbacks();
     private DefinitionChecks definitionChecks = new DefinitionChecks();
     private RestDefinitionCheck restDefinitionCheck;
     private static final String NOT_CHECKED = "Not checked: ";
@@ -245,6 +251,12 @@ public abstract class AbstractRestServiceController extends AbstractController {
             body.append('"');
         }
         return body.append("]}").toString();
+    }
+
+    /** The callbacks and the hosts they may call; without the setting no callback is sent */
+    @Autowired(required = false)
+    public void setMockCallbacks(final MockCallbacks mockCallbacks) {
+        this.mockCallbacks = mockCallbacks;
     }
 
     @Autowired(required = false)
@@ -445,12 +457,17 @@ public abstract class AbstractRestServiceController extends AbstractController {
                     .chosenBy(mockChoice.chosenBy(httpServletRequest))
                     .fault(mockFaults.played(httpServletRequest))
                     .definition(definition)
+                    .callbacks(mockCallbacks.begin(httpServletRequest))
                     .startDate(startDate)
                     .endDate(new Date())
                     .build();
             serviceProcessor.processAsync(CreateRestEventInput.builder()
                     .restEvent(event)
                     .build());
+            // The callbacks of the mock response go out in the background; their results come into the event
+            mockCallbacks.send(httpServletRequest, "REST", projectId, results ->
+                    serviceProcessor.<UpdateRestEventCallbacksInput, UpdateRestEventCallbacksOutput>process(
+                            new UpdateRestEventCallbacksInput(event.getId(), results)).updated());
             mockUsage.record("REST", projectId, applicationId, resourceId, restMethod.getId(), httpServletRequest);
         }
     }
@@ -712,19 +729,26 @@ public abstract class AbstractRestServiceController extends AbstractController {
                 .requestUrl(httpServletRequest.getRequestURL().toString())
                 .requestBody(restRequest.getBody().orElse(null))
                 .build();
+        // What fills a text of the mock response in from this request: its advanced template, whose
+        // text outside the tags goes through the expressions when the mock response uses them too,
+        // or the expressions alone, or nothing
+        final UnaryOperator<String> filled;
         if (mockResponse.getUsingAdvancedTemplate().orElse(false)) {
-            // An advanced template: its tags are answered, and the text outside them goes
-            // through the expressions when the mock response uses them too
-            body = MockTemplates.answer(mockResponse.getName(), body,
-                    MockTemplates.request(restRequest.getBody().orElse(null), restRequest.getHttpParameters(), pathParameters,
-                            restRequest.getHttpHeaders(), httpServletRequest.getRequestURL().toString()),
-                    expressions ? text -> new TextParser().parse(text, externalInput).orElse("") : null);
+            final TemplateRequest templateRequest = MockTemplates.request(restRequest.getBody().orElse(null),
+                    restRequest.getHttpParameters(), pathParameters, restRequest.getHttpHeaders(),
+                    httpServletRequest.getRequestURL().toString());
+            filled = text -> MockTemplates.answer(mockResponse.getName(), text, templateRequest,
+                    expressions ? outside -> new TextParser().parse(outside, externalInput).orElse("") : null);
         } else if (expressions) {
-            // Parse the text and apply expression functionality if
-            // the mock response is configured to use expressions
-            body = new TextParser().parse(body, externalInput)
-                    .orElse("");
+            filled = text -> new TextParser().parse(text, externalInput).orElse("");
+        } else {
+            filled = null;
         }
+        if (filled != null) {
+            body = filled.apply(body);
+        }
+        // The callbacks of the mock response are filled in the same way; they are sent after the answer
+        MockCallbacks.plan(httpServletRequest, mockResponse.getName(), mockResponse.getCallbacks(), filled);
         return RestResponse.builder()
                 .body(body)
                 .mockResponseName(mockResponse.getName())

@@ -34,7 +34,8 @@ public final class EventConverter {
                 .caller(event.getCaller().orElse(null))
                 .chosenBy(event.getChosenBy().orElse(null))
                 .fault(event.getFault().orElse(null))
-                .definition(event.getDefinition().orElse(null));
+                .definition(event.getDefinition().orElse(null))
+                .callbacks(event.getCallbacks().orElse(null));
     }
 
 }

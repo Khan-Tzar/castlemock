@@ -26,6 +26,9 @@ import com.castlemock.model.mock.soap.domain.SoapResourceType;
 import com.castlemock.model.mock.soap.domain.SoapResponse;
 import com.castlemock.model.mock.soap.domain.SoapVersion;
 import com.castlemock.service.mock.soap.event.input.CreateSoapEventInput;
+import com.castlemock.service.mock.soap.event.input.UpdateSoapEventCallbacksInput;
+import com.castlemock.service.mock.soap.event.output.UpdateSoapEventCallbacksOutput;
+import com.castlemock.web.core.callback.MockCallbacks;
 import com.castlemock.service.mock.soap.project.input.IdentifySoapOperationInput;
 import com.castlemock.service.mock.soap.project.input.LoadSoapResourceInput;
 import com.castlemock.service.mock.soap.project.input.ReadSoapProjectInput;
@@ -86,6 +89,7 @@ public abstract class AbstractSoapServiceController extends AbstractController {
     private MockUsage mockUsage = new MockUsage();
     private EventSecrets eventSecrets = new EventSecrets();
     private MockFaults mockFaults = new MockFaults();
+    private MockCallbacks mockCallbacks = new MockCallbacks();
     private DefinitionChecks definitionChecks = new DefinitionChecks();
     private SoapDefinitionCheck soapDefinitionCheck;
 
@@ -196,6 +200,12 @@ public abstract class AbstractSoapServiceController extends AbstractController {
             LOGGER.warn("The request to the project {} could not be checked against the WSDL: {}", projectId, exception.toString());
             return List.of(NOT_CHECKED + exception.getMessage());
         }
+    }
+
+    /** The callbacks and the hosts they may call; without the setting no callback is sent */
+    @Autowired(required = false)
+    public void setMockCallbacks(final MockCallbacks mockCallbacks) {
+        this.mockCallbacks = mockCallbacks;
     }
 
     @Autowired(required = false)
@@ -401,10 +411,15 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                     .chosenBy(mockChoice.chosenBy(httpServletRequest))
                     .fault(mockFaults.played(httpServletRequest))
                     .definition(definition)
+                    .callbacks(mockCallbacks.begin(httpServletRequest))
                     .build();
             this.serviceProcessor.processAsync(CreateSoapEventInput.builder()
                     .soapEvent(event)
                     .build());
+            // The callbacks of the mock response go out in the background; their results come into the event
+            mockCallbacks.send(httpServletRequest, "SOAP", soapProjectId, results ->
+                    this.serviceProcessor.<UpdateSoapEventCallbacksInput, UpdateSoapEventCallbacksOutput>process(
+                            new UpdateSoapEventCallbacksInput(event.getId(), results)).updated());
             mockUsage.record("SOAP", soapProjectId, soapPortId, null, soapOperation.getId(), httpServletRequest);
         }
     }

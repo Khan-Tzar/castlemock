@@ -16,6 +16,7 @@
 
 package com.castlemock.repository.rest.file.project.model;
 
+import com.castlemock.repository.core.file.http.model.MockCallbackFile;
 import com.castlemock.model.core.Saveable;
 import com.castlemock.model.core.http.HttpContentEncoding;
 import com.castlemock.model.mock.rest.domain.RestMockResponseStatus;
@@ -56,6 +57,9 @@ public class RestMockResponseFile implements Saveable<String> {
     @XmlElementWrapper(name = "httpHeaders")
     @XmlElement(name = "httpHeader")
     private List<HttpHeaderFile> httpHeaders;
+    @XmlElementWrapper(name = "callbacks")
+    @XmlElement(name = "callback")
+    private List<MockCallbackFile> callbacks;
     @XmlElementWrapper(name = "contentEncodings")
     @XmlElement(name = "contentEncoding")
     private List<HttpContentEncoding> contentEncodings;
@@ -87,6 +91,7 @@ public class RestMockResponseFile implements Saveable<String> {
         this.body = builder.body;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders)
                 .orElseGet(List::of);
+        this.callbacks = builder.callbacks;
         this.contentEncodings = Optional.ofNullable(builder.contentEncodings)
                 .orElseGet(List::of);
         this.parameterQueries = Optional.ofNullable(builder.parameterQueries)
@@ -134,6 +139,12 @@ public class RestMockResponseFile implements Saveable<String> {
 
     public List<HttpHeaderFile> getHttpHeaders() {
         return httpHeaders;
+    }
+
+    public List<MockCallbackFile> getCallbacks() {
+        return Optional.ofNullable(callbacks)
+                .map(List::copyOf)
+                .orElseGet(List::of);
     }
 
     public List<HttpContentEncoding> getContentEncodings() {
@@ -186,6 +197,7 @@ public class RestMockResponseFile implements Saveable<String> {
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeaderFile> httpHeaders;
+        private List<MockCallbackFile> callbacks;
         private List<HttpContentEncoding> contentEncodings;
         private List<RestParameterQueryFile> parameterQueries;
         private List<RestXPathExpressionFile> xpathExpressions;
@@ -238,6 +250,11 @@ public class RestMockResponseFile implements Saveable<String> {
 
         public Builder httpHeaders(final List<HttpHeaderFile> httpHeaders) {
             this.httpHeaders = httpHeaders;
+            return this;
+        }
+
+        public Builder callbacks(final List<MockCallbackFile> callbacks) {
+            this.callbacks = callbacks;
             return this;
         }
 

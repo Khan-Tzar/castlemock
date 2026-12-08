@@ -45,6 +45,8 @@ public abstract class EventFile implements Saveable<String> {
     private String fault;
     @XmlElement
     private String definition;
+    @XmlElement
+    private String callbacks;
 
     protected EventFile() {
     }
@@ -58,6 +60,11 @@ public abstract class EventFile implements Saveable<String> {
         this.chosenBy = builder.chosenBy;
         this.fault = builder.fault;
         this.definition = builder.definition;
+        this.callbacks = builder.callbacks;
+    }
+
+    public String getCallbacks() {
+        return callbacks;
     }
 
     public String getDefinition() {
@@ -103,6 +110,7 @@ public abstract class EventFile implements Saveable<String> {
         private String chosenBy;
         private String fault;
         private String definition;
+        private String callbacks;
 
         protected Builder() {
         }
@@ -144,6 +152,11 @@ public abstract class EventFile implements Saveable<String> {
 
         public B definition(final String definition) {
             this.definition = definition;
+            return (B) this;
+        }
+
+        public B callbacks(final String callbacks) {
+            this.callbacks = callbacks;
             return (B) this;
         }
 

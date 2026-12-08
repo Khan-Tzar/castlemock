@@ -16,6 +16,7 @@
 
 package com.castlemock.web.mock.rest.model;
 
+import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.http.HttpContentEncoding;
 import com.castlemock.model.core.http.HttpHeader;
 import com.castlemock.model.mock.rest.domain.RestHeaderQuery;
@@ -46,6 +47,7 @@ public class CreateRestMockResponseRequest {
     private Boolean usingExpressions;
     private Boolean usingAdvancedTemplate;
     private List<HttpHeader> httpHeaders;
+    private List<MockCallback> callbacks;
     private List<HttpContentEncoding> contentEncodings;
     private List<RestParameterQuery> parameterQueries;
     private List<RestXPathExpression> xpathExpressions;
@@ -64,6 +66,7 @@ public class CreateRestMockResponseRequest {
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
+        this.callbacks = builder.callbacks;
         this.contentEncodings = Optional.ofNullable(builder.contentEncodings).orElseGet(List::of);
         this.parameterQueries = Optional.ofNullable(builder.parameterQueries).orElseGet(List::of);
         this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions).orElseGet(List::of);
@@ -96,6 +99,12 @@ public class CreateRestMockResponseRequest {
 
     public List<HttpHeader> getHttpHeaders() {
         return Optional.ofNullable(httpHeaders)
+                .map(List::copyOf)
+                .orElseGet(List::of);
+    }
+
+    public List<MockCallback> getCallbacks() {
+        return Optional.ofNullable(callbacks)
                 .map(List::copyOf)
                 .orElseGet(List::of);
     }
@@ -140,7 +149,7 @@ public class CreateRestMockResponseRequest {
                 Objects.equals(body, that.body) &&
                 Objects.equals(httpStatusCode, that.httpStatusCode) &&
                 status == that.status &&
-                Objects.equals(httpHeaders, that.httpHeaders) &&
+                Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks) &&
                 Objects.equals(contentEncodings, that.contentEncodings) &&
                 Objects.equals(parameterQueries, that.parameterQueries) &&
                 Objects.equals(xpathExpressions, that.xpathExpressions) &&
@@ -151,7 +160,7 @@ public class CreateRestMockResponseRequest {
     @Override
     public int hashCode() {
         return Objects.hash(name, body, httpStatusCode, status, usingExpressions, usingAdvancedTemplate,
-                httpHeaders, contentEncodings, parameterQueries, xpathExpressions,
+                httpHeaders, callbacks, contentEncodings, parameterQueries, xpathExpressions,
                 jsonPathExpressions, headerQueries);
     }
 
@@ -169,6 +178,7 @@ public class CreateRestMockResponseRequest {
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
+        private List<MockCallback> callbacks;
         private List<HttpContentEncoding> contentEncodings;
         private List<RestParameterQuery> parameterQueries;
         private List<RestXPathExpression> xpathExpressions;
@@ -210,6 +220,11 @@ public class CreateRestMockResponseRequest {
 
         public Builder httpHeaders(final List<HttpHeader> httpHeaders) {
             this.httpHeaders = httpHeaders;
+            return this;
+        }
+
+        public Builder callbacks(final List<MockCallback> callbacks) {
+            this.callbacks = callbacks;
             return this;
         }
 
