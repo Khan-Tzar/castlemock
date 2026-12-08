@@ -47,7 +47,7 @@ public final class GrpcResponseConverter {
                 .status(GrpcMockResponseStatus.ENABLED)
                 .name(RECORDED_RESPONSE_NAME + SPACE + DATE_FORMAT.format(new Date()))
                 .httpHeaders(response.getHttpHeaders())
-                .httpStatusCode(response.getHttpStatusCode())
+                .statusCode(response.getStatusCode())
                 .usingExpressions(Boolean.FALSE)
                 .build();
     }

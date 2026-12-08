@@ -38,7 +38,7 @@ public class GrpcResponseFile {
     @XmlElement
     private String mockResponseName;
     @XmlElement
-    private Integer httpStatusCode;
+    private Integer statusCode;
     @XmlElement
     private String contentType;
     @XmlElementWrapper(name = "httpHeaders")
@@ -54,7 +54,7 @@ public class GrpcResponseFile {
 
     private GrpcResponseFile(final Builder builder) {
         this.body = Objects.requireNonNull(builder.body, "body");
-        this.httpStatusCode = Objects.requireNonNull(builder.httpStatusCode, "httpStatusCode");
+        this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
         this.httpHeaders = Objects.requireNonNull(builder.httpHeaders, "httpHeaders");
         this.contentEncodings = Objects.requireNonNull(builder.contentEncodings, "contentEncodings");
         this.contentType = builder.contentType;
@@ -69,8 +69,8 @@ public class GrpcResponseFile {
         return mockResponseName;
     }
 
-    public Integer getHttpStatusCode() {
-        return httpStatusCode;
+    public Integer getStatusCode() {
+        return statusCode;
     }
 
     public String getContentType() {
@@ -92,7 +92,7 @@ public class GrpcResponseFile {
     public static final class Builder {
         private String body;
         private String mockResponseName;
-        private Integer httpStatusCode;
+        private Integer statusCode;
         private String contentType;
         private List<HttpHeaderFile> httpHeaders;
         private List<HttpContentEncoding> contentEncodings;
@@ -110,8 +110,8 @@ public class GrpcResponseFile {
             return this;
         }
 
-        public Builder httpStatusCode(final Integer httpStatusCode) {
-            this.httpStatusCode = httpStatusCode;
+        public Builder statusCode(final Integer statusCode) {
+            this.statusCode = statusCode;
             return this;
         }
 

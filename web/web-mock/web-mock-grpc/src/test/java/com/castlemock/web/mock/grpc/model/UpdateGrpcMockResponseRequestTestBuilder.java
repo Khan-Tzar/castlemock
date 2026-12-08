@@ -17,7 +17,7 @@
 package com.castlemock.web.mock.grpc.model;
 
 import com.castlemock.model.mock.grpc.domain.GrpcMockResponseStatus;
-import com.castlemock.model.mock.grpc.domain.GrpcXPathExpression;
+import com.castlemock.model.mock.grpc.domain.GrpcJsonPathExpression;
 
 import java.util.List;
 
@@ -31,13 +31,13 @@ public final class UpdateGrpcMockResponseRequestTestBuilder {
         return UpdateGrpcMockResponseRequest.builder()
                 .body("Grpc mock response body")
                 .httpHeaders(List.of())
-                .httpStatusCode(200)
+                .statusCode(200)
                 .name("Grpc mock response name")
                 .status(GrpcMockResponseStatus.ENABLED)
                 .usingExpressions(Boolean.TRUE)
-                .xpathExpressions(List.of(GrpcXPathExpression.builder()
+                .jsonPathExpressions(List.of(GrpcJsonPathExpression.builder()
                         .expression("//Request/Name[text()='Input1']")
-                        .build(), GrpcXPathExpression.builder()
+                        .build(), GrpcJsonPathExpression.builder()
                         .expression("//Request/Name[text()='Input2']")
                         .build()));
     }

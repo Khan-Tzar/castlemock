@@ -27,13 +27,13 @@ import java.util.Objects;
 
 @XmlRootElement
 @XmlAccessorType(XmlAccessType.NONE)
-@JsonDeserialize(builder = GrpcXPathExpression.Builder.class)
-public class GrpcXPathExpression {
+@JsonDeserialize(builder = GrpcJsonPathExpression.Builder.class)
+public class GrpcJsonPathExpression {
 
     @XmlElement
     private final String expression;
 
-    private GrpcXPathExpression(final Builder builder){
+    private GrpcJsonPathExpression(final Builder builder){
         this.expression = Objects.requireNonNull(builder.expression, "expression");
     }
 
@@ -55,7 +55,7 @@ public class GrpcXPathExpression {
     public boolean equals(final Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        final GrpcXPathExpression that = (GrpcXPathExpression) o;
+        final GrpcJsonPathExpression that = (GrpcJsonPathExpression) o;
         return Objects.equals(expression, that.expression);
     }
 
@@ -66,7 +66,7 @@ public class GrpcXPathExpression {
 
     @Override
     public String toString() {
-        return "GrpcXPathExpression{" +
+        return "GrpcJsonPathExpression{" +
                 "expression='" + expression + '\'' +
                 '}';
     }
@@ -83,8 +83,8 @@ public class GrpcXPathExpression {
             return this;
         }
 
-        public GrpcXPathExpression build() {
-            return new GrpcXPathExpression(this);
+        public GrpcJsonPathExpression build() {
+            return new GrpcJsonPathExpression(this);
         }
     }
 }

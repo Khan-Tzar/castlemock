@@ -32,7 +32,7 @@ public final class GrpcResponseConverter {
     public static GrpcResponseFile toGrpcResponseFile(final GrpcResponse grpcResponse) {
         return GrpcResponseFile.builder()
                 .body(grpcResponse.getBody())
-                .httpStatusCode(grpcResponse.getHttpStatusCode())
+                .statusCode(grpcResponse.getStatusCode())
                 .contentEncodings(List.copyOf(grpcResponse.getContentEncodings()))
                 .httpHeaders(grpcResponse.getHttpHeaders()
                         .stream()

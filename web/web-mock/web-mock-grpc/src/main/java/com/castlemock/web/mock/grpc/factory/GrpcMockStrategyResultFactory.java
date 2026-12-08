@@ -115,10 +115,10 @@ public class GrpcMockStrategyResultFactory {
                     .methodId(method.getId())
                     .currentResponseSequenceIndex(currentSequenceNumber + 1)
                     .build());
-        } else if (method.getResponseStrategy().equals(GrpcResponseStrategy.XPATH_INPUT)) {
+        } else if (method.getResponseStrategy().equals(GrpcResponseStrategy.JSON_PATH)) {
             mockResponse = mockResponses
                     .stream()
-                    .filter(testedMockResponse -> testedMockResponse.getXpathExpressions()
+                    .filter(testedMockResponse -> testedMockResponse.getJsonPathExpressions()
                             .stream()
                             .anyMatch(xPathExpression -> XPathUtility.isValidXPathExpr(request.getEnvelope(), xPathExpression.getExpression())))
                     .findFirst()

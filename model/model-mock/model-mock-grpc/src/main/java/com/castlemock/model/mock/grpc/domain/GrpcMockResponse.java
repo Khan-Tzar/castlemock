@@ -58,7 +58,7 @@ public class GrpcMockResponse {
     private final GrpcMockResponseStatus status;
 
     @XmlElement
-    private final Integer httpStatusCode;
+    private final Integer statusCode;
 
     @XmlElement
     private final Boolean usingExpressions;
@@ -77,9 +77,9 @@ public class GrpcMockResponse {
     @XmlElement(name = "contentEncoding")
     private final List<HttpContentEncoding> contentEncodings;
 
-    @XmlElementWrapper(name = "xpathExpressions")
-    @XmlElement(name = "xpathExpression")
-    private final List<GrpcXPathExpression> xpathExpressions;
+    @XmlElementWrapper(name = "jsonPathExpressions")
+    @XmlElement(name = "jsonPathExpression")
+    private final List<GrpcJsonPathExpression> jsonPathExpressions;
 
     private GrpcMockResponse(final Builder builder){
         this.id = Objects.requireNonNull(builder.id, "id");
@@ -87,13 +87,13 @@ public class GrpcMockResponse {
         this.body = Objects.requireNonNull(builder.body, "body");
         this.methodId = Objects.requireNonNull(builder.methodId, "methodId");
         this.status = Objects.requireNonNull(builder.status, "status");
-        this.httpStatusCode = Objects.requireNonNull(builder.httpStatusCode, "httpStatusCode");
+        this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.callbacks = Optional.ofNullable(builder.callbacks).orElseGet(List::of);
         this.contentEncodings = Optional.ofNullable(builder.contentEncodings).orElseGet(List::of);
-        this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions).orElseGet(List::of);
+        this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions).orElseGet(List::of);
     }
 
     public String getId() {
@@ -116,8 +116,8 @@ public class GrpcMockResponse {
         return status;
     }
 
-    public Integer getHttpStatusCode() {
-        return httpStatusCode;
+    public Integer getStatusCode() {
+        return statusCode;
     }
 
 
@@ -150,8 +150,8 @@ public class GrpcMockResponse {
     }
 
 
-    public List<GrpcXPathExpression> getXpathExpressions() {
-        return Optional.ofNullable(xpathExpressions)
+    public List<GrpcJsonPathExpression> getJsonPathExpressions() {
+        return Optional.ofNullable(jsonPathExpressions)
                 .map(List::copyOf)
                 .orElseGet(List::of);
     }
@@ -163,7 +163,7 @@ public class GrpcMockResponse {
                 .body(body)
                 .methodId(methodId)
                 .status(status)
-                .httpStatusCode(httpStatusCode)
+                .statusCode(statusCode)
                 .usingExpressions(usingExpressions)
                 .usingAdvancedTemplate(usingAdvancedTemplate)
                 .httpHeaders(Optional.ofNullable(httpHeaders)
@@ -177,11 +177,11 @@ public class GrpcMockResponse {
                 .contentEncodings(Optional.ofNullable(contentEncodings)
                         .map(ArrayList::new)
                         .orElse(null))
-                .xpathExpressions(Optional.ofNullable(xpathExpressions)
+                .jsonPathExpressions(Optional.ofNullable(jsonPathExpressions)
                         .map(expressions -> expressions
                                 .stream()
-                                .map(GrpcXPathExpression::toBuilder)
-                                .map(GrpcXPathExpression.Builder::build)
+                                .map(GrpcJsonPathExpression::toBuilder)
+                                .map(GrpcJsonPathExpression.Builder::build)
                                 .collect(Collectors.toList()))
                         .orElse(null));
     }
@@ -198,14 +198,14 @@ public class GrpcMockResponse {
         return usingExpressions == that.usingExpressions && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate) && Objects.equals(id, that.id)
                 && Objects.equals(name, that.name) && Objects.equals(body, that.body)
                 && Objects.equals(methodId, that.methodId) && status == that.status
-                && Objects.equals(httpStatusCode, that.httpStatusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks)
-                && Objects.equals(contentEncodings, that.contentEncodings) && Objects.equals(xpathExpressions, that.xpathExpressions);
+                && Objects.equals(statusCode, that.statusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks)
+                && Objects.equals(contentEncodings, that.contentEncodings) && Objects.equals(jsonPathExpressions, that.jsonPathExpressions);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, body, methodId, status, httpStatusCode,
-                usingExpressions, usingAdvancedTemplate, httpHeaders, callbacks, contentEncodings, xpathExpressions);
+        return Objects.hash(id, name, body, methodId, status, statusCode,
+                usingExpressions, usingAdvancedTemplate, httpHeaders, callbacks, contentEncodings, jsonPathExpressions);
     }
 
     @Override
@@ -216,13 +216,13 @@ public class GrpcMockResponse {
                 ", body='" + body + '\'' +
                 ", methodId='" + methodId + '\'' +
                 ", status=" + status +
-                ", httpStatusCode=" + httpStatusCode +
+                ", statusCode=" + statusCode +
                 ", usingExpressions=" + usingExpressions +
                 ", usingAdvancedTemplate=" + usingAdvancedTemplate +
                 ", httpHeaders=" + httpHeaders +
                 ", callbacks=" + callbacks +
                 ", contentEncodings=" + contentEncodings +
-                ", xpathExpressions=" + xpathExpressions +
+                ", jsonPathExpressions=" + jsonPathExpressions +
                 '}';
     }
 
@@ -233,13 +233,13 @@ public class GrpcMockResponse {
         private String body;
         private String methodId;
         private GrpcMockResponseStatus status;
-        private Integer httpStatusCode;
+        private Integer statusCode;
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
         private List<MockCallback> callbacks;
         private List<HttpContentEncoding> contentEncodings;
-        private List<GrpcXPathExpression> xpathExpressions;
+        private List<GrpcJsonPathExpression> jsonPathExpressions;
 
         private Builder() {
         }
@@ -269,8 +269,8 @@ public class GrpcMockResponse {
             return this;
         }
 
-        public Builder httpStatusCode(final Integer httpStatusCode) {
-            this.httpStatusCode = httpStatusCode;
+        public Builder statusCode(final Integer statusCode) {
+            this.statusCode = statusCode;
             return this;
         }
 
@@ -299,8 +299,8 @@ public class GrpcMockResponse {
             return this;
         }
 
-        public Builder xpathExpressions(final List<GrpcXPathExpression> xpathExpressions) {
-            this.xpathExpressions = xpathExpressions;
+        public Builder jsonPathExpressions(final List<GrpcJsonPathExpression> jsonPathExpressions) {
+            this.jsonPathExpressions = jsonPathExpressions;
             return this;
         }
 

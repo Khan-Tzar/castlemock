@@ -98,12 +98,12 @@ public class GrpcMockResponseRestController extends AbstractRestController {
                 .body(request.getBody())
                 .httpHeaders(request.getHttpHeaders())
                 .callbacks(request.getCallbacks())
-                .httpStatusCode(request.getHttpStatusCode())
+                .statusCode(request.getStatusCode())
                 .name(request.getName())
                 .status(request.getStatus())
                 .usingExpressions(request.getUsingExpressions())
                 .usingAdvancedTemplate(request.getUsingAdvancedTemplate())
-                .xpathExpressions(request.getXpathExpressions())
+                .jsonPathExpressions(request.getJsonPathExpressions())
                 .build());
         return ResponseEntity.ok(output.getMockResponse());
     }
@@ -130,12 +130,12 @@ public class GrpcMockResponseRestController extends AbstractRestController {
                 .body(request.getBody())
                 .httpHeaders(request.getHttpHeaders())
                 .callbacks(request.getCallbacks().orElse(null))
-                .httpStatusCode(request.getHttpStatusCode())
+                .statusCode(request.getStatusCode())
                 .name(request.getName())
                 .status(request.getStatus())
                 .usingExpressions(request.getUsingExpressions().orElse(null))
                 .usingAdvancedTemplate(request.getUsingAdvancedTemplate().orElse(null))
-                .xpathExpressions(request.getXpathExpressions())
+                .jsonPathExpressions(request.getJsonPathExpressions())
                 .build());
         return output.getMockResponse()
                 .map(ResponseEntity::ok)

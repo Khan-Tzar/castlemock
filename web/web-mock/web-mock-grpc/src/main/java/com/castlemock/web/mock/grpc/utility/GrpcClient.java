@@ -57,7 +57,7 @@ public class GrpcClient {
                 .mockResponseName(FORWARDED_RESPONSE_NAME)
                 .body(responseBody)
                 .httpHeaders(responseHttpHeaders)
-                .httpStatusCode(responseCode)
+                .statusCode(responseCode)
                 .contentEncodings(encodings)
                 .build();
             return Optional.of(response);

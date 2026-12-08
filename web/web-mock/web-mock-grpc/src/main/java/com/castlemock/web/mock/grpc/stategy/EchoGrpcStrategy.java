@@ -47,7 +47,7 @@ public final class EchoGrpcStrategy implements GrpcStrategy {
                         .body(request.getBody())
                         .contentType(request.getContentType())
                         .httpHeaders(headers)
-                        .httpStatusCode(DEFAULT_ECHO_RESPONSE_CODE)
+                        .statusCode(DEFAULT_ECHO_RESPONSE_CODE)
                         .contentEncodings(Collections.emptyList())
                         .build())
                 .build();

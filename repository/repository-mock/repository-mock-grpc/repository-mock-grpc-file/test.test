@@ -24,9 +24,9 @@ grpc:encodingStyle="http://www.w3.org/2003/05/grpc-encoding"&gt;
     <id>Id</id>
     <name>Name</name>
     <usingExpressions>false</usingExpressions>
-    <xpathExpressions>
-        <xpathExpression>
+    <jsonPathExpressions>
+        <jsonPathExpression>
             <expression>Expression</expression>
-        </xpathExpression>
-    </xpathExpressions>
+        </jsonPathExpression>
+    </jsonPathExpressions>
 </grpcMockResponse>

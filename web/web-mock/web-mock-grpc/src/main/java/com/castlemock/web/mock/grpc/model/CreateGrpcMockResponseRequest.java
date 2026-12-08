@@ -19,7 +19,7 @@ package com.castlemock.web.mock.grpc.model;
 import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.http.HttpHeader;
 import com.castlemock.model.mock.grpc.domain.GrpcMockResponseStatus;
-import com.castlemock.model.mock.grpc.domain.GrpcXPathExpression;
+import com.castlemock.model.mock.grpc.domain.GrpcJsonPathExpression;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
 
@@ -42,23 +42,23 @@ public class CreateGrpcMockResponseRequest {
     private final String name;
     private final String body;
     private final GrpcMockResponseStatus status;
-    private final Integer httpStatusCode;
+    private final Integer statusCode;
     private final Boolean usingExpressions;
     private final Boolean usingAdvancedTemplate;
     private final List<HttpHeader> httpHeaders;
     private final List<MockCallback> callbacks;
-    private final List<GrpcXPathExpression> xpathExpressions;
+    private final List<GrpcJsonPathExpression> jsonPathExpressions;
 
     private CreateGrpcMockResponseRequest(final Builder builder){
         this.name = Objects.requireNonNull(builder.name, "name");
         this.status = Objects.requireNonNull(builder.status, "status");
         this.body = builder.body;
-        this.httpStatusCode = builder.httpStatusCode;
+        this.statusCode = builder.statusCode;
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.callbacks = builder.callbacks;
-        this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions).orElseGet(List::of);
+        this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions).orElseGet(List::of);
     }
 
     public String getName() {
@@ -73,8 +73,8 @@ public class CreateGrpcMockResponseRequest {
         return body;
     }
 
-    public Integer getHttpStatusCode() {
-        return httpStatusCode;
+    public Integer getStatusCode() {
+        return statusCode;
     }
 
     public Boolean getUsingExpressions() {
@@ -97,8 +97,8 @@ public class CreateGrpcMockResponseRequest {
                 .orElseGet(List::of);
     }
 
-    public List<GrpcXPathExpression> getXpathExpressions() {
-        return Optional.ofNullable(xpathExpressions)
+    public List<GrpcJsonPathExpression> getJsonPathExpressions() {
+        return Optional.ofNullable(jsonPathExpressions)
                 .map(List::copyOf)
                 .orElseGet(List::of);
     }
@@ -113,12 +113,12 @@ public class CreateGrpcMockResponseRequest {
         private String name;
         private String body;
         private GrpcMockResponseStatus status;
-        private Integer httpStatusCode;
+        private Integer statusCode;
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
         private List<MockCallback> callbacks;
-        private List<GrpcXPathExpression> xpathExpressions;
+        private List<GrpcJsonPathExpression> jsonPathExpressions;
 
         private Builder() {
         }
@@ -138,8 +138,8 @@ public class CreateGrpcMockResponseRequest {
             return this;
         }
 
-        public Builder httpStatusCode(final Integer httpStatusCode) {
-            this.httpStatusCode = httpStatusCode;
+        public Builder statusCode(final Integer statusCode) {
+            this.statusCode = statusCode;
             return this;
         }
 
@@ -163,8 +163,8 @@ public class CreateGrpcMockResponseRequest {
             return this;
         }
 
-        public Builder xpathExpressions(final List<GrpcXPathExpression> xpathExpressions) {
-            this.xpathExpressions = xpathExpressions;
+        public Builder jsonPathExpressions(final List<GrpcJsonPathExpression> jsonPathExpressions) {
+            this.jsonPathExpressions = jsonPathExpressions;
             return this;
         }
 

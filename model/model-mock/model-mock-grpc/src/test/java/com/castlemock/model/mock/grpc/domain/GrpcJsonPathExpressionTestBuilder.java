@@ -16,17 +16,17 @@
 
 package com.castlemock.model.mock.grpc.domain;
 
-public final class GrpcXPathExpressionTestBuilder {
+public final class GrpcJsonPathExpressionTestBuilder {
 
-    private GrpcXPathExpressionTestBuilder() {
+    private GrpcJsonPathExpressionTestBuilder() {
     }
 
-    public static GrpcXPathExpression.Builder builder() {
-        return GrpcXPathExpression.builder()
+    public static GrpcJsonPathExpression.Builder builder() {
+        return GrpcJsonPathExpression.builder()
                 .expression("//Request/Name[text()='Input1']");
     }
 
-    public static GrpcXPathExpression build() {
+    public static GrpcJsonPathExpression build() {
         return builder().build();
     }
 

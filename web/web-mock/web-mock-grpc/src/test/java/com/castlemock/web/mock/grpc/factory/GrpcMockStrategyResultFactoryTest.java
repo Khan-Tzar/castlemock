@@ -24,7 +24,7 @@ import com.castlemock.model.mock.grpc.domain.GrpcMethodTestBuilder;
 import com.castlemock.model.mock.grpc.domain.GrpcRequest;
 import com.castlemock.model.mock.grpc.domain.GrpcRequestTestBuilder;
 import com.castlemock.model.mock.grpc.domain.GrpcResponseStrategy;
-import com.castlemock.model.mock.grpc.domain.GrpcXPathExpression;
+import com.castlemock.model.mock.grpc.domain.GrpcJsonPathExpression;
 import com.castlemock.service.mock.grpc.project.input.UpdateCurrentMockResponseSequenceIndexInput;
 import com.castlemock.web.mock.grpc.converter.GrpcMockResponseConverter;
 import com.castlemock.web.mock.grpc.stategy.GrpcStrategyResult;
@@ -224,10 +224,10 @@ class GrpcMockStrategyResultFactoryTest {
         final String protoServiceId = UUID.randomUUID().toString();
         final GrpcMockResponse mockResponse = GrpcMockResponseTestBuilder.builder()
                 .usingExpressions(false)
-                .xpathExpressions(List.of())
+                .jsonPathExpressions(List.of())
                 .build();
         final GrpcMethod method = GrpcMethodTestBuilder.builder()
-                .responseStrategy(GrpcResponseStrategy.XPATH_INPUT)
+                .responseStrategy(GrpcResponseStrategy.JSON_PATH)
                 .mockResponses(List.of(mockResponse))
                 .build();
         final HttpServletRequest httpServletRequest = Mockito.mock(HttpServletRequest.class);
@@ -251,10 +251,10 @@ class GrpcMockStrategyResultFactoryTest {
         final GrpcMockResponse mockResponse = GrpcMockResponseTestBuilder.builder()
                 .id("1")
                 .usingExpressions(false)
-                .xpathExpressions(List.of())
+                .jsonPathExpressions(List.of())
                 .build();
         final GrpcMethod method = GrpcMethodTestBuilder.builder()
-                .responseStrategy(GrpcResponseStrategy.XPATH_INPUT)
+                .responseStrategy(GrpcResponseStrategy.JSON_PATH)
                 .mockResponses(List.of(mockResponse))
                 .defaultMockResponseId("1")
                 .build();
@@ -282,12 +282,12 @@ class GrpcMockStrategyResultFactoryTest {
         final String protoServiceId = UUID.randomUUID().toString();
         final GrpcMockResponse mockResponse = GrpcMockResponseTestBuilder.builder()
                 .usingExpressions(false)
-                .xpathExpressions(List.of(GrpcXPathExpression.builder()
+                .jsonPathExpressions(List.of(GrpcJsonPathExpression.builder()
                         .expression("//ServiceName/value[text()='Input']")
                         .build()))
                 .build();
         final GrpcMethod method = GrpcMethodTestBuilder.builder()
-                .responseStrategy(GrpcResponseStrategy.XPATH_INPUT)
+                .responseStrategy(GrpcResponseStrategy.JSON_PATH)
                 .mockResponses(List.of(mockResponse))
                 .build();
         final HttpServletRequest httpServletRequest = Mockito.mock(HttpServletRequest.class);

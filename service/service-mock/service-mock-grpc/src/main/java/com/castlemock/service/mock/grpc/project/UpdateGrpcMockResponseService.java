@@ -52,7 +52,7 @@ public class UpdateGrpcMockResponseService extends AbstractGrpcProjectService im
                 .map(mockResponse -> mockResponse.toBuilder()
                         .name(input.getName())
                         .body(input.getBody())
-                        .httpStatusCode(input.getHttpStatusCode())
+                        .statusCode(input.getStatusCode())
                         .status(input.getStatus())
                         .httpHeaders(input.getHttpHeaders())
                         // Like the switch: a client that does not send the callbacks leaves them as they are
@@ -63,7 +63,7 @@ public class UpdateGrpcMockResponseService extends AbstractGrpcProjectService im
                         // A client that does not send the switch leaves it as it is; a template that cannot be read is refused
                         .usingAdvancedTemplate(ResponseTemplate.checked(input.getUsingAdvancedTemplate()
                                 .or(mockResponse::getUsingAdvancedTemplate).orElse(null), input.getBody()))
-                        .xpathExpressions(input.getXpathExpressions())
+                        .jsonPathExpressions(input.getJsonPathExpressions())
                         .build())
                 .map(mockResponse -> mockResponseRepository.update(input.getMockResponseId(), mockResponse));
         return createServiceResult(UpdateGrpcMockResponseOutput.builder()

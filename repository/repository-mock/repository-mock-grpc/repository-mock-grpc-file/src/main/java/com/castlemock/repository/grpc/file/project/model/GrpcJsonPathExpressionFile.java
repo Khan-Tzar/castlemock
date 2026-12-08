@@ -22,18 +22,18 @@ import javax.xml.bind.annotation.XmlElement;
 import javax.xml.bind.annotation.XmlRootElement;
 import java.util.Objects;
 
-@XmlRootElement(name = "grpcXPathExpression")
+@XmlRootElement(name = "grpcJsonPathExpression")
 @XmlAccessorType(XmlAccessType.NONE)
-public class GrpcXPathExpressionFile {
+public class GrpcJsonPathExpressionFile {
 
     @XmlElement
     private String expression;
 
-    private GrpcXPathExpressionFile() {
+    private GrpcJsonPathExpressionFile() {
 
     }
 
-    private GrpcXPathExpressionFile(final Builder builder) {
+    private GrpcJsonPathExpressionFile(final Builder builder) {
         this.expression = Objects.requireNonNull(builder.expression, "expression");
     }
 
@@ -57,8 +57,8 @@ public class GrpcXPathExpressionFile {
             return this;
         }
 
-        public GrpcXPathExpressionFile build() {
-            return new GrpcXPathExpressionFile(this);
+        public GrpcJsonPathExpressionFile build() {
+            return new GrpcJsonPathExpressionFile(this);
         }
     }
 }

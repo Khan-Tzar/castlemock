@@ -50,7 +50,7 @@ public class CreateGrpcMockResponseService extends AbstractGrpcProjectService im
                 .id(IdUtility.generateId())
                 .name(input.getName())
                 .body(input.getBody().orElse(""))
-                .httpStatusCode(input.getHttpStatusCode())
+                .statusCode(input.getStatusCode())
                 .usingExpressions(input.getUsingExpressions().orElse(false))
                 .usingAdvancedTemplate(ResponseTemplate.checked(input.getUsingAdvancedTemplate().orElse(false), input.getBody().orElse("")))
                 .status(input.getStatus())
@@ -58,7 +58,7 @@ public class CreateGrpcMockResponseService extends AbstractGrpcProjectService im
                 .httpHeaders(input.getHttpHeaders())
                 .callbacks(MockCallback.checked(input.getCallbacks(), input.getUsingAdvancedTemplate().orElse(false)))
                 .contentEncodings(List.of())
-                .xpathExpressions(input.getXpathExpressions())
+                .jsonPathExpressions(input.getJsonPathExpressions())
                 .build();
         final GrpcMockResponse createdGrpcMockResponse = this.mockResponseRepository.save(mockResponse);
         return createServiceResult(CreateGrpcMockResponseOutput.builder()

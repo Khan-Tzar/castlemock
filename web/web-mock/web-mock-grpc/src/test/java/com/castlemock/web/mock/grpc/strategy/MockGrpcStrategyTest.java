@@ -94,7 +94,7 @@ class MockGrpcStrategyTest {
         final HttpServletRequest httpServletRequest = Mockito.mock(HttpServletRequest.class);
 
         final GrpcResponse grpcClientResponse = GrpcResponseTestBuilder.builder()
-                .httpStatusCode(200)
+                .statusCode(200)
                 .build();
 
         Mockito.when(grpcClient.getResponse(Mockito.any(), Mockito.any()))

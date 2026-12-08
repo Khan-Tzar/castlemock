@@ -45,7 +45,7 @@ public final class ForwardGrpcStrategy implements GrpcStrategy {
         final Optional<GrpcResponse> optionalGrpcResponse = grpcHttpClient.getResponse(request, method);
         if (optionalGrpcResponse.isPresent()) {
             final GrpcResponse response = optionalGrpcResponse.get();
-            if (response.getHttpStatusCode() >= ERROR_CODE) {
+            if (response.getStatusCode() >= ERROR_CODE) {
                 if (method.getMockOnFailure().orElse(false)) {
                     return this.grpcMockStrategyResultFactory.getResponse(request, projectId,
                             protoServiceId, method, httpServletRequest);

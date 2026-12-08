@@ -248,7 +248,7 @@ public abstract class AbstractGrpcServiceController extends AbstractController {
         return GrpcResponse.builder()
                 .body(response.getBody())
                 .mockResponseName(response.getMockResponseName().orElse(null))
-                .httpStatusCode(response.getHttpStatusCode())
+                .statusCode(response.getStatusCode())
                 .contentType(response.getContentType().orElse(null))
                 .httpHeaders(headers)
                 .contentEncodings(response.getContentEncodings())
@@ -358,7 +358,7 @@ public abstract class AbstractGrpcServiceController extends AbstractController {
                         "The request does not match the WSDL of the mock: " + definition.replace('\n', ' '), true);
                 response = GrpcResponse.builder()
                         .body(refused.getBody())
-                        .httpStatusCode(refused.getStatusCode().value())
+                        .statusCode(refused.getStatusCode().value())
                         .httpHeaders(List.of())
                         .contentEncodings(List.of())
                         .build();
@@ -390,12 +390,12 @@ public abstract class AbstractGrpcServiceController extends AbstractController {
             if (finish == MockFaults.Finish.CUT) {
                 final java.util.Map<String, String> plain = new java.util.LinkedHashMap<>();
                 headers.forEach((name, values) -> plain.put(name, values.isEmpty() ? "" : values.get(0)));
-                mockFaults.cut(httpServletRequest, response.getHttpStatusCode(), plain, null,
+                mockFaults.cut(httpServletRequest, response.getStatusCode(), plain, null,
                         String.valueOf(response.getBody()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 return null;
             }
             return new ResponseEntity<>(finish == MockFaults.Finish.EMPTY ? null : response.getBody(), headers,
-                    HttpStatus.valueOf(response.getHttpStatusCode()));
+                    HttpStatus.valueOf(response.getStatusCode()));
         } finally {
             final GrpcEvent event = GrpcEvent.builder()
                     .id(IdUtility.generateId())

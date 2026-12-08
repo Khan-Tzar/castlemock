@@ -158,7 +158,7 @@ public final class ServiceProtoServiceConverter {
                 .body(defaultBody)
                 .status(GrpcMockResponseStatus.ENABLED)
                 .name(AUTO_GENERATED_MOCK_RESPONSE_DEFAULT_NAME)
-                .httpStatusCode(DEFAULT_HTTP_STATUS_CODE)
+                .statusCode(DEFAULT_HTTP_STATUS_CODE)
                 .usingExpressions(false)
                 .build();
     }

@@ -16,6 +16,10 @@
         <!-- Version properties -->
         <java.release>21</java.release>
         <java.version>1.21</java.version>
+        <grpc.version>1.86.0</grpc.version>
+        <wire.version>6.4.7</wire.version>
+        <okio.version>3.18.2</okio.version>
+        <protobuf.version>4.36.2</protobuf.version>
         <jwt.version>4.5.0</jwt.version>
         <jaxb.version>2.3.1</jaxb.version>
         <antlr.version>4.13.2</antlr.version>
@@ -101,6 +105,37 @@
                 <groupId>io.micrometer</groupId>
                 <artifactId>micrometer-core</artifactId>
                 <version>1.17.3</version>
+            </dependency>
+            <!-- gRPC mocks: the server, the protobuf messages and the reading of .proto files -->
+            <dependency>
+                <groupId>io.grpc</groupId>
+                <artifactId>grpc-netty-shaded</artifactId>
+                <version>${grpc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.grpc</groupId>
+                <artifactId>grpc-api</artifactId>
+                <version>${grpc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java</artifactId>
+                <version>${protobuf.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java-util</artifactId>
+                <version>${protobuf.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.squareup.wire</groupId>
+                <artifactId>wire-schema-jvm</artifactId>
+                <version>${wire.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.squareup.okio</groupId>
+                <artifactId>okio-fakefilesystem-jvm</artifactId>
+                <version>${okio.version}</version>
             </dependency>
             <!-- Comes with springdoc, kept at the version of Spring Boot -->
             <dependency>

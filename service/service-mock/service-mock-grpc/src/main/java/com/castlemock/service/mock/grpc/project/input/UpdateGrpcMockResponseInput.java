@@ -20,7 +20,7 @@ import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.Input;
 import com.castlemock.model.core.http.HttpHeader;
 import com.castlemock.model.mock.grpc.domain.GrpcMockResponseStatus;
-import com.castlemock.model.mock.grpc.domain.GrpcXPathExpression;
+import com.castlemock.model.mock.grpc.domain.GrpcJsonPathExpression;
 
 import java.util.List;
 import java.util.Objects;
@@ -39,10 +39,10 @@ public final class UpdateGrpcMockResponseInput implements Input {
     private final String name;
     private final String body;
     private final GrpcMockResponseStatus status;
-    private final Integer httpStatusCode;
+    private final Integer statusCode;
     private final List<HttpHeader> httpHeaders;
     private final List<MockCallback> callbacks;
-    private final List<GrpcXPathExpression> xpathExpressions;
+    private final List<GrpcJsonPathExpression> jsonPathExpressions;
     private final Boolean usingExpressions;
     private final Boolean usingAdvancedTemplate;
 
@@ -55,13 +55,13 @@ public final class UpdateGrpcMockResponseInput implements Input {
         this.name = Objects.requireNonNull(builder.name, "name");
         this.body = Objects.requireNonNull(builder.body, "body");
         this.status = Objects.requireNonNull(builder.status, "status");
-        this.httpStatusCode = Objects.requireNonNull(builder.httpStatusCode, "httpStatusCode");
+        this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders)
                 .orElseGet(List::of);
         this.callbacks = builder.callbacks;
-        this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions)
+        this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions)
                 .orElseGet(List::of);
     }
 
@@ -93,8 +93,8 @@ public final class UpdateGrpcMockResponseInput implements Input {
         return status;
     }
 
-    public Integer getHttpStatusCode() {
-        return httpStatusCode;
+    public Integer getStatusCode() {
+        return statusCode;
     }
 
     public Optional<Boolean> getUsingExpressions() {
@@ -114,8 +114,8 @@ public final class UpdateGrpcMockResponseInput implements Input {
                 .map(List::copyOf);
     }
 
-    public List<GrpcXPathExpression> getXpathExpressions() {
-        return List.copyOf(xpathExpressions);
+    public List<GrpcJsonPathExpression> getJsonPathExpressions() {
+        return List.copyOf(jsonPathExpressions);
     }
 
     @Override
@@ -126,14 +126,14 @@ public final class UpdateGrpcMockResponseInput implements Input {
         return Objects.equals(projectId, that.projectId) && Objects.equals(protoServiceId, that.protoServiceId) &&
                 Objects.equals(methodId, that.methodId) && Objects.equals(mockResponseId, that.mockResponseId) &&
                 Objects.equals(name, that.name) && Objects.equals(body, that.body) && status == that.status &&
-                Objects.equals(httpStatusCode, that.httpStatusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks) &&
-                Objects.equals(xpathExpressions, that.xpathExpressions) && Objects.equals(usingExpressions, that.usingExpressions) && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate);
+                Objects.equals(statusCode, that.statusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks) &&
+                Objects.equals(jsonPathExpressions, that.jsonPathExpressions) && Objects.equals(usingExpressions, that.usingExpressions) && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(projectId, protoServiceId, methodId, mockResponseId, name, body, status,
-                httpStatusCode, httpHeaders, callbacks, xpathExpressions, usingExpressions, usingAdvancedTemplate);
+                statusCode, httpHeaders, callbacks, jsonPathExpressions, usingExpressions, usingAdvancedTemplate);
     }
 
     @Override
@@ -146,10 +146,10 @@ public final class UpdateGrpcMockResponseInput implements Input {
                 ", name='" + name + '\'' +
                 ", body='" + body + '\'' +
                 ", status=" + status +
-                ", httpStatusCode=" + httpStatusCode +
+                ", statusCode=" + statusCode +
                 ", httpHeaders=" + httpHeaders +
                 ", callbacks=" + callbacks +
-                ", xpathExpressions=" + xpathExpressions +
+                ", jsonPathExpressions=" + jsonPathExpressions +
                 ", usingExpressions=" + usingExpressions +
                 ", usingAdvancedTemplate=" + usingAdvancedTemplate +
                 '}';
@@ -167,12 +167,12 @@ public final class UpdateGrpcMockResponseInput implements Input {
         private String name;
         private String body;
         private GrpcMockResponseStatus status;
-        private Integer httpStatusCode;
+        private Integer statusCode;
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
         private List<MockCallback> callbacks;
-        private List<GrpcXPathExpression> xpathExpressions;
+        private List<GrpcJsonPathExpression> jsonPathExpressions;
 
         private Builder(){
 
@@ -213,8 +213,8 @@ public final class UpdateGrpcMockResponseInput implements Input {
             return this;
         }
 
-        public Builder httpStatusCode(final Integer httpStatusCode) {
-            this.httpStatusCode = httpStatusCode;
+        public Builder statusCode(final Integer statusCode) {
+            this.statusCode = statusCode;
             return this;
         }
 
@@ -238,8 +238,8 @@ public final class UpdateGrpcMockResponseInput implements Input {
             return this;
         }
 
-        public Builder xpathExpressions(final List<GrpcXPathExpression> xpathExpressions) {
-            this.xpathExpressions = xpathExpressions;
+        public Builder jsonPathExpressions(final List<GrpcJsonPathExpression> jsonPathExpressions) {
+            this.jsonPathExpressions = jsonPathExpressions;
             return this;
         }
 

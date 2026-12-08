@@ -84,7 +84,7 @@ public class GrpcEventRestController extends AbstractRestController {
         }
         final List<GrpcEvent> matching = events(projectId, parameters).stream()
                 .filter(event -> EventSearch.matches(criteria, event.getStartDate(),
-                        event.getResponse().map(GrpcResponse::getHttpStatusCode).orElse(null),
+                        event.getResponse().map(GrpcResponse::getStatusCode).orElse(null),
                         event.getRequest().getBody(), event.getRequest().getHttpHeaders(), event.getCaller().orElse(null)))
                 .sorted(Comparator.comparing(GrpcEvent::getStartDate).reversed())
                 .toList();

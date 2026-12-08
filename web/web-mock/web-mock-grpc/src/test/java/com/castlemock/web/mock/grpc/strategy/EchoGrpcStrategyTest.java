@@ -55,7 +55,7 @@ class EchoGrpcStrategyTest {
 
         Assertions.assertNotNull(response);
         Assertions.assertEquals(request.getBody(), response.getBody());
-        Assertions.assertEquals(200, response.getHttpStatusCode());
+        Assertions.assertEquals(200, response.getStatusCode());
         Assertions.assertEquals(request.getContentType(), response.getContentType().orElse(null));
         Assertions.assertTrue(response.getContentEncodings().isEmpty());
         Assertions.assertEquals(List.of(

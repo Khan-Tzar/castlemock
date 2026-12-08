@@ -88,7 +88,7 @@ class ForwardGrpcStrategyTest {
         final HttpServletRequest httpServletRequest = Mockito.mock(HttpServletRequest.class);
 
         final GrpcResponse grpcClientResponse = GrpcResponseTestBuilder.builder()
-                .httpStatusCode(500)
+                .statusCode(500)
                 .build();
 
         Mockito.when(grpcClient.getResponse(Mockito.any(), Mockito.any()))
@@ -126,7 +126,7 @@ class ForwardGrpcStrategyTest {
         final HttpServletRequest httpServletRequest = Mockito.mock(HttpServletRequest.class);
 
         final GrpcResponse grpcClientResponse = GrpcResponseTestBuilder.builder()
-                .httpStatusCode(500)
+                .statusCode(500)
                 .build();
         final GrpcResponse mockResponse = GrpcResponseTestBuilder.build();
 

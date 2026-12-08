@@ -33,7 +33,7 @@ public final class GrpcResponseFileConverter {
         return GrpcResponse.builder()
                 .body(grpcResponseFile.getBody())
                 .contentType(grpcResponseFile.getContentType())
-                .httpStatusCode(grpcResponseFile.getHttpStatusCode())
+                .statusCode(grpcResponseFile.getStatusCode())
                 .mockResponseName(grpcResponseFile.getMockResponseName())
                 .contentEncodings(List.copyOf(grpcResponseFile.getContentEncodings()))
                 .httpHeaders(grpcResponseFile.getHttpHeaders()

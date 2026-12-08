@@ -34,7 +34,7 @@ import java.util.Optional;
 
 @XmlRootElement(name = "grpcMockResponse")
 @XmlAccessorType(XmlAccessType.NONE)
-@XmlSeeAlso({HttpHeaderFile.class, GrpcXPathExpressionFile.class})
+@XmlSeeAlso({HttpHeaderFile.class, GrpcJsonPathExpressionFile.class})
 public class GrpcMockResponseFile implements Saveable<String> {
 
     @XmlElement
@@ -48,7 +48,7 @@ public class GrpcMockResponseFile implements Saveable<String> {
     @XmlElement
     private GrpcMockResponseStatus status;
     @XmlElement
-    private Integer httpStatusCode;
+    private Integer statusCode;
     @XmlElement
     private Boolean usingExpressions;
 
@@ -63,9 +63,9 @@ public class GrpcMockResponseFile implements Saveable<String> {
     @XmlElementWrapper(name = "contentEncodings")
     @XmlElement(name = "contentEncoding")
     private List<HttpContentEncoding> contentEncodings;
-    @XmlElementWrapper(name = "xpathExpressions")
-    @XmlElement(name = "xpathExpression")
-    private List<GrpcXPathExpressionFile> xpathExpressions;
+    @XmlElementWrapper(name = "jsonPathExpressions")
+    @XmlElement(name = "jsonPathExpression")
+    private List<GrpcJsonPathExpressionFile> jsonPathExpressions;
 
     private GrpcMockResponseFile() {
 
@@ -77,7 +77,7 @@ public class GrpcMockResponseFile implements Saveable<String> {
         this.body = Objects.requireNonNull(builder.body, "body");
         this.methodId = Objects.requireNonNull(builder.methodId, "methodId");
         this.status = Objects.requireNonNull(builder.status, "status");
-        this.httpStatusCode = Objects.requireNonNull(builder.httpStatusCode, "httpStatusCode");
+        this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders)
@@ -85,7 +85,7 @@ public class GrpcMockResponseFile implements Saveable<String> {
         this.callbacks = builder.callbacks;
         this.contentEncodings = Optional.ofNullable(builder.contentEncodings)
                 .orElseGet(List::of);
-        this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions)
+        this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions)
                 .orElseGet(List::of);
     }
 
@@ -110,8 +110,8 @@ public class GrpcMockResponseFile implements Saveable<String> {
         return status;
     }
 
-    public Integer getHttpStatusCode() {
-        return httpStatusCode;
+    public Integer getStatusCode() {
+        return statusCode;
     }
 
     public Boolean getUsingExpressions() {
@@ -136,8 +136,8 @@ public class GrpcMockResponseFile implements Saveable<String> {
         return contentEncodings;
     }
 
-    public List<GrpcXPathExpressionFile> getXpathExpressions() {
-        return xpathExpressions;
+    public List<GrpcJsonPathExpressionFile> getJsonPathExpressions() {
+        return jsonPathExpressions;
     }
 
     @Override
@@ -165,13 +165,13 @@ public class GrpcMockResponseFile implements Saveable<String> {
         private String body;
         private String methodId;
         private GrpcMockResponseStatus status;
-        private Integer httpStatusCode;
+        private Integer statusCode;
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeaderFile> httpHeaders;
         private List<MockCallbackFile> callbacks;
         private List<HttpContentEncoding> contentEncodings;
-        private List<GrpcXPathExpressionFile> xpathExpressions;
+        private List<GrpcJsonPathExpressionFile> jsonPathExpressions;
 
         private Builder() {
         }
@@ -201,8 +201,8 @@ public class GrpcMockResponseFile implements Saveable<String> {
             return this;
         }
 
-        public Builder httpStatusCode(final Integer httpStatusCode) {
-            this.httpStatusCode = httpStatusCode;
+        public Builder statusCode(final Integer statusCode) {
+            this.statusCode = statusCode;
             return this;
         }
 
@@ -231,8 +231,8 @@ public class GrpcMockResponseFile implements Saveable<String> {
             return this;
         }
 
-        public Builder xpathExpressions(final List<GrpcXPathExpressionFile> xpathExpressions) {
-            this.xpathExpressions = xpathExpressions;
+        public Builder jsonPathExpressions(final List<GrpcJsonPathExpressionFile> jsonPathExpressions) {
+            this.jsonPathExpressions = jsonPathExpressions;
             return this;
         }
 

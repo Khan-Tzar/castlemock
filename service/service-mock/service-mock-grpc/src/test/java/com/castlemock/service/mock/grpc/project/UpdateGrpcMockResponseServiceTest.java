@@ -63,12 +63,12 @@ public class UpdateGrpcMockResponseServiceTest {
                 .mockResponseId(mockResponse.getId())
                 .body(mockResponse.getBody())
                 .httpHeaders(mockResponse.getHttpHeaders())
-                .httpStatusCode(mockResponse.getHttpStatusCode())
+                .statusCode(mockResponse.getStatusCode())
                 .name(mockResponse.getName())
                 .status(mockResponse.getStatus())
                 .usingExpressions(mockResponse.getUsingExpressions()
                         .orElse(null))
-                .xpathExpressions(mockResponse.getXpathExpressions())
+                .jsonPathExpressions(mockResponse.getJsonPathExpressions())
                 .build();
         final ServiceTask<UpdateGrpcMockResponseInput> serviceTask = ServiceTask.of(input, "user");
 
@@ -86,10 +86,10 @@ public class UpdateGrpcMockResponseServiceTest {
         Assertions.assertEquals(mockResponse.getName(), returnedGrpcMockResponse.getName());
         Assertions.assertEquals(mockResponse.getStatus(), returnedGrpcMockResponse.getStatus());
         Assertions.assertEquals(mockResponse.getBody(), returnedGrpcMockResponse.getBody());
-        Assertions.assertEquals(mockResponse.getHttpStatusCode(), returnedGrpcMockResponse.getHttpStatusCode());
+        Assertions.assertEquals(mockResponse.getStatusCode(), returnedGrpcMockResponse.getStatusCode());
         Assertions.assertEquals(mockResponse.getStatus(), returnedGrpcMockResponse.getStatus());
         Assertions.assertEquals(mockResponse.getUsingExpressions(), returnedGrpcMockResponse.getUsingExpressions());
-        Assertions.assertEquals(mockResponse.getXpathExpressions(), returnedGrpcMockResponse.getXpathExpressions());
+        Assertions.assertEquals(mockResponse.getJsonPathExpressions(), returnedGrpcMockResponse.getJsonPathExpressions());
 
         Mockito.verify(mockResponseRepository, Mockito.times(1)).findOne(mockResponse.getId());
         Mockito.verify(mockResponseRepository, Mockito.times(1)).update(mockResponse.getId(), mockResponse);
@@ -102,10 +102,10 @@ public class UpdateGrpcMockResponseServiceTest {
                 .methodId("MethodId")
                 .mockResponseId(mockResponse.getId())
                 .httpHeaders(mockResponse.getHttpHeaders())
-                .httpStatusCode(mockResponse.getHttpStatusCode())
+                .statusCode(mockResponse.getStatusCode())
                 .name(mockResponse.getName())
                 .status(mockResponse.getStatus())
-                .xpathExpressions(mockResponse.getXpathExpressions());
+                .jsonPathExpressions(mockResponse.getJsonPathExpressions());
     }
 
     @Test

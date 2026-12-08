@@ -16,18 +16,18 @@
 
 package com.castlemock.repository.grpc.file.project.converter;
 
-import com.castlemock.model.mock.grpc.domain.GrpcXPathExpression;
-import com.castlemock.repository.grpc.file.project.model.GrpcXPathExpressionFile;
+import com.castlemock.model.mock.grpc.domain.GrpcJsonPathExpression;
+import com.castlemock.repository.grpc.file.project.model.GrpcJsonPathExpressionFile;
 
-public final class GrpcXPathExpressionFileConverter {
+public final class GrpcJsonPathExpressionConverter {
 
-    private GrpcXPathExpressionFileConverter() {
+    private GrpcJsonPathExpressionConverter() {
 
     }
 
-    public static GrpcXPathExpression toGrpcXPathExpression(final GrpcXPathExpressionFile grpcXPathExpressionFile) {
-        return GrpcXPathExpression.builder()
-                .expression(grpcXPathExpressionFile.getExpression())
+    public static GrpcJsonPathExpressionFile toGrpcJsonPathExpressionFile(final GrpcJsonPathExpression grpcJsonPathExpression) {
+        return GrpcJsonPathExpressionFile.builder()
+                .expression(grpcJsonPathExpression.getExpression())
                 .build();
     }
 

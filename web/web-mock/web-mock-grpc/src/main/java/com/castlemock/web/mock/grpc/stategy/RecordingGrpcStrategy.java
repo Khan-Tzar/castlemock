@@ -49,7 +49,7 @@ public final class RecordingGrpcStrategy implements GrpcStrategy {
         final List<Input> postServiceRequests = new ArrayList<>();
         if (optionalResponse.isPresent()) {
             final GrpcResponse response = optionalResponse.get();
-            if (response.getHttpStatusCode() >= ERROR_CODE && method.getMockOnFailure().orElse(false)) {
+            if (response.getStatusCode() >= ERROR_CODE && method.getMockOnFailure().orElse(false)) {
                 return this.grpcMockStrategyResultFactory.getResponse(request, projectId,
                         protoServiceId, method, httpServletRequest);
             } else {

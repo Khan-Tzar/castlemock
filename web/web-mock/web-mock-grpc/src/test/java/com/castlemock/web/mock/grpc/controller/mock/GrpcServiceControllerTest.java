@@ -28,7 +28,7 @@ import com.castlemock.model.mock.grpc.domain.GrpcProtoFileType;
 import com.castlemock.model.mock.grpc.domain.GrpcResponse;
 import com.castlemock.model.mock.grpc.domain.GrpcResponseStrategy;
 import com.castlemock.model.mock.grpc.domain.GrpcResponseTestBuilder;
-import com.castlemock.model.mock.grpc.domain.GrpcXPathExpression;
+import com.castlemock.model.mock.grpc.domain.GrpcJsonPathExpression;
 import com.castlemock.service.mock.grpc.project.input.IdentifyGrpcMethodInput;
 import com.castlemock.service.mock.grpc.project.input.LoadGrpcProtoFileInput;
 import com.castlemock.service.mock.grpc.project.input.ReadGrpcProjectInput;
@@ -257,7 +257,7 @@ class GrpcServiceControllerTest {
         when(strategy.process(any(), any(), any(), any(), any())).thenReturn(GrpcStrategyResult.builder()
                 .response(GrpcResponse.builder()
                         .body(RESPONSE_BODY)
-                        .httpStatusCode(200)
+                        .statusCode(200)
                         .httpHeaders(List.of())
                         .contentEncodings(List.of())
                         .build())
@@ -304,7 +304,7 @@ class GrpcServiceControllerTest {
         Assertions.assertTrue(body.contains("The request does not match the WSDL of the mock"), body);
         final com.castlemock.model.mock.grpc.domain.GrpcEvent event = (com.castlemock.model.mock.grpc.domain.GrpcEvent) bad[1];
         Assertions.assertTrue(event.getDefinition().isPresent());
-        Assertions.assertEquals(500, event.getResponse().orElseThrow().getHttpStatusCode().intValue());
+        Assertions.assertEquals(500, event.getResponse().orElseThrow().getStatusCode().intValue());
         Mockito.verify((GrpcStrategy) bad[2], Mockito.never()).process(any(), any(), any(), any(), any());
 
         final Object[] good = callChecked(com.castlemock.web.core.definition.DefinitionChecks.Mode.REFUSE, "7");
@@ -338,17 +338,17 @@ class GrpcServiceControllerTest {
         final HttpServletRequest httpServletRequest = getMockedMultipartHttpServletRequest(REQUEST_MTOM_BODY);
         
 
-        final GrpcXPathExpression xPathExpression = GrpcXPathExpression.builder()
+        final GrpcJsonPathExpression xPathExpression = GrpcJsonPathExpression.builder()
                 .expression("//TestService/Variable1[text()='Input1']")
                 .build();
 
         final GrpcMethod grpcMethod = GrpcMethodTestBuilder
                 .builder()
-                .responseStrategy(GrpcResponseStrategy.XPATH_INPUT)
+                .responseStrategy(GrpcResponseStrategy.JSON_PATH)
                 .mockResponses(List.of(GrpcMockResponseTestBuilder
                         .builder()
                         .body(RESPONSE_BODY)
-                        .xpathExpressions(List.of(xPathExpression))
+                        .jsonPathExpressions(List.of(xPathExpression))
                         .usingExpressions(false)
                         .httpHeaders(List.of(
                                 HttpHeader.builder()

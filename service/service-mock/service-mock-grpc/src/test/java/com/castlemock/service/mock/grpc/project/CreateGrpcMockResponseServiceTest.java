@@ -70,7 +70,7 @@ public class CreateGrpcMockResponseServiceTest {
                 .methodId(grpcMethod.getId())
                 .name(grpcMockResponse.getName())
                 .status(grpcMockResponse.getStatus())
-                .httpStatusCode(200)
+                .statusCode(200)
                 .build();
         final ServiceTask<CreateGrpcMockResponseInput> serviceTask = ServiceTask.of(input, "user");
         final ServiceResult<CreateGrpcMockResponseOutput> serviceResult = service.process(serviceTask);
