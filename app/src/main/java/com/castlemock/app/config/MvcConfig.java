@@ -20,7 +20,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
-import org.springframework.web.servlet.config.annotation.ContentNegotiationConfigurer;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -61,18 +60,5 @@ public class MvcConfig implements WebMvcConfigurer {
     @Bean
     public LoggingInterceptor loggingInterceptor(){
         return new LoggingInterceptor();
-    }
-
-    /**
-     * Configure the content negotiation. This method will set the
-     * {@link ContentNegotiationConfigurer#favorPathExtension(boolean)} to true
-     * which will allow REST request mappings to include dots.
-     * @param configurer The content negotiation configurer
-     * @since 1.12
-     */
-    @Override
-    @SuppressWarnings("deprecation")
-    public void configureContentNegotiation(final ContentNegotiationConfigurer configurer) {
-        configurer.favorPathExtension(false);
     }
 }

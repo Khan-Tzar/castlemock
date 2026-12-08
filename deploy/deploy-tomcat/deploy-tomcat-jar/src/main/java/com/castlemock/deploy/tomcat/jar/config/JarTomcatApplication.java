@@ -25,12 +25,7 @@ import com.castlemock.deploy.tomcat.common.TomcatConfig;
 import org.apache.tomcat.JarScanner;
 import org.apache.tomcat.util.scan.StandardJarScanner;
 import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
-import org.springframework.boot.autoconfigure.ldap.LdapAutoConfiguration;
-import org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.servlet.ServletContextInitializer;
 import org.springframework.context.annotation.Bean;
@@ -39,9 +34,8 @@ import org.springframework.web.WebApplicationInitializer;
 
 @EnableAsync
 @SpringBootApplication(scanBasePackages = "com.castlemock")
-// The LDAP login is set up by LdapSecurityConfig, not by the auto-configuration of Spring Boot
-@EnableAutoConfiguration(exclude={DataSourceAutoConfiguration.class, MongoAutoConfiguration.class, MongoDataAutoConfiguration.class,
-        LdapAutoConfiguration.class})
+// The LDAP login is set up by LdapSecurityConfig. Spring Boot 4 has its auto-configuration for LDAP,
+// JDBC and MongoDB in modules of their own, which are not among the dependencies
 public class JarTomcatApplication extends Application implements WebApplicationInitializer {
 
     /**

@@ -16,7 +16,6 @@
 
 package com.castlemock.model.core.utility.parser.expression.argument;
 
-import org.springframework.lang.NonNull;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -70,7 +69,6 @@ public class ExpressionArgumentArray extends ExpressionArgument<List<ExpressionA
     }
 
     @Override
-    @NonNull
     public Iterator<ExpressionArgument<?>> iterator() {
         return super.value.iterator();
     }

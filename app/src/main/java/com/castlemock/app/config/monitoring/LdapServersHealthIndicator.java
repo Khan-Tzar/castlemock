@@ -17,8 +17,8 @@ package com.castlemock.app.config.monitoring;
 
 import com.castlemock.app.config.ldap.LdapEnabledCondition;
 import com.castlemock.app.config.ldap.LdapProperties;
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.HealthIndicator;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
