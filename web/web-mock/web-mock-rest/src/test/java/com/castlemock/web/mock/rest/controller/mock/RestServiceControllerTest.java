@@ -146,8 +146,8 @@ public class RestServiceControllerTest extends AbstractControllerTest {
         final ResponseEntity<?> responseEntity = restServiceController.getMethod(PROJECT_ID, APPLICATION_ID, httpServletRequest, httpServletResponse);
         Assertions.assertEquals(XML_RESPONSE_BODY, responseEntity.getBody());
         Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(CONTENT_TYPE_HEADER));
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(ACCEPT_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(CONTENT_TYPE_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(ACCEPT_HEADER));
         Assertions.assertEquals(APPLICATION_XML, Objects.requireNonNull(responseEntity.getHeaders().get(CONTENT_TYPE_HEADER)).getFirst());
         Assertions.assertEquals(APPLICATION_XML, Objects.requireNonNull(responseEntity.getHeaders().get(ACCEPT_HEADER)).getFirst());
     }
@@ -178,8 +178,8 @@ public class RestServiceControllerTest extends AbstractControllerTest {
         final ResponseEntity<?> responseEntity = restServiceController.getMethod(PROJECT_ID, APPLICATION_ID, httpServletRequest, httpServletResponse);
         Assertions.assertEquals(XML_RESPONSE_BODY, responseEntity.getBody());
         Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(CONTENT_TYPE_HEADER));
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(ACCEPT_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(CONTENT_TYPE_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(ACCEPT_HEADER));
         Assertions.assertEquals(APPLICATION_XML, Objects.requireNonNull(responseEntity.getHeaders().get(CONTENT_TYPE_HEADER)).getFirst());
         Assertions.assertEquals(APPLICATION_XML, Objects.requireNonNull(responseEntity.getHeaders().get(ACCEPT_HEADER)).getFirst());
     }
@@ -209,8 +209,8 @@ public class RestServiceControllerTest extends AbstractControllerTest {
         final ResponseEntity<?> responseEntity = restServiceController.getMethod(PROJECT_ID, APPLICATION_ID, httpServletRequest, httpServletResponse);
         Assertions.assertEquals(XML_RESPONSE_BODY, responseEntity.getBody());
         Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(CONTENT_TYPE_HEADER));
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(ACCEPT_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(CONTENT_TYPE_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(ACCEPT_HEADER));
         Assertions.assertEquals(APPLICATION_XML, Objects.requireNonNull(responseEntity.getHeaders().get(CONTENT_TYPE_HEADER)).getFirst());
         Assertions.assertEquals(APPLICATION_XML, Objects.requireNonNull(responseEntity.getHeaders().get(ACCEPT_HEADER)).getFirst());
     }
@@ -240,8 +240,8 @@ public class RestServiceControllerTest extends AbstractControllerTest {
         final ResponseEntity<?> responseEntity = restServiceController.getMethod(PROJECT_ID, APPLICATION_ID, httpServletRequest, httpServletResponse);
         Assertions.assertEquals(QUERY_DEFAULT_RESPONSE_BODY, responseEntity.getBody());
         Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(CONTENT_TYPE_HEADER));
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(ACCEPT_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(CONTENT_TYPE_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(ACCEPT_HEADER));
         Assertions.assertEquals(APPLICATION_XML, Objects.requireNonNull(responseEntity.getHeaders().get(CONTENT_TYPE_HEADER)).getFirst());
         Assertions.assertEquals(APPLICATION_XML, Objects.requireNonNull(responseEntity.getHeaders().get(ACCEPT_HEADER)).getFirst());
     }
@@ -405,7 +405,7 @@ public class RestServiceControllerTest extends AbstractControllerTest {
         final ResponseEntity<?> responseEntity = restServiceController.getMethod(PROJECT_ID, APPLICATION_ID, httpServletRequest, httpServletResponse);
         Assertions.assertEquals(XML_REQUEST_BODY, responseEntity.getBody());
         Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(CONTENT_TYPE_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(CONTENT_TYPE_HEADER));
         Assertions.assertEquals(APPLICATION_JSON, Objects.requireNonNull(responseEntity.getHeaders().get(CONTENT_TYPE_HEADER)).getFirst());
     }
 
@@ -458,8 +458,8 @@ public class RestServiceControllerTest extends AbstractControllerTest {
         final ResponseEntity<?> responseEntity = restServiceController.postMethod(PROJECT_ID, APPLICATION_ID, httpServletRequest, httpServletResponse);
         Assertions.assertEquals(XML_RESPONSE_BODY, responseEntity.getBody());
         Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(CONTENT_TYPE_HEADER));
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(ACCEPT_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(CONTENT_TYPE_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(ACCEPT_HEADER));
         Assertions.assertEquals(APPLICATION_XML, Objects.requireNonNull(responseEntity.getHeaders().get(CONTENT_TYPE_HEADER)).getFirst());
         Assertions.assertEquals(APPLICATION_XML, Objects.requireNonNull(responseEntity.getHeaders().get(ACCEPT_HEADER)).getFirst());
     }
@@ -513,8 +513,8 @@ public class RestServiceControllerTest extends AbstractControllerTest {
         final ResponseEntity<?> responseEntity = restServiceController.postMethod(PROJECT_ID, APPLICATION_ID, httpServletRequest, httpServletResponse);
         Assertions.assertEquals(XML_RESPONSE_BODY, responseEntity.getBody());
         Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(CONTENT_TYPE_HEADER));
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(ACCEPT_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(CONTENT_TYPE_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(ACCEPT_HEADER));
         Assertions.assertNotNull(responseEntity.getHeaders().get(CONTENT_TYPE_HEADER));
         Assertions.assertNotNull(responseEntity.getHeaders().get(ACCEPT_HEADER));
         Assertions.assertEquals(APPLICATION_XML, Objects.requireNonNull(responseEntity.getHeaders().get(CONTENT_TYPE_HEADER)).getFirst());

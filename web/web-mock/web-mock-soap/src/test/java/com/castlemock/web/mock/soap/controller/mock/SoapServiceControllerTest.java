@@ -164,8 +164,8 @@ class SoapServiceControllerTest {
         final ResponseEntity<?> responseEntity = controller.postMethod(PROJECT_ID, httpServletRequest);
         Assertions.assertEquals(RESPONSE_BODY, responseEntity.getBody());
         Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(CONTENT_TYPE_HEADER));
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(ACCEPT_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(CONTENT_TYPE_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(ACCEPT_HEADER));
         Assertions.assertNotNull(responseEntity.getHeaders());
         Assertions.assertNotNull(responseEntity.getHeaders().get(CONTENT_TYPE_HEADER));
         Assertions.assertNotNull(responseEntity.getHeaders().get(ACCEPT_HEADER));
@@ -390,8 +390,8 @@ class SoapServiceControllerTest {
         final ResponseEntity<?> responseEntity = controller.postMethod(PROJECT_ID, httpServletRequest);
         Assertions.assertEquals(RESPONSE_BODY, responseEntity.getBody());
         Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(CONTENT_TYPE_HEADER));
-        Assertions.assertTrue(responseEntity.getHeaders().containsKey(ACCEPT_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(CONTENT_TYPE_HEADER));
+        Assertions.assertTrue(responseEntity.getHeaders().containsHeader(ACCEPT_HEADER));
         Assertions.assertNotNull(responseEntity.getHeaders());
         Assertions.assertNotNull(responseEntity.getHeaders().get(CONTENT_TYPE_HEADER));
         Assertions.assertNotNull(responseEntity.getHeaders().get(ACCEPT_HEADER));

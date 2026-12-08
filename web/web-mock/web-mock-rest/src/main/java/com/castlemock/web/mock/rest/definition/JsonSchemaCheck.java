@@ -157,7 +157,7 @@ final class JsonSchemaCheck {
         }
         final Map<String, Schema> properties = schema.getProperties();
         final Object additional = schema.getAdditionalProperties();
-        final Iterator<Map.Entry<String, JsonNode>> fields = value.fields();
+        final Iterator<Map.Entry<String, JsonNode>> fields = value.properties().iterator();
         while (fields.hasNext()) {
             final Map.Entry<String, JsonNode> field = fields.next();
             final String here = path + "." + field.getKey();
