@@ -24,14 +24,14 @@ import java.util.Objects;
  * @author Karl Dahlgren
  * @since 1.0
  */
-public final class UpdateCurrentMockResponseSequenceIndexInput implements Input {
+public final class UpdateCurrentGrpcMockResponseSequenceIndexInput implements Input {
 
     private final String projectId;
     private final String protoServiceId;
     private final String methodId;
     private final Integer currentResponseSequenceIndex;
 
-    public UpdateCurrentMockResponseSequenceIndexInput(final Builder builder) {
+    public UpdateCurrentGrpcMockResponseSequenceIndexInput(final Builder builder) {
         this.projectId = Objects.requireNonNull(builder.projectId, "projectId");
         this.protoServiceId = Objects.requireNonNull(builder.protoServiceId, "protoServiceId");
         this.methodId = Objects.requireNonNull(builder.methodId, "methodId");
@@ -62,7 +62,7 @@ public final class UpdateCurrentMockResponseSequenceIndexInput implements Input 
         if (o == null || getClass() != o.getClass()) {
             return false;
         }
-        final UpdateCurrentMockResponseSequenceIndexInput that = (UpdateCurrentMockResponseSequenceIndexInput) o;
+        final UpdateCurrentGrpcMockResponseSequenceIndexInput that = (UpdateCurrentGrpcMockResponseSequenceIndexInput) o;
         return Objects.equals(projectId, that.projectId)
                 && Objects.equals(protoServiceId, that.protoServiceId)
                 && Objects.equals(methodId, that.methodId)
@@ -76,7 +76,7 @@ public final class UpdateCurrentMockResponseSequenceIndexInput implements Input 
 
     @Override
     public String toString() {
-        return "UpdateCurrentMockResponseSequenceIndexInput{"
+        return "UpdateCurrentGrpcMockResponseSequenceIndexInput{"
                 + "projectId=" + projectId
                 + ", protoServiceId=" + protoServiceId
                 + ", methodId=" + methodId
@@ -118,8 +118,8 @@ public final class UpdateCurrentMockResponseSequenceIndexInput implements Input 
             return this;
         }
 
-        public UpdateCurrentMockResponseSequenceIndexInput build(){
-            return new UpdateCurrentMockResponseSequenceIndexInput(this);
+        public UpdateCurrentGrpcMockResponseSequenceIndexInput build(){
+            return new UpdateCurrentGrpcMockResponseSequenceIndexInput(this);
         }
     }
 }

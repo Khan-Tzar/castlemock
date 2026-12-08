@@ -36,7 +36,7 @@ import com.castlemock.service.mock.grpc.event.input.UpdateGrpcEventCallbacksInpu
 import com.castlemock.service.mock.grpc.event.output.UpdateGrpcEventCallbacksOutput;
 import com.castlemock.service.mock.grpc.project.input.CreateGrpcMockResponseInput;
 import com.castlemock.service.mock.grpc.project.input.IdentifyGrpcMethodInput;
-import com.castlemock.service.mock.grpc.project.input.UpdateCurrentMockResponseSequenceIndexInput;
+import com.castlemock.service.mock.grpc.project.input.UpdateCurrentGrpcMockResponseSequenceIndexInput;
 import com.castlemock.service.mock.grpc.project.input.UpdateGrpcMethodsStatusInput;
 import com.castlemock.service.mock.grpc.project.output.IdentifyGrpcMethodOutput;
 import com.castlemock.service.mock.grpc.proto.ProtoException;
@@ -457,7 +457,7 @@ public class GrpcMockHandler {
             if (index >= enabled.size()) {
                 index = 0;
             }
-            call.afterwards.add(UpdateCurrentMockResponseSequenceIndexInput.builder()
+            call.afterwards.add(UpdateCurrentGrpcMockResponseSequenceIndexInput.builder()
                     .projectId(call.projectId)
                     .protoServiceId(call.protoServiceId)
                     .methodId(method.getId())

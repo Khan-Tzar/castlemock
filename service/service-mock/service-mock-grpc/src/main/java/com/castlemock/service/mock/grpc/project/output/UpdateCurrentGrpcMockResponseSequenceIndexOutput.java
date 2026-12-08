@@ -22,9 +22,9 @@ import com.castlemock.model.core.Output;
  * @author Karl Dahlgren
  * @since 1.0
  */
-public final class UpdateCurrentMockResponseSequenceIndexOutput implements Output {
+public final class UpdateCurrentGrpcMockResponseSequenceIndexOutput implements Output {
 
-    private UpdateCurrentMockResponseSequenceIndexOutput(final Builder builder){
+    private UpdateCurrentGrpcMockResponseSequenceIndexOutput(final Builder builder){
 
     }
 
@@ -38,8 +38,8 @@ public final class UpdateCurrentMockResponseSequenceIndexOutput implements Outpu
 
         }
 
-        public UpdateCurrentMockResponseSequenceIndexOutput build(){
-            return new UpdateCurrentMockResponseSequenceIndexOutput(this);
+        public UpdateCurrentGrpcMockResponseSequenceIndexOutput build(){
+            return new UpdateCurrentGrpcMockResponseSequenceIndexOutput(this);
         }
     }
 }

@@ -20,7 +20,7 @@ import com.castlemock.model.core.ServiceTask;
 import com.castlemock.model.mock.grpc.domain.GrpcMethod;
 import com.castlemock.model.mock.grpc.domain.GrpcMethodTestBuilder;
 import com.castlemock.repository.grpc.project.GrpcMethodRepository;
-import com.castlemock.service.mock.grpc.project.input.UpdateCurrentMockResponseSequenceIndexInput;
+import com.castlemock.service.mock.grpc.project.input.UpdateCurrentGrpcMockResponseSequenceIndexInput;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -34,13 +34,13 @@ import java.util.Optional;
  * @author Karl Dahlgren
  * @since 1.1
  */
-public class UpdateCurrentMockResponseSequenceIndexServiceTest {
+public class UpdateCurrentGrpcMockResponseSequenceIndexServiceTest {
 
     @Mock
     private GrpcMethodRepository methodRepository;
 
     @InjectMocks
-    private UpdateCurrentMockResponseSequenceIndexService service;
+    private UpdateCurrentGrpcMockResponseSequenceIndexService service;
 
     @BeforeEach
     public void setup() {
@@ -59,13 +59,13 @@ public class UpdateCurrentMockResponseSequenceIndexServiceTest {
         Mockito.when(methodRepository.findOne(methodId)).thenReturn(Optional.of(grpcMethod));
         Mockito.when(methodRepository.save(Mockito.any())).thenReturn(grpcMethod);
 
-        final UpdateCurrentMockResponseSequenceIndexInput input = UpdateCurrentMockResponseSequenceIndexInput.builder()
+        final UpdateCurrentGrpcMockResponseSequenceIndexInput input = UpdateCurrentGrpcMockResponseSequenceIndexInput.builder()
                 .projectId(projectId)
                 .protoServiceId(protoServiceId)
                 .methodId(methodId)
                 .currentResponseSequenceIndex(responseIndex)
                 .build();
-        final ServiceTask<UpdateCurrentMockResponseSequenceIndexInput> serviceTask = ServiceTask.of(input, "user");
+        final ServiceTask<UpdateCurrentGrpcMockResponseSequenceIndexInput> serviceTask = ServiceTask.of(input, "user");
         service.process(serviceTask);
 
         Mockito.verify(methodRepository, Mockito.times(1)).save(Mockito.eq(grpcMethod.toBuilder()

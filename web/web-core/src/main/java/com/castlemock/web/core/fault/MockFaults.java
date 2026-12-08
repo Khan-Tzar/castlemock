@@ -155,8 +155,8 @@ public final class MockFaults {
      * @throws IllegalArgumentException When a value is missing or out of range, with the reason
      */
     public synchronized Fault set(final Fault wanted, final String username, final Integer minutes) {
-        if (!"REST".equals(wanted.kind()) && !"SOAP".equals(wanted.kind())) {
-            throw new IllegalArgumentException("The kind is REST or SOAP");
+        if (!"REST".equals(wanted.kind()) && !"SOAP".equals(wanted.kind()) && !"GRPC".equals(wanted.kind())) {
+            throw new IllegalArgumentException("The kind is REST, SOAP or GRPC");
         }
         if (wanted.targetId() == null || !ID.matcher(wanted.targetId()).matches()
                 || (wanted.projectId() != null && !wanted.projectId().isEmpty() && !ID.matcher(wanted.projectId()).matches())) {

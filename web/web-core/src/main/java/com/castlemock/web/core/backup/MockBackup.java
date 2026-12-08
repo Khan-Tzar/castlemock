@@ -87,9 +87,9 @@ public final class MockBackup implements RepositoryStores {
     /** The settings that are kept as a file of their own in the data folder, and put back as that file */
     private static final List<String> SETTING_FILES = List.of("contact.properties", "event-retention.properties");
     /** Kept in the backup for a restore by hand; they are counters and settings for a time, not put back by the page */
-    private static final Set<String> NOT_COPIED = Set.of("rest", "soap", "user", "configuration", "token", "tmpFiles",
+    private static final Set<String> NOT_COPIED = Set.of("rest", "soap", "grpc", "user", "configuration", "token", "tmpFiles",
             "history", "backup", "git");
-    private static final Pattern PROJECT = Pattern.compile("projects/(rest|soap)/([A-Za-z0-9_-]{1,64})\\.xml");
+    private static final Pattern PROJECT = Pattern.compile("projects/(rest|soap|grpc)/([A-Za-z0-9_-]{1,64})\\.xml");
     private static final Pattern STORED = Pattern.compile("(users|configuration)/([A-Za-z0-9 ._-]{1,128})\\.xml");
     private static final Pattern NAME = Pattern.compile("<name>([^<]*)</name>");
     private static final Pattern USERNAME = Pattern.compile("<username>([^<]*)</username>");
@@ -508,7 +508,7 @@ public final class MockBackup implements RepositoryStores {
 
     /**
      * Restores from the uploaded file that the token of a plan names: everything, or the given
-     * projects ("rest/id", "soap/id"). What is the same already is left as it is, and nothing that
+     * projects ("rest/id", "soap/id", "grpc/id"). What is the same already is left as it is, and nothing that
      * is not in the file is deleted. A restore of everything writes a backup of the current state first.
      */
     public synchronized Restored restore(final String token, final boolean everything, final List<String> chosen,

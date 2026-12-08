@@ -108,7 +108,7 @@ public class MockSettingsRestController {
                             request.mockResponseId(), request.mockResponseName(), null, 0, null),
                     authentication == null ? "" : authentication.getName(), request.minutes());
             LOGGER.warn("The user {} switched the fault {} on for the {} {} until {}", fault.username(), fault.type(),
-                    "REST".equals(fault.kind()) ? "method" : "operation", fault.targetId(),
+                    "SOAP".equals(fault.kind()) ? "operation" : "method", fault.targetId(),
                     fault.until() == null ? "it is switched off" : new java.util.Date(fault.until()));
             return ResponseEntity.ok(fault);
         } catch (IllegalArgumentException exception) {
@@ -127,7 +127,7 @@ public class MockSettingsRestController {
                 .map(fault -> {
                     LOGGER.warn("The user {} switched the fault {} of {} off for the {} {}",
                             authentication == null ? "" : authentication.getName(), fault.type(), fault.username(),
-                            "REST".equals(fault.kind()) ? "method" : "operation", fault.targetId());
+                            "SOAP".equals(fault.kind()) ? "operation" : "method", fault.targetId());
                     return ResponseEntity.ok().<Void>build();
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());

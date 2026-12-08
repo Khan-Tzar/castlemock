@@ -19,15 +19,15 @@ package com.castlemock.service.mock.grpc.project;
 import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
 import com.castlemock.model.core.ServiceTask;
-import com.castlemock.service.mock.grpc.project.input.UpdateCurrentMockResponseSequenceIndexInput;
-import com.castlemock.service.mock.grpc.project.output.UpdateCurrentMockResponseSequenceIndexOutput;
+import com.castlemock.service.mock.grpc.project.input.UpdateCurrentGrpcMockResponseSequenceIndexInput;
+import com.castlemock.service.mock.grpc.project.output.UpdateCurrentGrpcMockResponseSequenceIndexOutput;
 
 /**
  * @author Karl Dahlgren
  * @since 1.0
  */
 @org.springframework.stereotype.Service
-public class UpdateCurrentMockResponseSequenceIndexService extends AbstractGrpcProjectService implements Service<UpdateCurrentMockResponseSequenceIndexInput, UpdateCurrentMockResponseSequenceIndexOutput> {
+public class UpdateCurrentGrpcMockResponseSequenceIndexService extends AbstractGrpcProjectService implements Service<UpdateCurrentGrpcMockResponseSequenceIndexInput, UpdateCurrentGrpcMockResponseSequenceIndexOutput> {
 
     /**
      * The process message is responsible for processing an incoming serviceTask and generate
@@ -38,14 +38,14 @@ public class UpdateCurrentMockResponseSequenceIndexService extends AbstractGrpcP
      * @see ServiceResult
      */
     @Override
-    public ServiceResult<UpdateCurrentMockResponseSequenceIndexOutput> process(final ServiceTask<UpdateCurrentMockResponseSequenceIndexInput> serviceTask) {
-        final UpdateCurrentMockResponseSequenceIndexInput input = serviceTask.getInput();
+    public ServiceResult<UpdateCurrentGrpcMockResponseSequenceIndexOutput> process(final ServiceTask<UpdateCurrentGrpcMockResponseSequenceIndexInput> serviceTask) {
+        final UpdateCurrentGrpcMockResponseSequenceIndexInput input = serviceTask.getInput();
         this.methodRepository.findOne(input.getMethodId())
                 .map(method -> method.toBuilder()
                         .currentResponseSequenceIndex(input.getCurrentResponseSequenceIndex())
                         .build())
                 .ifPresent(method -> this.methodRepository.save(method));
-        return createServiceResult(UpdateCurrentMockResponseSequenceIndexOutput.builder()
+        return createServiceResult(UpdateCurrentGrpcMockResponseSequenceIndexOutput.builder()
                 .build());
     }
 }
