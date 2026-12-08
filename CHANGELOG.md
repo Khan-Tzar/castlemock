@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 1.90
 
 ### Added
 - Advanced templates of a mock response. With the switch *Advanced template* on the page of a response (SOAP and REST) its body is read as a template with tags between `{{` and `}}`: a condition with else (`{{if xpath('//ksvnumber') == '4711'}} ... {{else}} ... {{end}}`), a loop over a list of the request with the values of each element (`{{for line in xpathList('//line')}} ... {{end}}`), and expressions with values of the request, comparisons, calculations and formats of numbers and dates (`{{formatDate(addDays(today(), 14), 'dd.MM.yyyy')}}`). So one response can answer the cases that needed a response each. The switch is off for every existing response, which is answered exactly as before; the expressions `${...}` keep working in the text outside the tags. A template that cannot be read is not saved, and the page says the line and the reason. A request that the template cannot answer gets the status 500 with the line and the reason (a SOAP fault for a SOAP mock) and one WARN line in the log. *Try the template* on the page of a response shows the answer for a request that is pasted, without a save and without a call of the mock. REST API: the field `usingAdvancedTemplate` and `POST /api/rest/core/template/try`. See *Advanced templates* in the README.
