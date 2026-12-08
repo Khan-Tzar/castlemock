@@ -39,7 +39,7 @@ Use **Castle Mock** to mock out RESTful APIs and SOAP web services for testing p
 
 The container image is published on the GitHub Container Registry:
 
-    docker run -d --name castlemock -p 8080:8080 -v castlemock-data:/root/.castlemock ghcr.io/khan-tzar/castlemock:1.89
+    docker run -d --name castlemock -p 8080:8080 -v castlemock-data:/root/.castlemock ghcr.io/khan-tzar/castlemock:1.90
 
 The volume keeps the projects, users and settings when the container is replaced. The war file can also be built from source (`mvn clean install`, Java 21) and deployed to Apache Tomcat 11.
 
@@ -537,7 +537,7 @@ For docker compose:
 
     services:
       castlemock:
-        image: ghcr.io/khan-tzar/castlemock:1.89
+        image: ghcr.io/khan-tzar/castlemock:1.90
         healthcheck:
           test: ["CMD", "curl", "-fsS", "http://localhost:8080/castlemock/actuator/health"]
           interval: 30s
