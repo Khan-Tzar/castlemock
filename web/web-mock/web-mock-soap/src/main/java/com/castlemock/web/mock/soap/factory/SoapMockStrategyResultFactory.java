@@ -29,6 +29,7 @@ import com.castlemock.model.mock.soap.domain.SoapResponse;
 import com.castlemock.model.mock.soap.domain.SoapResponseStrategy;
 import com.castlemock.service.mock.soap.project.input.UpdateCurrentMockResponseSequenceIndexInput;
 import com.castlemock.web.core.scenario.MockChoice;
+import com.castlemock.web.core.template.MockTemplates;
 import com.castlemock.web.core.usage.MockUsage;
 import com.castlemock.web.mock.soap.model.SoapMockResponseNotFoundException;
 import com.castlemock.web.mock.soap.converter.SoapMockResponseConverter;
@@ -137,12 +138,20 @@ public class SoapMockStrategyResultFactory {
     private String getBody(final SoapMockResponse mockResponse,
                            final SoapRequest request,
                            final HttpServletRequest httpServletRequest) {
-        if (mockResponse.getUsingExpressions().orElse(false)) {
-            final Map<String, ExpressionArgument<?>> externalInput = new ExternalInputBuilder()
-                    .requestUrl(httpServletRequest.getRequestURL().toString())
-                    .requestBody(request.getBody())
-                    .build();
-
+        final boolean expressions = mockResponse.getUsingExpressions().orElse(false);
+        final Map<String, ExpressionArgument<?>> externalInput = !expressions ? null : new ExternalInputBuilder()
+                .requestUrl(httpServletRequest.getRequestURL().toString())
+                .requestBody(request.getBody())
+                .build();
+        if (mockResponse.getUsingAdvancedTemplate().orElse(false)) {
+            // An advanced template: its tags are answered, and the text outside them goes
+            // through the expressions when the mock response uses them too
+            return MockTemplates.answer(mockResponse.getName(), mockResponse.getBody(),
+                    MockTemplates.request(request.getBody(), null, null, request.getHttpHeaders(),
+                            httpServletRequest.getRequestURL().toString()),
+                    expressions ? text -> new TextParser().parse(text, externalInput).orElse("") : null);
+        }
+        if (expressions) {
             return new TextParser().parse(mockResponse.getBody(), externalInput)
                     .orElse("");
         }

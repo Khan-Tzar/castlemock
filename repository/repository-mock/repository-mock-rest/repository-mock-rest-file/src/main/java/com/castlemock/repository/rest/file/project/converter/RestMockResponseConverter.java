@@ -39,6 +39,8 @@ public final class RestMockResponseConverter {
                 .body(restMockResponse.getBody().orElse(null))
                 .usingExpressions(restMockResponse.getUsingExpressions()
                         .orElse(null))
+                .usingAdvancedTemplate(restMockResponse.getUsingAdvancedTemplate()
+                        .orElse(null))
                 .headerQueries(restMockResponse.getHeaderQueries()
                         .stream()
                         .map(RestHeaderQueryConverter::toRestHeaderQuery)

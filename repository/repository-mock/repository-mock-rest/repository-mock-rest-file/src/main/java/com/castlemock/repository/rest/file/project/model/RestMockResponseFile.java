@@ -50,6 +50,9 @@ public class RestMockResponseFile implements Saveable<String> {
     private Integer httpStatusCode;
     @XmlElement
     private Boolean usingExpressions;
+
+    @XmlElement
+    private Boolean usingAdvancedTemplate;
     @XmlElementWrapper(name = "httpHeaders")
     @XmlElement(name = "httpHeader")
     private List<HttpHeaderFile> httpHeaders;
@@ -80,6 +83,7 @@ public class RestMockResponseFile implements Saveable<String> {
         this.methodId = Objects.requireNonNull(builder.methodId, "methodId");
         this.httpStatusCode = Objects.requireNonNull(builder.httpStatusCode, "httpStatusCode");
         this.usingExpressions = builder.usingExpressions;
+        this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.body = builder.body;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders)
                 .orElseGet(List::of);
@@ -122,6 +126,10 @@ public class RestMockResponseFile implements Saveable<String> {
 
     public Boolean getUsingExpressions() {
         return usingExpressions;
+    }
+
+    public Boolean getUsingAdvancedTemplate() {
+        return usingAdvancedTemplate;
     }
 
     public List<HttpHeaderFile> getHttpHeaders() {
@@ -176,6 +184,7 @@ public class RestMockResponseFile implements Saveable<String> {
         private RestMockResponseStatus status;
         private Integer httpStatusCode;
         private Boolean usingExpressions;
+        private Boolean usingAdvancedTemplate;
         private List<HttpHeaderFile> httpHeaders;
         private List<HttpContentEncoding> contentEncodings;
         private List<RestParameterQueryFile> parameterQueries;
@@ -219,6 +228,11 @@ public class RestMockResponseFile implements Saveable<String> {
 
         public Builder usingExpressions(final Boolean usingExpressions) {
             this.usingExpressions = usingExpressions;
+            return this;
+        }
+
+        public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
+            this.usingAdvancedTemplate = usingAdvancedTemplate;
             return this;
         }
 

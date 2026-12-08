@@ -44,6 +44,7 @@ public class CreateRestMockResponseRequest {
     private Integer httpStatusCode;
     private RestMockResponseStatus status;
     private Boolean usingExpressions;
+    private Boolean usingAdvancedTemplate;
     private List<HttpHeader> httpHeaders;
     private List<HttpContentEncoding> contentEncodings;
     private List<RestParameterQuery> parameterQueries;
@@ -61,6 +62,7 @@ public class CreateRestMockResponseRequest {
         this.httpStatusCode = builder.httpStatusCode;
         this.status = builder.status;
         this.usingExpressions = builder.usingExpressions;
+        this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.contentEncodings = Optional.ofNullable(builder.contentEncodings).orElseGet(List::of);
         this.parameterQueries = Optional.ofNullable(builder.parameterQueries).orElseGet(List::of);
@@ -86,6 +88,10 @@ public class CreateRestMockResponseRequest {
 
     public Optional<Boolean> getUsingExpressions() {
         return Optional.ofNullable(usingExpressions);
+    }
+
+    public Optional<Boolean> getUsingAdvancedTemplate() {
+        return Optional.ofNullable(usingAdvancedTemplate);
     }
 
     public List<HttpHeader> getHttpHeaders() {
@@ -129,7 +135,7 @@ public class CreateRestMockResponseRequest {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         CreateRestMockResponseRequest that = (CreateRestMockResponseRequest) o;
-        return usingExpressions == that.usingExpressions &&
+        return usingExpressions == that.usingExpressions && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate) &&
                 Objects.equals(name, that.name) &&
                 Objects.equals(body, that.body) &&
                 Objects.equals(httpStatusCode, that.httpStatusCode) &&
@@ -144,7 +150,7 @@ public class CreateRestMockResponseRequest {
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, body, httpStatusCode, status, usingExpressions,
+        return Objects.hash(name, body, httpStatusCode, status, usingExpressions, usingAdvancedTemplate,
                 httpHeaders, contentEncodings, parameterQueries, xpathExpressions,
                 jsonPathExpressions, headerQueries);
     }
@@ -161,6 +167,7 @@ public class CreateRestMockResponseRequest {
         private Integer httpStatusCode;
         private RestMockResponseStatus status;
         private Boolean usingExpressions;
+        private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
         private List<HttpContentEncoding> contentEncodings;
         private List<RestParameterQuery> parameterQueries;
@@ -193,6 +200,11 @@ public class CreateRestMockResponseRequest {
 
         public Builder usingExpressions(final Boolean usingExpressions) {
             this.usingExpressions = usingExpressions;
+            return this;
+        }
+
+        public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
+            this.usingAdvancedTemplate = usingAdvancedTemplate;
             return this;
         }
 

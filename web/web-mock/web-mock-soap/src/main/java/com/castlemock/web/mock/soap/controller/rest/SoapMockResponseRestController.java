@@ -101,6 +101,7 @@ public class SoapMockResponseRestController extends AbstractRestController {
                 .name(request.getName())
                 .status(request.getStatus())
                 .usingExpressions(request.getUsingExpressions())
+                .usingAdvancedTemplate(request.getUsingAdvancedTemplate())
                 .xpathExpressions(request.getXpathExpressions())
                 .build());
         return ResponseEntity.ok(output.getMockResponse());
@@ -131,6 +132,7 @@ public class SoapMockResponseRestController extends AbstractRestController {
                 .name(request.getName())
                 .status(request.getStatus())
                 .usingExpressions(request.getUsingExpressions().orElse(null))
+                .usingAdvancedTemplate(request.getUsingAdvancedTemplate().orElse(null))
                 .xpathExpressions(request.getXpathExpressions())
                 .build());
         return output.getMockResponse()
@@ -180,6 +182,12 @@ public class SoapMockResponseRestController extends AbstractRestController {
                 .mockResponseIds(request.getMockResponseIds())
                 .build());
         return ResponseEntity.ok().build();
+    }
+
+    /** A mock response whose advanced template cannot be read is not saved; the answer says the line and the reason */
+    @org.springframework.web.bind.annotation.ExceptionHandler(com.castlemock.model.core.template.TemplateException.class)
+    public ResponseEntity<java.util.Map<String, String>> templateRefused(final com.castlemock.model.core.template.TemplateException exception) {
+        return ResponseEntity.badRequest().body(java.util.Map.of("message", exception.getMessage()));
     }
 
 }

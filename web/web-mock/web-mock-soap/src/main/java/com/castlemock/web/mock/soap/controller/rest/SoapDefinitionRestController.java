@@ -137,8 +137,12 @@ public class SoapDefinitionRestController extends AbstractRestController {
         }
         final SoapDefinition definition = soapDefinitionCheck.of(projectId);
         final Map<String, Object> answer = new LinkedHashMap<>();
-        answer.put("checked", definition.usable());
-        if (definition.usable()) {
+        // The body of an advanced template is made for every request: there is nothing to check
+        final boolean template = mockResponse.get().getUsingAdvancedTemplate().orElse(false);
+        answer.put("checked", definition.usable() && !template);
+        if (definition.usable() && template) {
+            answer.put("reason", "The response is an advanced template: its body is made for every request and is not checked");
+        } else if (definition.usable()) {
             final List<String> problems = definition.response(mockResponse.get().getBody());
             answer.put("problems", problems.size() > DefinitionChecks.MAX_PROBLEMS
                     ? problems.subList(0, DefinitionChecks.MAX_PROBLEMS) : problems);
@@ -235,6 +239,10 @@ public class SoapDefinitionRestController extends AbstractRestController {
                     continue;
                 }
                 for (SoapMockResponse mockResponse : operation.get().getMockResponses()) {
+                    if (mockResponse.getUsingAdvancedTemplate().orElse(false)) {
+                        // The body of an advanced template is made for every request: nothing to compare
+                        continue;
+                    }
                     checked++;
                     final List<String> problems = next.response(mockResponse.getBody());
                     if (problems.isEmpty()) {

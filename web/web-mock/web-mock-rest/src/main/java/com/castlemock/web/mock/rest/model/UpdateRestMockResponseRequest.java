@@ -46,6 +46,7 @@ public class UpdateRestMockResponseRequest {
     private final Integer httpStatusCode;
     private final RestMockResponseStatus status;
     private final Boolean usingExpressions;
+    private final Boolean usingAdvancedTemplate;
     private final List<HttpHeader> httpHeaders;
     private final List<HttpContentEncoding> contentEncodings;
     private final List<RestParameterQuery> parameterQueries;
@@ -60,6 +61,7 @@ public class UpdateRestMockResponseRequest {
         this.httpStatusCode = Objects.requireNonNull(builder.httpStatusCode, "httpStatusCode");
         this.status = Objects.requireNonNull(builder.status, "status");
         this.usingExpressions = builder.usingExpressions;
+        this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.contentEncodings = Optional.ofNullable(builder.contentEncodings).orElseGet(List::of);
         this.parameterQueries = Optional.ofNullable(builder.parameterQueries).orElseGet(List::of);
@@ -91,6 +93,11 @@ public class UpdateRestMockResponseRequest {
     @XmlElement
     public Optional<Boolean> getUsingExpressions() {
         return Optional.ofNullable(usingExpressions);
+    }
+
+    @XmlElement
+    public Optional<Boolean> getUsingAdvancedTemplate() {
+        return Optional.ofNullable(usingAdvancedTemplate);
     }
 
     @XmlElementWrapper(name = "httpHeaders")
@@ -146,7 +153,7 @@ public class UpdateRestMockResponseRequest {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         final UpdateRestMockResponseRequest that = (UpdateRestMockResponseRequest) o;
-        return usingExpressions == that.usingExpressions &&
+        return usingExpressions == that.usingExpressions && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate) &&
                 Objects.equals(name, that.name) &&
                 Objects.equals(body, that.body) &&
                 Objects.equals(httpStatusCode, that.httpStatusCode) &&
@@ -161,7 +168,7 @@ public class UpdateRestMockResponseRequest {
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, body, httpStatusCode, status, usingExpressions, httpHeaders, contentEncodings, parameterQueries, xpathExpressions, jsonPathExpressions, headerQueries);
+        return Objects.hash(name, body, httpStatusCode, status, usingExpressions, usingAdvancedTemplate, httpHeaders, contentEncodings, parameterQueries, xpathExpressions, jsonPathExpressions, headerQueries);
     }
 
     @Override
@@ -172,6 +179,7 @@ public class UpdateRestMockResponseRequest {
                 ", httpStatusCode=" + httpStatusCode +
                 ", status=" + status +
                 ", usingExpressions=" + usingExpressions +
+                ", usingAdvancedTemplate=" + usingAdvancedTemplate +
                 ", httpHeaders=" + httpHeaders +
                 ", contentEncodings=" + contentEncodings +
                 ", parameterQueries=" + parameterQueries +
@@ -193,6 +201,7 @@ public class UpdateRestMockResponseRequest {
         private Integer httpStatusCode;
         private RestMockResponseStatus status;
         private Boolean usingExpressions;
+        private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
         private List<HttpContentEncoding> contentEncodings;
         private List<RestParameterQuery> parameterQueries;
@@ -225,6 +234,11 @@ public class UpdateRestMockResponseRequest {
 
         public Builder usingExpressions(final Boolean usingExpressions) {
             this.usingExpressions = usingExpressions;
+            return this;
+        }
+
+        public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
+            this.usingAdvancedTemplate = usingAdvancedTemplate;
             return this;
         }
 

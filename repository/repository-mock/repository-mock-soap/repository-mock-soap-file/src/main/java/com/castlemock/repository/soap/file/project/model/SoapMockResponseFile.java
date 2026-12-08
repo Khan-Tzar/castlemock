@@ -50,6 +50,9 @@ public class SoapMockResponseFile implements Saveable<String> {
     private Integer httpStatusCode;
     @XmlElement
     private Boolean usingExpressions;
+
+    @XmlElement
+    private Boolean usingAdvancedTemplate;
     @XmlElementWrapper(name = "httpHeaders")
     @XmlElement(name = "httpHeader")
     private List<HttpHeaderFile> httpHeaders;
@@ -72,6 +75,7 @@ public class SoapMockResponseFile implements Saveable<String> {
         this.status = Objects.requireNonNull(builder.status, "status");
         this.httpStatusCode = Objects.requireNonNull(builder.httpStatusCode, "httpStatusCode");
         this.usingExpressions = builder.usingExpressions;
+        this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders)
                 .orElseGet(List::of);
         this.contentEncodings = Optional.ofNullable(builder.contentEncodings)
@@ -107,6 +111,10 @@ public class SoapMockResponseFile implements Saveable<String> {
 
     public Boolean getUsingExpressions() {
         return usingExpressions;
+    }
+
+    public Boolean getUsingAdvancedTemplate() {
+        return usingAdvancedTemplate;
     }
 
     public List<HttpHeaderFile> getHttpHeaders() {
@@ -148,6 +156,7 @@ public class SoapMockResponseFile implements Saveable<String> {
         private SoapMockResponseStatus status;
         private Integer httpStatusCode;
         private Boolean usingExpressions;
+        private Boolean usingAdvancedTemplate;
         private List<HttpHeaderFile> httpHeaders;
         private List<HttpContentEncoding> contentEncodings;
         private List<SoapXPathExpressionFile> xpathExpressions;
@@ -187,6 +196,11 @@ public class SoapMockResponseFile implements Saveable<String> {
 
         public Builder usingExpressions(final Boolean usingExpressions) {
             this.usingExpressions = usingExpressions;
+            return this;
+        }
+
+        public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
+            this.usingAdvancedTemplate = usingAdvancedTemplate;
             return this;
         }
 

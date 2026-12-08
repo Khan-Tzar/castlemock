@@ -16,6 +16,7 @@
 
 package com.castlemock.service.mock.rest.project;
 
+import com.castlemock.model.core.template.ResponseTemplate;
 import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
 import com.castlemock.model.core.ServiceTask;
@@ -53,6 +54,9 @@ public class UpdateRestMockResponseService extends AbstractRestProjectService im
                         .status(input.getStatus())
                         .usingExpressions(input.getUsingExpressions()
                                 .orElse(false))
+                        // A client that does not send the switch leaves it as it is; a template that cannot be read is refused
+                        .usingAdvancedTemplate(ResponseTemplate.checked(input.getUsingAdvancedTemplate()
+                                .or(mockResponse::getUsingAdvancedTemplate).orElse(null), input.getBody().orElse(null)))
                         .parameterQueries(input.getParameterQueries())
                         .xpathExpressions(input.getXpathExpressions())
                         .jsonPathExpressions(input.getJsonPathExpressions())

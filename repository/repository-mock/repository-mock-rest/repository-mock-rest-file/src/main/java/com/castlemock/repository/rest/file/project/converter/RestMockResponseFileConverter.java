@@ -38,6 +38,7 @@ public final class RestMockResponseFileConverter {
                 .httpStatusCode(restMockResponseFile.getHttpStatusCode())
                 .body(restMockResponseFile.getBody())
                 .usingExpressions(restMockResponseFile.getUsingExpressions())
+                .usingAdvancedTemplate(restMockResponseFile.getUsingAdvancedTemplate())
                 .headerQueries(restMockResponseFile.getHeaderQueries()
                         .stream()
                         .map(RestHeaderQueryFileConverter::toRestHeaderQuery)

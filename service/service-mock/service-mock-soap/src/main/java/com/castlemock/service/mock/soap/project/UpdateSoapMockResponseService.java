@@ -16,6 +16,7 @@
 
 package com.castlemock.service.mock.soap.project;
 
+import com.castlemock.model.core.template.ResponseTemplate;
 import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
 import com.castlemock.model.core.ServiceTask;
@@ -55,6 +56,9 @@ public class UpdateSoapMockResponseService extends AbstractSoapProjectService im
                         .httpHeaders(input.getHttpHeaders())
                         .usingExpressions(input.getUsingExpressions()
                                 .orElse(false))
+                        // A client that does not send the switch leaves it as it is; a template that cannot be read is refused
+                        .usingAdvancedTemplate(ResponseTemplate.checked(input.getUsingAdvancedTemplate()
+                                .or(mockResponse::getUsingAdvancedTemplate).orElse(null), input.getBody()))
                         .xpathExpressions(input.getXpathExpressions())
                         .build())
                 .map(mockResponse -> mockResponseRepository.update(input.getMockResponseId(), mockResponse));
