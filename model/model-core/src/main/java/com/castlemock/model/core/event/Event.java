@@ -71,6 +71,11 @@ public abstract class Event {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     protected final String definition;
 
+    /** The callbacks that the mock made after its answer, one per line with the result; only when the response has callbacks */
+    @XmlElement
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    protected final String callbacks;
+
     protected Event(final Builder<?> builder){
         this.resourceName = Objects.requireNonNull(builder.resourceName, "resourceName");
         this.id = Objects.requireNonNull(builder.id, "id");
@@ -80,6 +85,11 @@ public abstract class Event {
         this.chosenBy = builder.chosenBy;
         this.fault = builder.fault;
         this.definition = builder.definition;
+        this.callbacks = builder.callbacks;
+    }
+
+    public Optional<String> getCallbacks() {
+        return Optional.ofNullable(callbacks);
     }
 
     public Optional<String> getDefinition() {
@@ -127,6 +137,7 @@ public abstract class Event {
         private String chosenBy;
         private String fault;
         private String definition;
+        private String callbacks;
 
         protected Builder() {
         }
@@ -168,6 +179,11 @@ public abstract class Event {
 
         public B definition(final String definition) {
             this.definition = definition;
+            return (B) this;
+        }
+
+        public B callbacks(final String callbacks) {
+            this.callbacks = callbacks;
             return (B) this;
         }
 

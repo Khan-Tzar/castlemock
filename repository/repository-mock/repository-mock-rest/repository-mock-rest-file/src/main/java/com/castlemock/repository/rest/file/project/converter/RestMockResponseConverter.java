@@ -16,6 +16,7 @@
 
 package com.castlemock.repository.rest.file.project.converter;
 
+import com.castlemock.repository.core.file.http.converter.MockCallbackConverter;
 import com.castlemock.model.mock.rest.domain.RestMockResponse;
 import com.castlemock.repository.core.file.http.converter.HttpHeaderConverter;
 import com.castlemock.repository.rest.file.project.model.RestMockResponseFile;
@@ -61,6 +62,7 @@ public final class RestMockResponseConverter {
                         .stream()
                         .map(HttpHeaderConverter::toHttpHeaderFile)
                         .collect(Collectors.toList()))
+                .callbacks(MockCallbackConverter.toFiles(restMockResponse.getCallbacks()))
                 .contentEncodings(new ArrayList<>(restMockResponse.getContentEncodings()))
                 .build();
     }

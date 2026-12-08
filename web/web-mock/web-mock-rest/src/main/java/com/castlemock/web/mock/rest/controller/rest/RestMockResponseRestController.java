@@ -192,4 +192,10 @@ public class RestMockResponseRestController extends AbstractRestController {
         return ResponseEntity.badRequest().body(java.util.Map.of("message", exception.getMessage()));
     }
 
+    /** A mock response with a callback that cannot be saved is not saved; the answer says which callback and why */
+    @org.springframework.web.bind.annotation.ExceptionHandler(com.castlemock.model.core.callback.CallbackException.class)
+    public ResponseEntity<java.util.Map<String, String>> callbackRefused(final com.castlemock.model.core.callback.CallbackException exception) {
+        return ResponseEntity.badRequest().body(java.util.Map.of("message", exception.getMessage()));
+    }
+
 }

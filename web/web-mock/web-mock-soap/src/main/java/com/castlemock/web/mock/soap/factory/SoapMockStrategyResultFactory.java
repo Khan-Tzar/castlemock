@@ -29,6 +29,8 @@ import com.castlemock.model.mock.soap.domain.SoapResponse;
 import com.castlemock.model.mock.soap.domain.SoapResponseStrategy;
 import com.castlemock.service.mock.soap.project.input.UpdateCurrentMockResponseSequenceIndexInput;
 import com.castlemock.web.core.scenario.MockChoice;
+import com.castlemock.web.core.callback.MockCallbacks;
+import com.castlemock.model.core.template.TemplateRequest;
 import com.castlemock.web.core.template.MockTemplates;
 import com.castlemock.web.core.usage.MockUsage;
 import com.castlemock.web.mock.soap.model.SoapMockResponseNotFoundException;
@@ -45,6 +47,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 @Component
 public class SoapMockStrategyResultFactory {
@@ -143,20 +146,24 @@ public class SoapMockStrategyResultFactory {
                 .requestUrl(httpServletRequest.getRequestURL().toString())
                 .requestBody(request.getBody())
                 .build();
+        // What fills a text of the mock response in from this request: its advanced template, whose
+        // text outside the tags goes through the expressions when the mock response uses them too,
+        // or the expressions alone, or nothing
+        final UnaryOperator<String> filled;
         if (mockResponse.getUsingAdvancedTemplate().orElse(false)) {
-            // An advanced template: its tags are answered, and the text outside them goes
-            // through the expressions when the mock response uses them too
-            return MockTemplates.answer(mockResponse.getName(), mockResponse.getBody(),
-                    MockTemplates.request(request.getBody(), null, null, request.getHttpHeaders(),
-                            httpServletRequest.getRequestURL().toString()),
-                    expressions ? text -> new TextParser().parse(text, externalInput).orElse("") : null);
+            final TemplateRequest templateRequest = MockTemplates.request(request.getBody(), null, null,
+                    request.getHttpHeaders(), httpServletRequest.getRequestURL().toString());
+            filled = text -> MockTemplates.answer(mockResponse.getName(), text, templateRequest,
+                    expressions ? outside -> new TextParser().parse(outside, externalInput).orElse("") : null);
+        } else if (expressions) {
+            filled = text -> new TextParser().parse(text, externalInput).orElse("");
+        } else {
+            filled = null;
         }
-        if (expressions) {
-            return new TextParser().parse(mockResponse.getBody(), externalInput)
-                    .orElse("");
-        }
-
-        return mockResponse.getBody();
+        final String body = filled == null ? mockResponse.getBody() : filled.apply(mockResponse.getBody());
+        // The callbacks of the mock response are filled in the same way; they are sent after the answer
+        MockCallbacks.plan(httpServletRequest, mockResponse.getName(), mockResponse.getCallbacks(), filled);
+        return body;
     }
 
     private Optional<SoapMockResponse> getDefaultMockResponse(final SoapOperation soapOperation,

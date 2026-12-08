@@ -16,6 +16,7 @@
 
 package com.castlemock.service.mock.soap.project.input;
 
+import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.Input;
 import com.castlemock.model.core.http.HttpHeader;
 import com.castlemock.model.mock.soap.domain.SoapMockResponseStatus;
@@ -40,6 +41,7 @@ public final class UpdateSoapMockResponseInput implements Input {
     private final SoapMockResponseStatus status;
     private final Integer httpStatusCode;
     private final List<HttpHeader> httpHeaders;
+    private final List<MockCallback> callbacks;
     private final List<SoapXPathExpression> xpathExpressions;
     private final Boolean usingExpressions;
     private final Boolean usingAdvancedTemplate;
@@ -58,6 +60,7 @@ public final class UpdateSoapMockResponseInput implements Input {
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders)
                 .orElseGet(List::of);
+        this.callbacks = builder.callbacks;
         this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions)
                 .orElseGet(List::of);
     }
@@ -106,6 +109,11 @@ public final class UpdateSoapMockResponseInput implements Input {
         return List.copyOf(httpHeaders);
     }
 
+    public Optional<List<MockCallback>> getCallbacks() {
+        return Optional.ofNullable(callbacks)
+                .map(List::copyOf);
+    }
+
     public List<SoapXPathExpression> getXpathExpressions() {
         return List.copyOf(xpathExpressions);
     }
@@ -118,14 +126,14 @@ public final class UpdateSoapMockResponseInput implements Input {
         return Objects.equals(projectId, that.projectId) && Objects.equals(portId, that.portId) &&
                 Objects.equals(operationId, that.operationId) && Objects.equals(mockResponseId, that.mockResponseId) &&
                 Objects.equals(name, that.name) && Objects.equals(body, that.body) && status == that.status &&
-                Objects.equals(httpStatusCode, that.httpStatusCode) && Objects.equals(httpHeaders, that.httpHeaders) &&
+                Objects.equals(httpStatusCode, that.httpStatusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks) &&
                 Objects.equals(xpathExpressions, that.xpathExpressions) && Objects.equals(usingExpressions, that.usingExpressions) && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(projectId, portId, operationId, mockResponseId, name, body, status,
-                httpStatusCode, httpHeaders, xpathExpressions, usingExpressions, usingAdvancedTemplate);
+                httpStatusCode, httpHeaders, callbacks, xpathExpressions, usingExpressions, usingAdvancedTemplate);
     }
 
     @Override
@@ -140,6 +148,7 @@ public final class UpdateSoapMockResponseInput implements Input {
                 ", status=" + status +
                 ", httpStatusCode=" + httpStatusCode +
                 ", httpHeaders=" + httpHeaders +
+                ", callbacks=" + callbacks +
                 ", xpathExpressions=" + xpathExpressions +
                 ", usingExpressions=" + usingExpressions +
                 ", usingAdvancedTemplate=" + usingAdvancedTemplate +
@@ -162,6 +171,7 @@ public final class UpdateSoapMockResponseInput implements Input {
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
+        private List<MockCallback> callbacks;
         private List<SoapXPathExpression> xpathExpressions;
 
         private Builder(){
@@ -220,6 +230,11 @@ public final class UpdateSoapMockResponseInput implements Input {
 
         public Builder httpHeaders(final List<HttpHeader> httpHeaders) {
             this.httpHeaders = httpHeaders;
+            return this;
+        }
+
+        public Builder callbacks(final List<MockCallback> callbacks) {
+            this.callbacks = callbacks;
             return this;
         }
 

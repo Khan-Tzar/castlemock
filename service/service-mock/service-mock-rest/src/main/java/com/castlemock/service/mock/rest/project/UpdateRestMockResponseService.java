@@ -16,6 +16,7 @@
 
 package com.castlemock.service.mock.rest.project;
 
+import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.template.ResponseTemplate;
 import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
@@ -51,6 +52,9 @@ public class UpdateRestMockResponseService extends AbstractRestProjectService im
                         .body(input.getBody().orElse(null))
                         .httpStatusCode(input.getHttpStatusCode())
                         .httpHeaders(input.getHttpHeaders())
+                        // Like the switch: a client that does not send the callbacks leaves them as they are
+                        .callbacks(MockCallback.checked(input.getCallbacks().orElseGet(mockResponse::getCallbacks),
+                                input.getUsingAdvancedTemplate().or(mockResponse::getUsingAdvancedTemplate).orElse(false)))
                         .status(input.getStatus())
                         .usingExpressions(input.getUsingExpressions()
                                 .orElse(false))

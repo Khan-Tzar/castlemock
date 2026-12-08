@@ -16,6 +16,7 @@
 
 package com.castlemock.service.mock.soap.project;
 
+import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.template.ResponseTemplate;
 import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
@@ -55,6 +56,7 @@ public class CreateSoapMockResponseService extends AbstractSoapProjectService im
                 .status(input.getStatus())
                 .operationId(input.getOperationId())
                 .httpHeaders(input.getHttpHeaders())
+                .callbacks(MockCallback.checked(input.getCallbacks(), input.getUsingAdvancedTemplate().orElse(false)))
                 .contentEncodings(List.of())
                 .xpathExpressions(input.getXpathExpressions())
                 .build();

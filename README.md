@@ -522,6 +522,37 @@ A calculation or a format writes a value:
 
 REST API: the field `usingAdvancedTemplate` of a mock response; a client that does not send it leaves the switch as it is. `POST /api/rest/core/template/try` with `{"template", "usingExpressions", "body", "queryParameters", "pathParameters", "headers", "url"}` gives `{"answer"}`, or 400 with the reason.
 
+### Callbacks
+
+Some services answer a request at once with "accepted" and send the result later, with a request of their own to the caller. A mock response can play that second step: it has **callbacks**, calls that the mock makes by itself after its answer. They are on the tab *Callbacks* of the page of a response (SOAP and REST). A response has none until somebody adds one, and is answered exactly as before.
+
+A callback has a method (`POST`, `PUT`, `PATCH`, `DELETE` or `GET`), a URL, headers, a body and a delay after the answer in milliseconds (up to one hour). A response has up to ten of them. The URL, the headers and the body are filled in from the request in the same way as the body of the response: with the expressions `${...}` when *Use Expression* is on, and as a template when *Advanced template* is on. So the callback can carry the id of the request that it belongs to:
+
+```
+URL      http://partner:8080/orders/{{jsonPath('$.orderId')}}/result
+Headers  Content-Type: application/json
+Body     {"orderId": "{{jsonPath('$.orderId')}}", "status": "DONE", "at": "{{now()}}"}
+```
+
+Callbacks go only to the hosts that the administrator of the server allows, so that a mock cannot be used to call anything on the network. `CASTLEMOCK_CALLBACK_HOSTS` is the list, with commas between the hosts:
+
+```
+CASTLEMOCK_CALLBACK_HOSTS=partner, test-system:8443, *.test.example.org
+```
+
+A name or an address allows that host on every port, `host:port` only that port, `*.domain` everything under the domain, and `*` alone every host. The list is empty by default, and then no callback is sent; the tab says so. A redirect in the answer to a callback is not followed.
+
+A callback is sent in the background and does not delay the answer of the mock. The delay counts from the moment the answer is ready, so with a delay of 0 the callback can reach the other side at the same time as the answer. A callback that still waits when the server stops is not sent.
+
+The result of each callback is shown in the event of the request, in the line *Callbacks*, and written to the log as one line: the status and the time, the error when the other side cannot be reached, or the reason why it was not sent. The event and the log show the URL without a user and password and without its query, and never the headers or the body.
+
+```
+POST http://partner:8080/orders/4711/result: status 200 in 35 ms
+POST http://other/result: not sent: the host other is not in the list of the hosts that callbacks may call (CASTLEMOCK_CALLBACK_HOSTS)
+```
+
+A callback that cannot be called (no URL, a URL that is not http or https, a delay out of range, a template that cannot be read) is refused when the response is saved, with its number and the reason. REST API: the field `callbacks` of a mock response, a list of `{"method", "url", "headers": [{"name", "value"}], "body", "delay"}`; a client that does not send the field leaves the callbacks as they are. `GET /api/rest/core/mock/settings` gives the allowed hosts as `callbackHosts`.
+
 ### Health check and metrics
 
 Two addresses for the monitoring answer without a sign-in:

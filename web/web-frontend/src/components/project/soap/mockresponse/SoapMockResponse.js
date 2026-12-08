@@ -29,6 +29,7 @@ import DeleteMockResponseModal from "./modal/DeleteMockResponseModal";
 import ValidateExpressionModal from "../../utility/modal/ValidateExpressionModal"
 import {AdvancedTemplateLine, TryTemplateModal, templateRefused} from "../../utility/AdvancedTemplate";
 import HeaderComponent from "../../utility/HeaderComponent";
+import CallbackComponent, {callbackRefused} from "../../utility/CallbackComponent";
 import XPathComponent from "../../utility/XPathComponent";
 import {mockResponseStatusFormatter} from "../utility/SoapFormatter";
 import {faTrash, faEdit, faCheckCircle} from "@fortawesome/free-solid-svg-icons";
@@ -61,10 +62,12 @@ class SoapMockResponse extends PureComponent {
             mockResponseId: this.props.match.params.mockResponseId,
             mockResponse: {
                 httpHeaders: [],
+                callbacks: [],
                 xpathExpressions: []
             },
             updateMockResponse: {
                 httpHeaders: [],
+                callbacks: [],
                 xpathExpressions: []
             }
         };
@@ -225,13 +228,19 @@ class SoapMockResponse extends PureComponent {
             .put(process.env.PUBLIC_URL + "/api/rest/soap/project/" + this.state.projectId + "/port/" + this.state.portId + "/operation/" + this.state.operationId + "/mockresponse/" + this.state.mockResponseId, this.state.updateMockResponse)
             .then(__ => {
                 // The saved response is checked against the WSDL: with a problem the page stays and shows it
-                this.setState({saved: (this.state.saved || 0) + 1, leaveAfterCheck: true, templateError: null});
+                this.setState({saved: (this.state.saved || 0) + 1, leaveAfterCheck: true, templateError: null, callbackError: null});
             })
             .catch(error => {
                 // An advanced template that cannot be read is not saved: the page stays and says why
                 const refused = templateRefused(error);
                 if (refused) {
                     this.setState({templateError: refused});
+                    return;
+                }
+                // Neither is a response with a callback that cannot be called
+                const callback = callbackRefused(error);
+                if (callback) {
+                    this.setState({callbackError: callback});
                     return;
                 }
                 validateErrorResponse(error)
@@ -303,6 +312,8 @@ class SoapMockResponse extends PureComponent {
                         </dl>
                         <AdvancedTemplateLine checked={this.state.updateMockResponse.usingAdvancedTemplate} onChange={this.setUsingAdvancedTemplate} error={this.state.templateError}/>
                     </div>
+                    {this.state.callbackError &&
+                        <div className="alert alert-danger" role="alert" id="callbackError">{this.state.callbackError}</div>}
                     <DefinitionProblems url={this.definitionUrl()} version={this.state.saved || 0} name="WSDL" onChecked={this.onDefinitionChecked}/>
                     <div>
                         <Tabs defaultActiveKey="body">
@@ -319,6 +330,12 @@ class SoapMockResponse extends PureComponent {
                             <Tab eventKey="xpath" title="XPath">
                                 <div className="response-section">
                                     <XPathComponent onXPathAdded={this.onXPathAdded} onXPathRemoved={this.onXPathRemoved} xpathExpressions={this.state.updateMockResponse.xpathExpressions}/>
+                                </div>
+                            </Tab>
+                            <Tab eventKey="callbacks" title={"Callbacks" + ((this.state.updateMockResponse.callbacks || []).length > 0 ? " (" + this.state.updateMockResponse.callbacks.length + ")" : "")}>
+                                <div className="response-section">
+                                    <CallbackComponent callbacks={this.state.updateMockResponse.callbacks}
+                                                       onChange={callbacks => this.setState({callbackError: null, updateMockResponse: {...this.state.updateMockResponse, callbacks: callbacks}})}/>
                                 </div>
                             </Tab>
                         </Tabs>

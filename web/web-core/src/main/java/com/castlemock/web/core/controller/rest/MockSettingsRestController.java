@@ -15,6 +15,7 @@
 
 package com.castlemock.web.core.controller.rest;
 
+import com.castlemock.web.core.callback.MockCallbacks;
 import java.util.Locale;
 import com.castlemock.web.core.access.ProjectAccess;
 import com.castlemock.web.core.fault.MockFaults;
@@ -65,6 +66,12 @@ public class MockSettingsRestController {
     private final ResponseChoiceCounter counter;
 
     private MockFaults mockFaults = new MockFaults();
+    private MockCallbacks mockCallbacks = new MockCallbacks();
+
+    @Autowired(required = false)
+    public void setMockCallbacks(final MockCallbacks mockCallbacks) {
+        this.mockCallbacks = mockCallbacks;
+    }
 
     @Autowired(required = false)
     public void setMockFaults(final MockFaults mockFaults) {
@@ -153,6 +160,7 @@ public class MockSettingsRestController {
     @RequestMapping(method = RequestMethod.GET, value = "/settings")
     public @ResponseBody ResponseEntity<Map<String, Object>> getMockSettings() {
         return ResponseEntity.ok(Map.of(
+                "callbackHosts", mockCallbacks.getHosts(),
                 "faultHeader", mockFaults.getHeader(),
                 "maxFaultSeconds", MockFaults.MAX_SECONDS,
                 "scenarioHeader", mockScenario.getHeader(),

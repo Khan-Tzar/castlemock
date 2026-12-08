@@ -97,6 +97,7 @@ public class SoapMockResponseRestController extends AbstractRestController {
                 .operationId(operationId)
                 .body(request.getBody())
                 .httpHeaders(request.getHttpHeaders())
+                .callbacks(request.getCallbacks())
                 .httpStatusCode(request.getHttpStatusCode())
                 .name(request.getName())
                 .status(request.getStatus())
@@ -128,6 +129,7 @@ public class SoapMockResponseRestController extends AbstractRestController {
                 .mockResponseId(responseId)
                 .body(request.getBody())
                 .httpHeaders(request.getHttpHeaders())
+                .callbacks(request.getCallbacks().orElse(null))
                 .httpStatusCode(request.getHttpStatusCode())
                 .name(request.getName())
                 .status(request.getStatus())
@@ -187,6 +189,12 @@ public class SoapMockResponseRestController extends AbstractRestController {
     /** A mock response whose advanced template cannot be read is not saved; the answer says the line and the reason */
     @org.springframework.web.bind.annotation.ExceptionHandler(com.castlemock.model.core.template.TemplateException.class)
     public ResponseEntity<java.util.Map<String, String>> templateRefused(final com.castlemock.model.core.template.TemplateException exception) {
+        return ResponseEntity.badRequest().body(java.util.Map.of("message", exception.getMessage()));
+    }
+
+    /** A mock response with a callback that cannot be saved is not saved; the answer says which callback and why */
+    @org.springframework.web.bind.annotation.ExceptionHandler(com.castlemock.model.core.callback.CallbackException.class)
+    public ResponseEntity<java.util.Map<String, String>> callbackRefused(final com.castlemock.model.core.callback.CallbackException exception) {
         return ResponseEntity.badRequest().body(java.util.Map.of("message", exception.getMessage()));
     }
 

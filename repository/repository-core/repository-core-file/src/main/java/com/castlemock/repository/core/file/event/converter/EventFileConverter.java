@@ -34,7 +34,8 @@ public final class EventFileConverter {
                 .caller(eventFile.getCaller())
                 .chosenBy(eventFile.getChosenBy())
                 .fault(eventFile.getFault())
-                .definition(eventFile.getDefinition());
+                .definition(eventFile.getDefinition())
+                .callbacks(eventFile.getCallbacks());
     }
 
 }

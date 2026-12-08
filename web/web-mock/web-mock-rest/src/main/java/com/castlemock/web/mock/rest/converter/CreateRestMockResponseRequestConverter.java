@@ -21,6 +21,7 @@ public final class CreateRestMockResponseRequestConverter {
                 .contentEncodings(request.getContentEncodings())
                 .headerQueries(request.getHeaderQueries())
                 .httpHeaders(request.getHttpHeaders())
+                .callbacks(request.getCallbacks())
                 .httpStatusCode(request.getHttpStatusCode()
                         .orElse(null))
                 .jsonPathExpressions(request.getJsonPathExpressions())

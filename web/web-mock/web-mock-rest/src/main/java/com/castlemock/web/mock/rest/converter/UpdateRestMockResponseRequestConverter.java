@@ -23,6 +23,7 @@ public final class UpdateRestMockResponseRequestConverter {
                 .contentEncodings(request.getContentEncodings())
                 .headerQueries(request.getHeaderQueries())
                 .httpHeaders(request.getHttpHeaders())
+                .callbacks(request.getCallbacks().orElse(null))
                 .httpStatusCode(request.getHttpStatusCode())
                 .jsonPathExpressions(request.getJsonPathExpressions())
                 .name(request.getName())

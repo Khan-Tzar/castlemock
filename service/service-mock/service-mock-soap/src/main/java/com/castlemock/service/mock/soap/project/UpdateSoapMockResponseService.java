@@ -16,6 +16,7 @@
 
 package com.castlemock.service.mock.soap.project;
 
+import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.template.ResponseTemplate;
 import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
@@ -54,6 +55,9 @@ public class UpdateSoapMockResponseService extends AbstractSoapProjectService im
                         .httpStatusCode(input.getHttpStatusCode())
                         .status(input.getStatus())
                         .httpHeaders(input.getHttpHeaders())
+                        // Like the switch: a client that does not send the callbacks leaves them as they are
+                        .callbacks(MockCallback.checked(input.getCallbacks().orElseGet(mockResponse::getCallbacks),
+                                input.getUsingAdvancedTemplate().or(mockResponse::getUsingAdvancedTemplate).orElse(false)))
                         .usingExpressions(input.getUsingExpressions()
                                 .orElse(false))
                         // A client that does not send the switch leaves it as it is; a template that cannot be read is refused

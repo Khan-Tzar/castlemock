@@ -16,6 +16,7 @@
 
 package com.castlemock.model.mock.rest.domain;
 
+import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.http.HttpContentEncoding;
 import com.castlemock.model.core.http.HttpHeader;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -70,6 +71,9 @@ public class RestMockResponse {
     @XmlElementWrapper(name = "httpHeaders")
     @XmlElement(name = "httpHeader")
     private final List<HttpHeader> httpHeaders;
+    @XmlElementWrapper(name = "callbacks")
+    @XmlElement(name = "callback")
+    private final List<MockCallback> callbacks;
 
     @XmlElementWrapper(name = "contentEncodings")
     @XmlElement(name = "contentEncoding")
@@ -102,6 +106,7 @@ public class RestMockResponse {
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.body = builder.body;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
+        this.callbacks = Optional.ofNullable(builder.callbacks).orElseGet(List::of);
         this.contentEncodings = Optional.ofNullable(builder.contentEncodings).orElseGet(List::of);
         this.parameterQueries = Optional.ofNullable(builder.parameterQueries).orElseGet(List::of);
         this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions).orElseGet(List::of);
@@ -143,6 +148,12 @@ public class RestMockResponse {
 
     public List<HttpHeader> getHttpHeaders() {
         return Optional.ofNullable(httpHeaders)
+                .map(List::copyOf)
+                .orElseGet(List::of);
+    }
+
+    public List<MockCallback> getCallbacks() {
+        return Optional.ofNullable(callbacks)
                 .map(List::copyOf)
                 .orElseGet(List::of);
     }
@@ -189,7 +200,7 @@ public class RestMockResponse {
                 Objects.equals(methodId, that.methodId) &&
                 Objects.equals(httpStatusCode, that.httpStatusCode) &&
                 status == that.status &&
-                Objects.equals(httpHeaders, that.httpHeaders) &&
+                Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(callbacks, that.callbacks) &&
                 Objects.equals(contentEncodings, that.contentEncodings) &&
                 Objects.equals(parameterQueries, that.parameterQueries) &&
                 Objects.equals(xpathExpressions, that.xpathExpressions) &&
@@ -199,7 +210,7 @@ public class RestMockResponse {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, body, methodId, httpStatusCode, status, usingExpressions, usingAdvancedTemplate, httpHeaders, contentEncodings, parameterQueries, xpathExpressions, jsonPathExpressions, headerQueries);
+        return Objects.hash(id, name, body, methodId, httpStatusCode, status, usingExpressions, usingAdvancedTemplate, httpHeaders, callbacks, contentEncodings, parameterQueries, xpathExpressions, jsonPathExpressions, headerQueries);
     }
 
     @Override
@@ -214,6 +225,7 @@ public class RestMockResponse {
                 ", usingExpressions=" + usingExpressions +
                 ", usingAdvancedTemplate=" + usingAdvancedTemplate +
                 ", httpHeaders=" + httpHeaders +
+                ", callbacks=" + callbacks +
                 ", contentEncodings=" + contentEncodings +
                 ", parameterQueries=" + parameterQueries +
                 ", xpathExpressions=" + xpathExpressions +
@@ -240,6 +252,7 @@ public class RestMockResponse {
                         .map(HttpHeader.Builder::build)
                         .collect(Collectors.toList()))
                         .orElse(null))
+                .callbacks(callbacks)
                 .contentEncodings(Optional.ofNullable(contentEncodings)
                         .map(ArrayList::new)
                         .orElse(null))
@@ -288,6 +301,7 @@ public class RestMockResponse {
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
+        private List<MockCallback> callbacks;
         private List<HttpContentEncoding> contentEncodings;
         private List<RestParameterQuery> parameterQueries;
         private List<RestXPathExpression> xpathExpressions;
@@ -339,6 +353,11 @@ public class RestMockResponse {
 
         public Builder httpHeaders(final List<HttpHeader> httpHeaders) {
             this.httpHeaders = httpHeaders;
+            return this;
+        }
+
+        public Builder callbacks(final List<MockCallback> callbacks) {
+            this.callbacks = callbacks;
             return this;
         }
 

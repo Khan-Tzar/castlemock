@@ -16,6 +16,7 @@
 
 package com.castlemock.repository.soap.file.project.model;
 
+import com.castlemock.repository.core.file.http.model.MockCallbackFile;
 import com.castlemock.model.core.Saveable;
 import com.castlemock.model.core.http.HttpContentEncoding;
 import com.castlemock.model.mock.soap.domain.SoapMockResponseStatus;
@@ -56,6 +57,9 @@ public class SoapMockResponseFile implements Saveable<String> {
     @XmlElementWrapper(name = "httpHeaders")
     @XmlElement(name = "httpHeader")
     private List<HttpHeaderFile> httpHeaders;
+    @XmlElementWrapper(name = "callbacks")
+    @XmlElement(name = "callback")
+    private List<MockCallbackFile> callbacks;
     @XmlElementWrapper(name = "contentEncodings")
     @XmlElement(name = "contentEncoding")
     private List<HttpContentEncoding> contentEncodings;
@@ -78,6 +82,7 @@ public class SoapMockResponseFile implements Saveable<String> {
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders)
                 .orElseGet(List::of);
+        this.callbacks = builder.callbacks;
         this.contentEncodings = Optional.ofNullable(builder.contentEncodings)
                 .orElseGet(List::of);
         this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions)
@@ -121,6 +126,12 @@ public class SoapMockResponseFile implements Saveable<String> {
         return httpHeaders;
     }
 
+    public List<MockCallbackFile> getCallbacks() {
+        return Optional.ofNullable(callbacks)
+                .map(List::copyOf)
+                .orElseGet(List::of);
+    }
+
     public List<HttpContentEncoding> getContentEncodings() {
         return contentEncodings;
     }
@@ -158,6 +169,7 @@ public class SoapMockResponseFile implements Saveable<String> {
         private Boolean usingExpressions;
         private Boolean usingAdvancedTemplate;
         private List<HttpHeaderFile> httpHeaders;
+        private List<MockCallbackFile> callbacks;
         private List<HttpContentEncoding> contentEncodings;
         private List<SoapXPathExpressionFile> xpathExpressions;
 
@@ -206,6 +218,11 @@ public class SoapMockResponseFile implements Saveable<String> {
 
         public Builder httpHeaders(final List<HttpHeaderFile> httpHeaders) {
             this.httpHeaders = httpHeaders;
+            return this;
+        }
+
+        public Builder callbacks(final List<MockCallbackFile> callbacks) {
+            this.callbacks = callbacks;
             return this;
         }
 
