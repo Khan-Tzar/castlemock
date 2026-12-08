@@ -34,6 +34,8 @@ public final class SoapMockResponseConverter {
                 .body(soapMockResponse.getBody())
                 .usingExpressions(soapMockResponse.getUsingExpressions()
                         .orElse(null))
+                .usingAdvancedTemplate(soapMockResponse.getUsingAdvancedTemplate()
+                        .orElse(null))
                 .status(soapMockResponse.getStatus())
                 .operationId(soapMockResponse.getOperationId())
                 .contentEncodings(soapMockResponse.getContentEncodings())

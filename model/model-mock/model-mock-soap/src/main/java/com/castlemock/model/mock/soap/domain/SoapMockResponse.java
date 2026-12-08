@@ -62,6 +62,9 @@ public class SoapMockResponse {
     @XmlElement
     private final Boolean usingExpressions;
 
+    @XmlElement
+    private final Boolean usingAdvancedTemplate;
+
     @XmlElementWrapper(name = "httpHeaders")
     @XmlElement(name = "httpHeader")
     private final List<HttpHeader> httpHeaders;
@@ -82,6 +85,7 @@ public class SoapMockResponse {
         this.status = Objects.requireNonNull(builder.status, "status");
         this.httpStatusCode = Objects.requireNonNull(builder.httpStatusCode, "httpStatusCode");
         this.usingExpressions = builder.usingExpressions;
+        this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.contentEncodings = Optional.ofNullable(builder.contentEncodings).orElseGet(List::of);
         this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions).orElseGet(List::of);
@@ -116,6 +120,10 @@ public class SoapMockResponse {
         return Optional.ofNullable(usingExpressions);
     }
 
+    public Optional<Boolean> getUsingAdvancedTemplate() {
+        return Optional.ofNullable(usingAdvancedTemplate);
+    }
+
 
     public List<HttpHeader> getHttpHeaders() {
         return Optional.ofNullable(httpHeaders)
@@ -146,6 +154,7 @@ public class SoapMockResponse {
                 .status(status)
                 .httpStatusCode(httpStatusCode)
                 .usingExpressions(usingExpressions)
+                .usingAdvancedTemplate(usingAdvancedTemplate)
                 .httpHeaders(Optional.ofNullable(httpHeaders)
                         .map(headers -> headers
                                 .stream()
@@ -174,7 +183,7 @@ public class SoapMockResponse {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         SoapMockResponse that = (SoapMockResponse) o;
-        return usingExpressions == that.usingExpressions && Objects.equals(id, that.id)
+        return usingExpressions == that.usingExpressions && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate) && Objects.equals(id, that.id)
                 && Objects.equals(name, that.name) && Objects.equals(body, that.body)
                 && Objects.equals(operationId, that.operationId) && status == that.status
                 && Objects.equals(httpStatusCode, that.httpStatusCode) && Objects.equals(httpHeaders, that.httpHeaders)
@@ -184,7 +193,7 @@ public class SoapMockResponse {
     @Override
     public int hashCode() {
         return Objects.hash(id, name, body, operationId, status, httpStatusCode,
-                usingExpressions, httpHeaders, contentEncodings, xpathExpressions);
+                usingExpressions, usingAdvancedTemplate, httpHeaders, contentEncodings, xpathExpressions);
     }
 
     @Override
@@ -197,6 +206,7 @@ public class SoapMockResponse {
                 ", status=" + status +
                 ", httpStatusCode=" + httpStatusCode +
                 ", usingExpressions=" + usingExpressions +
+                ", usingAdvancedTemplate=" + usingAdvancedTemplate +
                 ", httpHeaders=" + httpHeaders +
                 ", contentEncodings=" + contentEncodings +
                 ", xpathExpressions=" + xpathExpressions +
@@ -212,6 +222,7 @@ public class SoapMockResponse {
         private SoapMockResponseStatus status;
         private Integer httpStatusCode;
         private Boolean usingExpressions;
+        private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
         private List<HttpContentEncoding> contentEncodings;
         private List<SoapXPathExpression> xpathExpressions;
@@ -251,6 +262,11 @@ public class SoapMockResponse {
 
         public Builder usingExpressions(final Boolean usingExpressions) {
             this.usingExpressions = usingExpressions;
+            return this;
+        }
+
+        public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
+            this.usingAdvancedTemplate = usingAdvancedTemplate;
             return this;
         }
 

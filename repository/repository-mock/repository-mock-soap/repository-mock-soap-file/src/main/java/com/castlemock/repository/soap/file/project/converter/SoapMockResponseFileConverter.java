@@ -33,6 +33,7 @@ public final class SoapMockResponseFileConverter {
                 .id(soapMockResponseFile.getId())
                 .body(soapMockResponseFile.getBody())
                 .usingExpressions(soapMockResponseFile.getUsingExpressions())
+                .usingAdvancedTemplate(soapMockResponseFile.getUsingAdvancedTemplate())
                 .status(soapMockResponseFile.getStatus())
                 .operationId(soapMockResponseFile.getOperationId())
                 .contentEncodings(soapMockResponseFile.getContentEncodings())

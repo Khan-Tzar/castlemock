@@ -44,6 +44,7 @@ public final class CreateRestMockResponseInput implements Input {
     private final Integer httpStatusCode;
     private final RestMockResponseStatus status;
     private final Boolean usingExpressions;
+    private final Boolean usingAdvancedTemplate;
     private final List<HttpHeader> httpHeaders;
     private final List<HttpContentEncoding> contentEncodings;
     private final List<RestParameterQuery> parameterQueries;
@@ -61,6 +62,7 @@ public final class CreateRestMockResponseInput implements Input {
         this.httpStatusCode = builder.httpStatusCode;
         this.status = builder.status;
         this.usingExpressions = builder.usingExpressions;
+        this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = builder.httpHeaders;
         this.contentEncodings = builder.contentEncodings;
         this.parameterQueries = builder.parameterQueries;
@@ -103,6 +105,10 @@ public final class CreateRestMockResponseInput implements Input {
 
     public Optional<Boolean> getUsingExpressions() {
         return Optional.ofNullable(usingExpressions);
+    }
+
+    public Optional<Boolean> getUsingAdvancedTemplate() {
+        return Optional.ofNullable(usingAdvancedTemplate);
     }
 
     public List<HttpHeader> getHttpHeaders() {
@@ -150,7 +156,7 @@ public final class CreateRestMockResponseInput implements Input {
                 Objects.equals(resourceId, that.resourceId) && Objects.equals(methodId, that.methodId) &&
                 Objects.equals(name, that.name) && Objects.equals(body, that.body) &&
                 Objects.equals(httpStatusCode, that.httpStatusCode) && status == that.status &&
-                Objects.equals(usingExpressions, that.usingExpressions) && Objects.equals(httpHeaders, that.httpHeaders) &&
+                Objects.equals(usingExpressions, that.usingExpressions) && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate) && Objects.equals(httpHeaders, that.httpHeaders) &&
                 Objects.equals(contentEncodings, that.contentEncodings) && Objects.equals(parameterQueries, that.parameterQueries) &&
                 Objects.equals(xpathExpressions, that.xpathExpressions) && Objects.equals(jsonPathExpressions, that.jsonPathExpressions) &&
                 Objects.equals(headerQueries, that.headerQueries);
@@ -159,7 +165,7 @@ public final class CreateRestMockResponseInput implements Input {
     @Override
     public int hashCode() {
         return Objects.hash(projectId, applicationId, resourceId, methodId, name, body,
-                httpStatusCode, status, usingExpressions, httpHeaders, contentEncodings,
+                httpStatusCode, status, usingExpressions, usingAdvancedTemplate, httpHeaders, contentEncodings,
                 parameterQueries, xpathExpressions, jsonPathExpressions, headerQueries);
     }
 
@@ -175,6 +181,7 @@ public final class CreateRestMockResponseInput implements Input {
                 ", httpStatusCode=" + httpStatusCode +
                 ", status=" + status +
                 ", usingExpressions=" + usingExpressions +
+                ", usingAdvancedTemplate=" + usingAdvancedTemplate +
                 ", httpHeaders=" + httpHeaders +
                 ", contentEncodings=" + contentEncodings +
                 ", parameterQueries=" + parameterQueries +
@@ -198,6 +205,7 @@ public final class CreateRestMockResponseInput implements Input {
         private Integer httpStatusCode;
         private RestMockResponseStatus status;
         private Boolean usingExpressions;
+        private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
         private List<HttpContentEncoding> contentEncodings;
         private List<RestParameterQuery> parameterQueries;
@@ -250,6 +258,11 @@ public final class CreateRestMockResponseInput implements Input {
 
         public Builder usingExpressions(final Boolean usingExpressions) {
             this.usingExpressions = usingExpressions;
+            return this;
+        }
+
+        public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
+            this.usingAdvancedTemplate = usingAdvancedTemplate;
             return this;
         }
 

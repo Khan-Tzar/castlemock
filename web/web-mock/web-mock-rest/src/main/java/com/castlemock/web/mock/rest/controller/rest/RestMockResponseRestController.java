@@ -186,4 +186,10 @@ public class RestMockResponseRestController extends AbstractRestController {
         return ResponseEntity.ok().build();
     }
 
+    /** A mock response whose advanced template cannot be read is not saved; the answer says the line and the reason */
+    @org.springframework.web.bind.annotation.ExceptionHandler(com.castlemock.model.core.template.TemplateException.class)
+    public ResponseEntity<java.util.Map<String, String>> templateRefused(final com.castlemock.model.core.template.TemplateException exception) {
+        return ResponseEntity.badRequest().body(java.util.Map.of("message", exception.getMessage()));
+    }
+
 }

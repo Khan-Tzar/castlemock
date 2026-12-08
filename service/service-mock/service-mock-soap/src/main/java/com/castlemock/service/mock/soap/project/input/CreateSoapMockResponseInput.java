@@ -43,6 +43,7 @@ public final class CreateSoapMockResponseInput implements Input {
     private final List<SoapXPathExpression> xpathExpressions;
 
     private final Boolean usingExpressions;
+    private final Boolean usingAdvancedTemplate;
 
 
     private CreateSoapMockResponseInput(final Builder builder) {
@@ -56,6 +57,7 @@ public final class CreateSoapMockResponseInput implements Input {
         this.xpathExpressions = builder.xpathExpressions;
         this.body = builder.body;
         this.usingExpressions = builder.usingExpressions;
+        this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
     }
 
     public String getProjectId() {
@@ -90,6 +92,10 @@ public final class CreateSoapMockResponseInput implements Input {
         return Optional.ofNullable(usingExpressions);
     }
 
+    public Optional<Boolean> getUsingAdvancedTemplate() {
+        return Optional.ofNullable(usingAdvancedTemplate);
+    }
+
     public List<HttpHeader> getHttpHeaders() {
         return Optional.ofNullable(httpHeaders)
                 .map(List::copyOf)
@@ -107,13 +113,13 @@ public final class CreateSoapMockResponseInput implements Input {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         final CreateSoapMockResponseInput that = (CreateSoapMockResponseInput) o;
-        return Objects.equals(projectId, that.projectId) && Objects.equals(portId, that.portId) && Objects.equals(operationId, that.operationId) && Objects.equals(name, that.name) && status == that.status && Objects.equals(body, that.body) && Objects.equals(httpStatusCode, that.httpStatusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(xpathExpressions, that.xpathExpressions) && Objects.equals(usingExpressions, that.usingExpressions);
+        return Objects.equals(projectId, that.projectId) && Objects.equals(portId, that.portId) && Objects.equals(operationId, that.operationId) && Objects.equals(name, that.name) && status == that.status && Objects.equals(body, that.body) && Objects.equals(httpStatusCode, that.httpStatusCode) && Objects.equals(httpHeaders, that.httpHeaders) && Objects.equals(xpathExpressions, that.xpathExpressions) && Objects.equals(usingExpressions, that.usingExpressions) && Objects.equals(usingAdvancedTemplate, that.usingAdvancedTemplate);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(projectId, portId, operationId, name, status, body,
-                httpStatusCode, httpHeaders, xpathExpressions, usingExpressions);
+                httpStatusCode, httpHeaders, xpathExpressions, usingExpressions, usingAdvancedTemplate);
     }
 
     @Override
@@ -129,6 +135,7 @@ public final class CreateSoapMockResponseInput implements Input {
                 ", httpHeaders=" + httpHeaders +
                 ", xpathExpressions=" + xpathExpressions +
                 ", usingExpressions=" + usingExpressions +
+                ", usingAdvancedTemplate=" + usingAdvancedTemplate +
                 '}';
     }
 
@@ -145,6 +152,7 @@ public final class CreateSoapMockResponseInput implements Input {
         private SoapMockResponseStatus status;
         private Integer httpStatusCode;
         private Boolean usingExpressions;
+        private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
         private List<SoapXPathExpression> xpathExpressions;
 
@@ -189,6 +197,11 @@ public final class CreateSoapMockResponseInput implements Input {
 
         public Builder usingExpressions(final Boolean usingExpressions) {
             this.usingExpressions = usingExpressions;
+            return this;
+        }
+
+        public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
+            this.usingAdvancedTemplate = usingAdvancedTemplate;
             return this;
         }
 

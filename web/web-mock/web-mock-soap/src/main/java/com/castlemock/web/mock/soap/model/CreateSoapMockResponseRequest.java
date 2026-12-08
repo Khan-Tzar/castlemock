@@ -43,6 +43,7 @@ public class CreateSoapMockResponseRequest {
     private final SoapMockResponseStatus status;
     private final Integer httpStatusCode;
     private final Boolean usingExpressions;
+    private final Boolean usingAdvancedTemplate;
     private final List<HttpHeader> httpHeaders;
     private final List<SoapXPathExpression> xpathExpressions;
 
@@ -52,6 +53,7 @@ public class CreateSoapMockResponseRequest {
         this.body = builder.body;
         this.httpStatusCode = builder.httpStatusCode;
         this.usingExpressions = builder.usingExpressions;
+        this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions).orElseGet(List::of);
     }
@@ -74,6 +76,10 @@ public class CreateSoapMockResponseRequest {
 
     public Boolean getUsingExpressions() {
         return usingExpressions;
+    }
+
+    public Boolean getUsingAdvancedTemplate() {
+        return usingAdvancedTemplate;
     }
 
     public List<HttpHeader> getHttpHeaders() {
@@ -100,6 +106,7 @@ public class CreateSoapMockResponseRequest {
         private SoapMockResponseStatus status;
         private Integer httpStatusCode;
         private Boolean usingExpressions;
+        private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
         private List<SoapXPathExpression> xpathExpressions;
 
@@ -128,6 +135,11 @@ public class CreateSoapMockResponseRequest {
 
         public Builder usingExpressions(final Boolean usingExpressions) {
             this.usingExpressions = usingExpressions;
+            return this;
+        }
+
+        public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
+            this.usingAdvancedTemplate = usingAdvancedTemplate;
             return this;
         }
 

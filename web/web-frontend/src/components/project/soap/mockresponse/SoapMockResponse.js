@@ -27,6 +27,7 @@ import Tab from 'react-bootstrap/Tab'
 import validateErrorResponse from "../../../../utility/HttpResponseValidator";
 import DeleteMockResponseModal from "./modal/DeleteMockResponseModal";
 import ValidateExpressionModal from "../../utility/modal/ValidateExpressionModal"
+import {AdvancedTemplateLine, TryTemplateModal, templateRefused} from "../../utility/AdvancedTemplate";
 import HeaderComponent from "../../utility/HeaderComponent";
 import XPathComponent from "../../utility/XPathComponent";
 import {mockResponseStatusFormatter} from "../utility/SoapFormatter";
@@ -46,6 +47,7 @@ class SoapMockResponse extends PureComponent {
         this.setHttpStatusCode = this.setHttpStatusCode.bind(this);
         this.setStatus = this.setStatus.bind(this);
         this.setUsingExpression = this.setUsingExpression.bind(this);
+        this.setUsingAdvancedTemplate = this.setUsingAdvancedTemplate.bind(this);
         this.setBody = this.setBody.bind(this);
         this.onHeaderAdded = this.onHeaderAdded.bind(this);
         this.onHeaderRemoved = this.onHeaderRemoved.bind(this);
@@ -152,6 +154,16 @@ class SoapMockResponse extends PureComponent {
         });
     }
 
+    setUsingAdvancedTemplate(source) {
+        this.setState({
+            templateError: null,
+            updateMockResponse: {
+                ...this.state.updateMockResponse,
+                usingAdvancedTemplate: source.target.checked
+            }
+        });
+    }
+
     setBody(source) {
         this.setState({
             updateMockResponse: {
@@ -213,9 +225,15 @@ class SoapMockResponse extends PureComponent {
             .put(process.env.PUBLIC_URL + "/api/rest/soap/project/" + this.state.projectId + "/port/" + this.state.portId + "/operation/" + this.state.operationId + "/mockresponse/" + this.state.mockResponseId, this.state.updateMockResponse)
             .then(__ => {
                 // The saved response is checked against the WSDL: with a problem the page stays and shows it
-                this.setState({saved: (this.state.saved || 0) + 1, leaveAfterCheck: true});
+                this.setState({saved: (this.state.saved || 0) + 1, leaveAfterCheck: true, templateError: null});
             })
             .catch(error => {
+                // An advanced template that cannot be read is not saved: the page stays and says why
+                const refused = templateRefused(error);
+                if (refused) {
+                    this.setState({templateError: refused});
+                    return;
+                }
                 validateErrorResponse(error)
             });
     }
@@ -255,6 +273,7 @@ class SoapMockResponse extends PureComponent {
                             <h1>Mock Response: {this.state.mockResponse.name}</h1>
                         </div>
                         <div className="menu" align="right">
+                            {this.state.updateMockResponse.usingAdvancedTemplate && <button className="btn btn-success menu-button" id="tryTemplateOpen" data-toggle="modal" data-target="#tryTemplateModal"><FontAwesomeIcon icon={faCheckCircle} className="button-icon"/><span>Try the template</span></button>}
                             <button className="btn btn-success demo-button-disabled menu-button" data-toggle="modal" data-target="#validateExpressionModal"><FontAwesomeIcon icon={faCheckCircle} className="button-icon"/><span>Validate expression</span></button>
                             <button className="btn btn-danger demo-button-disabled menu-button" data-toggle="modal" data-target="#deleteMockResponseModal"><FontAwesomeIcon icon={faTrash} className="button-icon"/><span>Delete mock response</span></button>
                         </div>
@@ -282,6 +301,7 @@ class SoapMockResponse extends PureComponent {
                             <dt className="col-sm-3 content-title">Use Expression</dt>
                             <dd className="col-sm-9"><input type="checkbox" checked={this.state.updateMockResponse.usingExpressions} onChange={this.setUsingExpression}/></dd>
                         </dl>
+                        <AdvancedTemplateLine checked={this.state.updateMockResponse.usingAdvancedTemplate} onChange={this.setUsingAdvancedTemplate} error={this.state.templateError}/>
                     </div>
                     <DefinitionProblems url={this.definitionUrl()} version={this.state.saved || 0} name="WSDL" onChecked={this.onDefinitionChecked}/>
                     <div>
@@ -312,6 +332,7 @@ class SoapMockResponse extends PureComponent {
 
                 <DeleteMockResponseModal projectId={this.state.projectId} portId={this.state.portId} operationId={this.state.operationId} mockResponseId={this.state.mockResponseId}/>
                 <ValidateExpressionModal />
+                <TryTemplateModal kind="soap" template={this.state.updateMockResponse.body} usingExpressions={this.state.updateMockResponse.usingExpressions}/>
             </div>
         )
     }

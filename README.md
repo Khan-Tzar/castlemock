@@ -479,6 +479,49 @@ When the requests of a test carry their own test data (a customer number, an ord
 
 REST API: `POST .../operation/{operationId}/rule` (SOAP) or `POST .../method/{methodId}/rule` (REST) with `{"source": "XPATH" | "JSON_PATH" | "QUERY_PARAMETER", "path", "label", "value", "mockResponseId"}`, and `DELETE .../rule/{ruleId}`.
 
+### Advanced templates
+
+A mock response can give a different body for different requests without a mock response of its own for every case. Switch on **Advanced template** on the page of the response; the body is then read as a template with tags between `{{` and `}}`. The switch is off for every existing response, and a response without it is answered exactly as before, also when its body contains `{{`.
+
+A condition gives a part of the body only when it is met:
+
+```
+<status>{{if xpath('/Envelope/Body/getCustomer/ksvnumber') == '4711'}}BLOCKED{{else if number(xpath('//amount')) > 1000}}CHECK{{else}}OK{{end}}</status>
+```
+
+A loop repeats a part for every element of a list in the request, with the values of that element:
+
+```
+<lines>
+  {{for line, n in xpathList('/Envelope/Body/order/line')}}
+  <line number="{{n}}">
+    <article>{{xpath(line, 'article')}}</article>
+    <total>{{round(xpath(line, 'quantity') * xpath(line, 'price'), 2)}}</total>
+  </line>
+  {{end}}
+</lines>
+```
+
+A calculation or a format writes a value:
+
+```
+{"dueDate": "{{formatDate(addDays(jsonPath('$.order.date'), 14), 'dd.MM.yyyy')}}", "total": "{{formatNumber(jsonPath('$.order.net') * 1.2, '#,##0.00')}}"}
+```
+
+- **Tags.** `{{if condition}}`, `{{else if condition}}`, `{{else}}`, `{{for item in list}}` or `{{for item, number in list}}` (the number counts from 1), `{{end}}`, `{{expression}}` and the comment `{{! text}}`. A tag of a condition, loop or comment that stands alone on its line leaves no empty line. To write `{{` itself: `{{'{{'}}`.
+- **Values of the request.** `xpath('path')`, `jsonPath('path')`, `query('name')`, `pathParameter('name')`, `header('name')`, `url()`, `body()`. A list for a loop: `xpathList('path')`, `jsonPathList('path')`. Inside a loop a value of the element: `xpath(item, 'path')`, `jsonPath(item, '$.path')`, or `{{item}}` when the element is a value itself. An XPath is written without namespaces and prefixes: `/Envelope/Body/order`. A value that the request does not have is empty.
+- **Conditions.** `==`, `!=`, `>`, `<`, `>=`, `<=`, `and`, `or`, `not`, brackets, and `empty(value)`, `matches(value, 'pattern')` (a regular expression for the whole value), `contains`, `startsWith`, `endsWith`. Two values are compared as numbers when both are written as numbers, otherwise as texts; dates in the form `2026-12-31` compare by time. With `==` and `!=` a text is only a number when the other side is one: `xpath('//id') == '0042'` is not met by `42`, `xpath('//id') == 42` is.
+- **Numbers.** `+`, `-`, `*`, `/`, `number(value)`, `round(value, digits)`, `formatNumber(value, '#,##0.00')` with an optional language as third value (`'de'` gives `1.234,50`).
+- **Dates.** `today()`, `now()`, `date(text, 'dd/MM/yyyy')` for a date that is not in the ISO form, `addDays`, `addMonths`, `addYears`, `addHours`, `addMinutes` (a negative number goes back), `formatDate(date, 'dd.MM.yyyy')` with an optional language.
+- **Text.** `concat(a, b, ...)`, `upper`, `lower`, `trim`, `length`, `substring(value, start, length)` (the first character is 1), `default(value, other)`, `count(list)`, `escapeXml(value)`, `escapeJson(value)`. A value of the request is written as it is: use `escapeXml` or `escapeJson` when it can contain `<`, `&` or `"`.
+- **The expressions `${...}`** keep working when *Use Expression* is on as well: in the text outside the tags, also inside a condition or a loop, where they are answered again in every round.
+- **A template that cannot be read** is not saved: the page says the line and the reason, for example `line 4: the if of this line has no {{end}}`. Every function, every name of a loop and every path that is written out is checked then.
+- **A request that the template cannot answer** (its body is not XML, a value is not a number or a date) gets the status 500 with the line and the reason as text, for a SOAP mock as a SOAP fault, and the log gets one WARN line.
+- **Try the template** on the page of the response shows the answer of the body as it is in the page for a request that you paste, without a save and without a call of the mock.
+- **Limits.** The loops of one answer make at most 10 000 rounds together, and one answer is at most 10 MB.
+
+REST API: the field `usingAdvancedTemplate` of a mock response; a client that does not send it leaves the switch as it is. `POST /api/rest/core/template/try` with `{"template", "usingExpressions", "body", "queryParameters", "pathParameters", "headers", "url"}` gives `{"answer"}`, or 400 with the reason.
+
 ### Health check and metrics
 
 Two addresses for the monitoring answer without a sign-in:

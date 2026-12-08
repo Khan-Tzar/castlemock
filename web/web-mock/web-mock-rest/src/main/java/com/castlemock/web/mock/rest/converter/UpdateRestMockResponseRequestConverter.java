@@ -30,6 +30,8 @@ public final class UpdateRestMockResponseRequestConverter {
                 .status(request.getStatus())
                 .usingExpressions(request.getUsingExpressions()
                         .orElse(null))
+                .usingAdvancedTemplate(request.getUsingAdvancedTemplate()
+                        .orElse(null))
                 .xpathExpressions(request.getXpathExpressions())
                 .build();
     }

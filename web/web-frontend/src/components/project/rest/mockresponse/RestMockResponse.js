@@ -30,6 +30,7 @@ import XPathComponent from "../../utility/XPathComponent";
 import {mockResponseStatusFormatter} from "../utility/RestFormatter";
 import {isOnlyReader} from "../../../../utility/AuthorizeUtility";
 import ValidateExpressionModal from "../../utility/modal/ValidateExpressionModal"
+import {AdvancedTemplateLine, TryTemplateModal, templateRefused} from "../../utility/AdvancedTemplate";
 import AuthenticationContext from "../../../../context/AuthenticationContext";
 import {faEdit, faTrash, faCheckCircle} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
@@ -49,6 +50,7 @@ class RestMockResponse extends PureComponent {
         this.setHttpStatusCode = this.setHttpStatusCode.bind(this);
         this.setStatus = this.setStatus.bind(this);
         this.setUsingExpression = this.setUsingExpression.bind(this);
+        this.setUsingAdvancedTemplate = this.setUsingAdvancedTemplate.bind(this);
         this.setBody = this.setBody.bind(this);
         this.onHeaderAdded = this.onHeaderAdded.bind(this);
         this.onHeaderRemoved = this.onHeaderRemoved.bind(this);
@@ -239,6 +241,16 @@ class RestMockResponse extends PureComponent {
         });
     }
 
+    setUsingAdvancedTemplate(source) {
+        this.setState({
+            templateError: null,
+            updateMockResponse: {
+                ...this.state.updateMockResponse,
+                usingAdvancedTemplate: source.target.checked
+            }
+        });
+    }
+
     setBody(source) {
         this.setState({
             updateMockResponse: {
@@ -263,9 +275,15 @@ class RestMockResponse extends PureComponent {
             .put(process.env.PUBLIC_URL + "/api/rest/rest/project/" + this.state.projectId + "/application/" + this.state.applicationId + "/resource/" + this.state.resourceId + "/method/" + this.state.methodId + "/mockresponse/" + this.state.mockResponseId, this.state.updateMockResponse)
             .then(__ => {
                 // The saved response is checked against the definition: with a problem the page stays and shows it
-                this.setState({saved: (this.state.saved || 0) + 1, leaveAfterCheck: true});
+                this.setState({saved: (this.state.saved || 0) + 1, leaveAfterCheck: true, templateError: null});
             })
             .catch(error => {
+                // An advanced template that cannot be read is not saved: the page stays and says why
+                const refused = templateRefused(error);
+                if (refused) {
+                    this.setState({templateError: refused});
+                    return;
+                }
                 validateErrorResponse(error)
             });
     }
@@ -323,6 +341,7 @@ class RestMockResponse extends PureComponent {
                         <AuthenticationContext.Consumer>
                             {context => (
                                 <div className="menu" align="right">
+                                    {this.state.updateMockResponse.usingAdvancedTemplate && <button className="btn btn-success menu-button" id="tryTemplateOpen" data-toggle="modal" data-target="#tryTemplateModal"><FontAwesomeIcon icon={faCheckCircle} className="button-icon"/><span>Try the template</span></button>}
                                     <button className="btn btn-success demo-button-disabled menu-button" data-toggle="modal" data-target="#validateExpressionModal"><FontAwesomeIcon icon={faCheckCircle} className="button-icon"/><span>Validate expression</span></button>
                                     <button className="btn btn-danger demo-button-disabled menu-button" data-toggle="modal" data-target="#deleteMockResponseModal" disabled={isOnlyReader(context.authentication.role)}><FontAwesomeIcon icon={faTrash} className="button-icon"/><span>Delete mock response</span></button>
                                 </div>
@@ -352,6 +371,7 @@ class RestMockResponse extends PureComponent {
                             <dt className="col-sm-3 content-title">Use Expression</dt>
                             <dd className="col-sm-9"><input type="checkbox" checked={this.state.updateMockResponse.usingExpressions} onChange={this.setUsingExpression}/></dd>
                         </dl>
+                        <AdvancedTemplateLine checked={this.state.updateMockResponse.usingAdvancedTemplate} onChange={this.setUsingAdvancedTemplate} error={this.state.templateError}/>
                     </div>
                     <DefinitionProblems url={this.definitionUrl()} version={this.state.saved || 0} name="definition" onChecked={this.onDefinitionChecked}/>
                     <div>
@@ -401,6 +421,7 @@ class RestMockResponse extends PureComponent {
 
                 <DeleteMockResponseModal projectId={this.state.projectId} portId={this.state.portId} operationId={this.state.operationId} mockResponseId={this.state.mockResponseId}/>
                 <ValidateExpressionModal />
+                <TryTemplateModal kind="rest" template={this.state.updateMockResponse.body} usingExpressions={this.state.updateMockResponse.usingExpressions}/>
             </div>
         )
     }

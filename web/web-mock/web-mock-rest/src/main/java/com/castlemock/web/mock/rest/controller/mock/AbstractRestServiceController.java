@@ -48,6 +48,7 @@ import com.castlemock.web.core.usage.MockUsage;
 import com.castlemock.web.core.event.EventSecrets;
 import com.castlemock.web.core.definition.DefinitionChecks;
 import com.castlemock.web.core.fault.MockFaults;
+import com.castlemock.web.core.template.MockTemplates;
 import com.castlemock.web.mock.rest.definition.RestDefinition;
 import com.castlemock.web.mock.rest.definition.RestDefinitionCheck;
 import com.castlemock.web.core.monitoring.MockMetrics;
@@ -170,6 +171,14 @@ public abstract class AbstractRestServiceController extends AbstractController {
             LOGGER.warn("{} (project: {}, application: {}, request: {} {})", exception.getMessage(),
                     projectId, applicationId, httpMethod, httpServletRequest.getRequestURI());
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .contentType(MediaType.TEXT_PLAIN)
+                    .body(exception.getMessage());
+        } catch (MockTemplates.TemplateFailure exception) {
+            // The template of the mock response cannot answer this request: one line in the
+            // log and an answer that says why, not a stack
+            LOGGER.warn("{} (project: {}, application: {}, request: {} {})", exception.getMessage(),
+                    projectId, applicationId, httpMethod, httpServletRequest.getRequestURI());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .contentType(MediaType.TEXT_PLAIN)
                     .body(exception.getMessage());
         } catch (Exception exception) {
@@ -696,14 +705,21 @@ public abstract class AbstractRestServiceController extends AbstractController {
                                         final HttpServletRequest httpServletRequest) {
         MockUsage.markResponse(httpServletRequest, mockResponse.getId());
         String body = mockResponse.getBody().orElse(null);
-        if (mockResponse.getUsingExpressions().orElse(false)) {
-            final Map<String, ExpressionArgument<?>> externalInput = new ExternalInputBuilder()
-                    .pathParameters(pathParameters)
-                    .queryStringParameters(restRequest.getHttpParameters())
-                    .requestUrl(httpServletRequest.getRequestURL().toString())
-                    .requestBody(restRequest.getBody().orElse(null))
-                    .build();
-
+        final boolean expressions = mockResponse.getUsingExpressions().orElse(false);
+        final Map<String, ExpressionArgument<?>> externalInput = !expressions ? null : new ExternalInputBuilder()
+                .pathParameters(pathParameters)
+                .queryStringParameters(restRequest.getHttpParameters())
+                .requestUrl(httpServletRequest.getRequestURL().toString())
+                .requestBody(restRequest.getBody().orElse(null))
+                .build();
+        if (mockResponse.getUsingAdvancedTemplate().orElse(false)) {
+            // An advanced template: its tags are answered, and the text outside them goes
+            // through the expressions when the mock response uses them too
+            body = MockTemplates.answer(mockResponse.getName(), body,
+                    MockTemplates.request(restRequest.getBody().orElse(null), restRequest.getHttpParameters(), pathParameters,
+                            restRequest.getHttpHeaders(), httpServletRequest.getRequestURL().toString()),
+                    expressions ? text -> new TextParser().parse(text, externalInput).orElse("") : null);
+        } else if (expressions) {
             // Parse the text and apply expression functionality if
             // the mock response is configured to use expressions
             body = new TextParser().parse(body, externalInput)

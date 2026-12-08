@@ -16,6 +16,7 @@
 
 package com.castlemock.service.mock.rest.project;
 
+import com.castlemock.model.core.template.ResponseTemplate;
 import com.castlemock.model.core.Service;
 import com.castlemock.model.core.ServiceResult;
 import com.castlemock.model.core.ServiceTask;
@@ -57,6 +58,7 @@ public class CreateRestMockResponseService extends AbstractRestProjectService im
                 .methodId(input.getMethodId())
                 .name(input.getName())
                 .usingExpressions(input.getUsingExpressions().orElse(false))
+                .usingAdvancedTemplate(ResponseTemplate.checked(input.getUsingAdvancedTemplate().orElse(false), input.getBody().orElse("")))
                 .build();
         final RestMockResponse createdMockResponse = mockResponseRepository.save(mockResponse);
         return createServiceResult(CreateRestMockResponseOutput.builder()

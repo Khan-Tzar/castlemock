@@ -30,6 +30,8 @@ public final class CreateRestMockResponseRequestConverter {
                         .orElse(null))
                 .usingExpressions(request.getUsingExpressions()
                         .orElse(null))
+                .usingAdvancedTemplate(request.getUsingAdvancedTemplate()
+                        .orElse(null))
                 .xpathExpressions(request.getXpathExpressions())
                 .build();
     }

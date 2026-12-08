@@ -156,6 +156,23 @@ public final class ResponseTemplate {
         }
     }
 
+    /**
+     * Whether a mock response is an advanced template, for the place where it is saved. A
+     * response that was never asked stays without an answer.
+     *
+     * @throws TemplateException when it is one and its body cannot be read
+     */
+    public static Boolean checked(final Boolean advanced, final String body) {
+        if (Boolean.TRUE.equals(advanced)) {
+            try {
+                read(body);
+            } catch (TemplateException exception) {
+                throw new TemplateException("The advanced template cannot be read: " + exception.getMessage());
+            }
+        }
+        return advanced;
+    }
+
     private static boolean word(final String text, final String word) {
         return text.startsWith(word) && text.length() > word.length() && Character.isWhitespace(text.charAt(word.length()));
     }
@@ -167,6 +184,12 @@ public final class ResponseTemplate {
         }
         if (text.isEmpty()) {
             throw new Problem("the tag is empty");
+        }
+        if (text.equals("if")) {
+            throw new Problem("after if a condition is expected");
+        }
+        if (text.equals("for")) {
+            throw new Problem("a loop is written as: for item in list");
         }
         if (word(text, "if")) {
             if (open.size() >= MAX_DEPTH) {

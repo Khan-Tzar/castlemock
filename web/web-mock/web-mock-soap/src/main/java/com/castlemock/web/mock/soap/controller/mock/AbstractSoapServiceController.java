@@ -36,6 +36,7 @@ import com.castlemock.web.core.controller.AbstractController;
 import com.castlemock.web.core.event.EventSecrets;
 import com.castlemock.web.core.definition.DefinitionChecks;
 import com.castlemock.web.core.fault.MockFaults;
+import com.castlemock.web.core.template.MockTemplates;
 import com.castlemock.web.mock.soap.definition.SoapDefinition;
 import com.castlemock.web.mock.soap.definition.SoapDefinitionCheck;
 import com.castlemock.web.core.monitoring.MockMetrics;
@@ -144,6 +145,12 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                 metricResult = MockMetrics.NO_RESPONSE;
                 // A gap in the mock configuration, not a failure of the server: one line in the
                 // log, without the request, and a fault that tells the client what is missing
+                LOGGER.warn("{} (project: {}, port: {}, operation: {})", exception.getMessage(),
+                        projectId, output.getPortId(), operation.getId());
+                return fault(request.getSoapVersion(), exception.getMessage());
+            } catch (MockTemplates.TemplateFailure exception) {
+                // The template of the mock response cannot answer this request: one line in
+                // the log and a fault that says why, not a stack
                 LOGGER.warn("{} (project: {}, port: {}, operation: {})", exception.getMessage(),
                         projectId, output.getPortId(), operation.getId());
                 return fault(request.getSoapVersion(), exception.getMessage());

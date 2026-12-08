@@ -167,6 +167,10 @@ class ResponseTemplateTest {
                 problem("{{for line in xpathList('/a')}}{{for line in xpathList('/a')}}{{end}}{{end}}"));
         assertEquals("line 1: the tag that starts with {{ is not closed with }}, or a text in quotes inside it is not closed", problem("{{'abc}}"));
         assertEquals("line 1: the tag is empty", problem("{{ }}"));
+        assertEquals("line 1: after if a condition is expected", problem("{{if}}x{{end}}"));
+        assertEquals("line 1: a loop is written as: for item in list", problem("{{for}}x{{end}}"));
+        assertEquals("line 1: after else only if and a condition can stand", problem("{{if true}}{{else x}}{{end}}"));
+        assertEquals("line 1: a condition and a loop are closed with {{end}} alone", problem("{{if true}}{{end if}}"));
         assertTrue(ResponseTemplate.problem("{{if true}}a{{end}}").isEmpty());
         assertEquals("line 1: a ) is missing", ResponseTemplate.problem("{{(1 + 2}}").orElseThrow());
     }

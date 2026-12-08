@@ -46,6 +46,7 @@ public class UpdateSoapMockResponseRequest {
     private final SoapMockResponseStatus status;
     private final Integer httpStatusCode;
     private final Boolean usingExpressions;
+    private final Boolean usingAdvancedTemplate;
     private final List<HttpHeader> httpHeaders;
     private final List<SoapXPathExpression> xpathExpressions;
 
@@ -55,6 +56,7 @@ public class UpdateSoapMockResponseRequest {
         this.status = Objects.requireNonNull(builder.status, "status");
         this.httpStatusCode = Objects.requireNonNull(builder.httpStatusCode, "httpStatusCode");
         this.usingExpressions = builder.usingExpressions;
+        this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.xpathExpressions = Optional.ofNullable(builder.xpathExpressions).orElseGet(List::of);
     }
@@ -82,6 +84,11 @@ public class UpdateSoapMockResponseRequest {
     @XmlElement
     public Optional<Boolean> getUsingExpressions() {
         return Optional.ofNullable(usingExpressions);
+    }
+
+    @XmlElement
+    public Optional<Boolean> getUsingAdvancedTemplate() {
+        return Optional.ofNullable(usingAdvancedTemplate);
     }
 
     @XmlElementWrapper(name = "httpHeaders")
@@ -113,6 +120,7 @@ public class UpdateSoapMockResponseRequest {
         private SoapMockResponseStatus status;
         private Integer httpStatusCode;
         private Boolean usingExpressions;
+        private Boolean usingAdvancedTemplate;
         private List<HttpHeader> httpHeaders;
         private List<SoapXPathExpression> xpathExpressions;
 
@@ -141,6 +149,11 @@ public class UpdateSoapMockResponseRequest {
 
         public Builder usingExpressions(final Boolean usingExpressions) {
             this.usingExpressions = usingExpressions;
+            return this;
+        }
+
+        public Builder usingAdvancedTemplate(final Boolean usingAdvancedTemplate) {
+            this.usingAdvancedTemplate = usingAdvancedTemplate;
             return this;
         }
 

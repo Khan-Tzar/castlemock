@@ -187,8 +187,12 @@ public class RestDefinitionRestController extends AbstractRestController {
         }
         final RestDefinition definition = restDefinitionCheck.of(projectId);
         final Map<String, Object> answer = new LinkedHashMap<>();
-        answer.put("checked", definition.usable());
-        if (definition.usable()) {
+        // The body of an advanced template is made for every request: there is nothing to check
+        final boolean template = mockResponse.get().getUsingAdvancedTemplate().orElse(false);
+        answer.put("checked", definition.usable() && !template);
+        if (definition.usable() && template) {
+            answer.put("reason", "The response is an advanced template: its body is made for every request and is not checked");
+        } else if (definition.usable()) {
             final List<String> problems = definition.response(method.get().getHttpMethod().name(), resource.get().getUri(),
                     mockResponse.get().getHttpStatusCode(), contentType(mockResponse.get()), mockResponse.get().getBody().orElse(null));
             answer.put("problems", problems.size() > DefinitionChecks.MAX_PROBLEMS
@@ -288,6 +292,10 @@ public class RestDefinitionRestController extends AbstractRestController {
                         continue;
                     }
                     for (RestMockResponse mockResponse : method.get().getMockResponses()) {
+                        if (mockResponse.getUsingAdvancedTemplate().orElse(false)) {
+                            // The body of an advanced template is made for every request: nothing to compare
+                            continue;
+                        }
                         checked++;
                         final String contentType = contentType(mockResponse);
                         final String body = mockResponse.getBody().orElse(null);
