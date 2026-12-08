@@ -23,6 +23,7 @@
     <modules>
         <module>model-mock-rest</module>
         <module>model-mock-soap</module>
+        <module>model-mock-grpc</module>
     </modules>
 
 </project>

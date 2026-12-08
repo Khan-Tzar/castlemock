@@ -16,6 +16,7 @@
     <modules>
         <module>web-mock-rest</module>
         <module>web-mock-soap</module>
+        <module>web-mock-grpc</module>
     </modules>
 
     <dependencies>

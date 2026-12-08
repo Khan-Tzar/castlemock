@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions name="Untitled" targetNamespace="http://Services/ServiceExample" xmlns:ns="http://Services/ServiceExample" xmlns:grpc="http://schemas.xmlgrpc.org/wsdl/grpc/" xmlns:ServiceExample3="http://Services/ServiceExample/ServiceExample/1/Schema" xmlns:wsdl="http://schemas.xmlgrpc.org/wsdl/">
+    <wsdl:types>
+        <xs:schema attributeFormDefault="unqualified" elementFormDefault="qualified" targetNamespace="http://Services/ServiceExample/ServiceExample/1/Schema" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+            <xs:include schemaLocation="http://schema/ServiceExample.xsd"/>
+        </xs:schema>
+    </wsdl:types>
+    <wsdl:service name="ServiceExample">
+        <wsdl:protoService binding="ns:ServiceExample3.EndpointBinding" name="ServiceExample3.Endpoint">
+            <grpc:address location="https://localhost:8443/ESB/Services/ServiceExample"/>
+        </wsdl:protoService>
+    </wsdl:service>
+    <wsdl:protoServiceType name="ServiceExampleProtoServiceType">
+        <wsdl:method name="ServiceExample3">
+            <wsdl:input message="ns:ServiceExampleRequest3"/>
+            <wsdl:output message="ns:ServiceExampleResponse3"/>
+            <wsdl:fault message="ns:ServiceExampleFault" name="fault1"/>
+        </wsdl:method>
+    </wsdl:protoServiceType>
+    <wsdl:binding name="ServiceExample3.EndpointBinding" type="ns:ServiceExampleProtoServiceType">
+        <grpc:binding style="document" transport="http://schemas.xmlgrpc.org/grpc/http"/>
+        <wsdl:method name="ServiceExample3">
+            <grpc:method grpcAction="ServiceExample" style="document"/>
+            <wsdl:input>
+                <grpc:body parts="Request" use="literal"/>
+            </wsdl:input>
+            <wsdl:output>
+                <grpc:body parts="Response" use="literal"/>
+            </wsdl:output>
+            <wsdl:fault name="fault1">
+                <grpc:fault name="fault1" use="literal"/>
+            </wsdl:fault>
+        </wsdl:method>
+    </wsdl:binding>
+    <wsdl:message name="ServiceExampleRequest3">
+        <wsdl:part element="ServiceExample3:Request" name="Request"/>
+    </wsdl:message>
+    <wsdl:message name="ServiceExampleResponse3">
+        <wsdl:part element="ServiceExample3:Response" name="Response"/>
+    </wsdl:message>
+    <wsdl:message name="ServiceExampleFault">
+        <wsdl:part element="ServiceExample3:Fault" name="Fault"/>
+    </wsdl:message>
+</wsdl:definitions>

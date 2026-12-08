@@ -29,6 +29,10 @@
         </dependency>
         <dependency>
             <groupId>com.castlemock.web.mock</groupId>
+            <artifactId>web-mock-grpc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.castlemock.web.mock</groupId>
             <artifactId>web-mock-rest</artifactId>
         </dependency>
 
