@@ -56,7 +56,7 @@ public class GrpcMockResponseRestController extends AbstractRestController {
 
     @Operation(summary =  "Get mocked response")
     @RequestMapping(method = RequestMethod.GET,
-            value = "/project/{projectId}/protoService/{protoServiceId}/method/{methodId}/mockresponse/{responseId}")
+            value = "/project/{projectId}/service/{protoServiceId}/method/{methodId}/mockresponse/{responseId}")
     @PreAuthorize("hasAuthority('READER') or hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
     ResponseEntity<GrpcMockResponse> getMockResponse(
@@ -81,7 +81,7 @@ public class GrpcMockResponseRestController extends AbstractRestController {
 
     @Operation(summary =  "Create mocked response")
     @RequestMapping(method = RequestMethod.POST,
-            value = "/project/{projectId}/protoService/{protoServiceId}/method/{methodId}/mockresponse")
+            value = "/project/{projectId}/service/{protoServiceId}/method/{methodId}/mockresponse")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public ResponseEntity<GrpcMockResponse> createMockResponse(
             @Parameter(name = "projectId", description = "The id of the project")
@@ -111,7 +111,7 @@ public class GrpcMockResponseRestController extends AbstractRestController {
 
     @Operation(summary =  "Update mocked response")
     @RequestMapping(method = RequestMethod.PUT,
-            value = "/project/{projectId}/protoService/{protoServiceId}/method/{methodId}/mockresponse/{responseId}")
+            value = "/project/{projectId}/service/{protoServiceId}/method/{methodId}/mockresponse/{responseId}")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public ResponseEntity<GrpcMockResponse> updateMockResponse(
             @Parameter(name = "projectId", description = "The id of the project")
@@ -145,7 +145,7 @@ public class GrpcMockResponseRestController extends AbstractRestController {
 
     @Operation(summary =  "Delete mocked response")
     @RequestMapping(method = RequestMethod.DELETE,
-            value = "/project/{projectId}/protoService/{protoServiceId}/method/{methodId}/mockresponse/{responseId}")
+            value = "/project/{projectId}/service/{protoServiceId}/method/{methodId}/mockresponse/{responseId}")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public ResponseEntity<GrpcMockResponse> deleteMockResponse(
             @Parameter(name = "projectId", description = "The id of the project")
@@ -169,7 +169,7 @@ public class GrpcMockResponseRestController extends AbstractRestController {
 
     @Operation(summary =  "Duplicate mocked response")
     @RequestMapping(method = RequestMethod.POST,
-            value = "/project/{projectId}/protoService/{protoServiceId}/method/{methodId}/mockresponse/duplicate")
+            value = "/project/{projectId}/service/{protoServiceId}/method/{methodId}/mockresponse/duplicate")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public ResponseEntity<Void> duplicateMockResponse(
             @Parameter(name = "projectId", description = "The id of the project")

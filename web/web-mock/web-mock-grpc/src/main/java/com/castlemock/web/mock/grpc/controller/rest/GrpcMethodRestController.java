@@ -54,7 +54,7 @@ public class GrpcMethodRestController extends AbstractRestController {
     }
 
     @Operation(summary =  "Get Method")
-    @RequestMapping(method = RequestMethod.GET, value = "/project/{projectId}/protoService/{protoServiceId}/method/{methodId}")
+    @RequestMapping(method = RequestMethod.GET, value = "/project/{projectId}/service/{protoServiceId}/method/{methodId}")
     @PreAuthorize("hasAuthority('READER') or hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
     ResponseEntity<GrpcMethod> getMethod(
@@ -75,7 +75,7 @@ public class GrpcMethodRestController extends AbstractRestController {
     }
 
     @Operation(summary =  "Update Method")
-    @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/protoService/{protoServiceId}/method/{methodId}")
+    @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/service/{protoServiceId}/method/{methodId}")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
     ResponseEntity<GrpcMethod> updateMethod(
@@ -111,7 +111,7 @@ public class GrpcMethodRestController extends AbstractRestController {
     }
 
     @Operation(summary =  "Update mock response statuses")
-    @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/protoService/{protoServiceId}/method/{methodId}/mockresponse/status")
+    @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/service/{protoServiceId}/method/{methodId}/mockresponse/status")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
     ResponseEntity<Void> updateMockResponseStatuses(
@@ -149,7 +149,7 @@ public class GrpcMethodRestController extends AbstractRestController {
     @Operation(summary = "Add a response by test data",
             description = "A request whose value in the field (an XPath of the body, or a query parameter) is the value gets the chosen mock response, "
                     + "switched on or not. A rule for the same field and value is replaced. Required authorization: Modifier or Admin.")
-    @RequestMapping(method = RequestMethod.POST, value = "/project/{projectId}/protoService/{protoServiceId}/method/{methodId}/rule")
+    @RequestMapping(method = RequestMethod.POST, value = "/project/{projectId}/service/{protoServiceId}/method/{methodId}/rule")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
     ResponseEntity<GrpcMethod> addRule(@PathVariable(value = "projectId") final String projectId,
@@ -165,7 +165,7 @@ public class GrpcMethodRestController extends AbstractRestController {
     }
 
     @Operation(summary = "Remove a response by test data", description = "Required authorization: Modifier or Admin.")
-    @RequestMapping(method = RequestMethod.DELETE, value = "/project/{projectId}/protoService/{protoServiceId}/method/{methodId}/rule/{ruleId}")
+    @RequestMapping(method = RequestMethod.DELETE, value = "/project/{projectId}/service/{protoServiceId}/method/{methodId}/rule/{ruleId}")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
     ResponseEntity<GrpcMethod> removeRule(@PathVariable(value = "projectId") final String projectId,

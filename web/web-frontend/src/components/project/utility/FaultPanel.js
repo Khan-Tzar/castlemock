@@ -130,6 +130,8 @@ class FaultPanel extends PureComponent {
         const fault = this.state.fault;
         const type = this.state.type;
         const header = this.state.header;
+        // A gRPC call carries metadata where an HTTP request carries headers
+        const grpc = this.props.kind === "GRPC";
         return (
             <div>
                 {fault !== null &&
@@ -156,7 +158,7 @@ class FaultPanel extends PureComponent {
                                     </div>
                                     <div className="modal-body">
                                         <div className="alert alert-warning">The fault is played for <strong>everybody</strong> who calls this {this.props.target}, until it is switched off or its time is over.
-                                            For one request only, do not set it here: send the header shown below.</div>
+                                            For one request only, do not set it here: send the {grpc ? "metadata entry" : "header"} shown below.</div>
                                         {this.state.error !== "" &&
                                             <div className="alert alert-danger" id="faultError">{this.state.error}</div>
                                         }
@@ -166,9 +168,9 @@ class FaultPanel extends PureComponent {
                                                 <select id="faultType" className="form-control" value={type} onChange={event => this.setState({type: event.target.value})}>
                                                     <option value="DELAY">Delay: the answer comes later</option>
                                                     <option value="NO_ANSWER">No answer: the connection stays open, then it is closed</option>
-                                                    <option value="DROP">Dropped connection: closed at once, without an answer</option>
-                                                    <option value="EMPTY">Broken answer: an empty body</option>
-                                                    <option value="CUT">Broken answer: cut in the middle</option>
+                                                    <option value="DROP">{grpc ? "Dropped connection: the status UNAVAILABLE at once, without an answer" : "Dropped connection: closed at once, without an answer"}</option>
+                                                    <option value="EMPTY">{grpc ? "Broken answer: an empty message" : "Broken answer: an empty body"}</option>
+                                                    <option value="CUT">{grpc ? "Broken answer: cut in the middle, then the status UNAVAILABLE" : "Broken answer: cut in the middle"}</option>
                                                     <option value="ERROR_SHARE">Share of errors: some calls get a chosen response</option>
                                                 </select>
                                             </div>
@@ -219,7 +221,7 @@ class FaultPanel extends PureComponent {
                                             </div>
                                         </div>
                                         <hr/>
-                                        <p className="mb-1">For one request only, nothing is set here. The request carries one of these headers:</p>
+                                        <p className="mb-1">For one request only, nothing is set here. The request carries one of these {grpc ? "metadata entries" : "headers"}:</p>
                                         <code id="faultHeaderLines" style={{whiteSpace: "pre-line"}}>{header + ": delay=500\n" + header + ": delay=200-800\n" + header + ": no-answer=30\n" + header + ": drop\n" + header + ": empty\n" + header + ": cut"}</code>
                                     </div>
                                     <div className="modal-footer">

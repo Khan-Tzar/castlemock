@@ -119,7 +119,7 @@ public class TemporaryResponsesTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> responses.create("REST", "p", "m", "r1 x", "n", CallerKind.MARK, "aiki", "ivan", 60));
         Assertions.assertThrows(IllegalArgumentException.class,
-                () -> responses.create("GRPC", "p", "m", "r1", "n", CallerKind.MARK, "aiki", "ivan", 60));
+                () -> responses.create("FTP", "p", "m", "r1", "n", CallerKind.MARK, "aiki", "ivan", 60));
 
         for (int index = 1; index < TemporaryResponses.MAX_ACTIVE; index++) {
             responses.create("REST", "p", "m" + index, "r1", "n", CallerKind.MARK, "aiki", "ivan", 60);

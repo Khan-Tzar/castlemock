@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
+import kindLabel from "../../utility/ProjectKind";
 
 /**
  * The owner teams of the projects, for administrators: the projects without an owner team,
@@ -103,7 +104,7 @@ class OwnerPage extends PureComponent {
                                 <tbody>
                                 {shown.map(project =>
                                     <tr key={project.type + project.id}>
-                                        <td>{project.type.toUpperCase()}</td>
+                                        <td>{kindLabel(project.type)}</td>
                                         <td><Link to={"/web/" + project.type + "/project/" + project.id}>{project.name}</Link></td>
                                         <td>
                                             <input className="form-control form-control-sm" type="text" list="ownerPageTeams" placeholder="No owner team"

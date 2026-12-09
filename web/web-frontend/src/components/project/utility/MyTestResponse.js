@@ -164,6 +164,8 @@ class MyTestPanel extends PureComponent {
     render() {
         const response = this.state.mockResponse;
         const parameter = this.state.settings.callerParameter;
+        // A gRPC call has no address with parameters and no headers: both are metadata entries
+        const grpc = this.props.kind === "GRPC";
         return (
             <div>
                 {this.state.active.length > 0 &&
@@ -213,11 +215,13 @@ class MyTestPanel extends PureComponent {
                                                 </select>
                                                 {this.state.caller === "OTHER" &&
                                                     <input type="text" id="myTestOtherMark" className="form-control mt-2" maxLength="100"
-                                                           placeholder={"The mark of the caller, what it sends as " + parameter}
+                                                           placeholder={"The mark of the caller, what it sends as " + (grpc ? "the metadata entry " : "") + parameter}
                                                            value={this.state.otherMark} onChange={event => this.setState({otherMark: event.target.value})}/>
                                                 }
                                                 <div className="text-muted small mt-1">The list holds the callers of this {this.props.target} since the start of Castle Mock.
-                                                    A calling system gets a mark when its configuration has <code>?{parameter}=name</code> at the end of the mock address.</div>
+                                                    {grpc
+                                                        ? <span> A calling system gets a mark when it sends the metadata entry <code>{parameter}: name</code> with its calls.</span>
+                                                        : <span> A calling system gets a mark when its configuration has <code>?{parameter}=name</code> at the end of the mock address.</span>}</div>
                                             </div>
                                         </div>
                                         <div className="form-group row">
@@ -234,7 +238,7 @@ class MyTestPanel extends PureComponent {
                                             </div>
                                         </div>
                                         <hr/>
-                                        <p className="mb-1">Do you send the request yourself? Then you need none of this, add one header to the request:</p>
+                                        <p className="mb-1">Do you send the request yourself? Then you need none of this, add one {grpc ? "metadata entry to the call" : "header to the request"}:</p>
                                         <code id="myTestHeaderLine" style={{userSelect: "all"}}>{this.state.settings.scenarioHeader}: {response.name}</code>
                                         <p className="small mt-2 mb-0"><a href={GUIDE} target="_blank" rel="noopener noreferrer">How it works</a></p>
                                     </div>

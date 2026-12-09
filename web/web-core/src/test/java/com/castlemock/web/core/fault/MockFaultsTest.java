@@ -184,7 +184,7 @@ public class MockFaultsTest {
     @Test
     public void testWhatIsRefused() {
         final MockFaults faults = faults(new MockFaults());
-        Assertions.assertThrows(IllegalArgumentException.class, () -> faults.set(fault("GRPC", "m", Type.DROP, null, null, null, null, null), "ivan", null));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> faults.set(fault("FTP", "m", Type.DROP, null, null, null, null, null), "ivan", null));
         Assertions.assertThrows(IllegalArgumentException.class, () -> faults.set(fault("REST", "bad id", Type.DROP, null, null, null, null, null), "ivan", null));
         Assertions.assertThrows(IllegalArgumentException.class, () -> faults.set(fault("REST", "m", null, null, null, null, null, null), "ivan", null));
         Assertions.assertThrows(IllegalArgumentException.class, () -> faults.set(fault("REST", "m", Type.DELAY, null, null, null, null, null), "ivan", null));

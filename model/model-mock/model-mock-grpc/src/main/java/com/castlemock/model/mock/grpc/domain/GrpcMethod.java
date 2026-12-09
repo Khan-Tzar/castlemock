@@ -230,6 +230,7 @@ public class GrpcMethod {
         return Optional.ofNullable(clientStreaming);
     }
 
+    // noEnabledMockResponse is worked out when a method is read, it is not part of what a method is
     @Override
     public boolean equals(final Object o) {
         if (this == o) {
@@ -258,13 +259,12 @@ public class GrpcMethod {
                 && Objects.equals(responseRules, that.responseRules)
                 && Objects.equals(automaticForward, that.automaticForward)
                 && Objects.equals(serverStreaming, that.serverStreaming)
-                && Objects.equals(clientStreaming, that.clientStreaming)
-                && Objects.equals(noEnabledMockResponse, that.noEnabledMockResponse);
+                && Objects.equals(clientStreaming, that.clientStreaming);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, responseStrategy, status, defaultBody, currentResponseSequenceIndex, forwardedEndpoint, outputType, inputType, simulateNetworkDelay, networkDelay, defaultMockResponseId, protoServiceId, mockOnFailure, mockResponses, defaultResponseName, responseRules, automaticForward, serverStreaming, clientStreaming, noEnabledMockResponse);
+        return Objects.hash(id, name, responseStrategy, status, defaultBody, currentResponseSequenceIndex, forwardedEndpoint, outputType, inputType, simulateNetworkDelay, networkDelay, defaultMockResponseId, protoServiceId, mockOnFailure, mockResponses, defaultResponseName, responseRules, automaticForward, serverStreaming, clientStreaming);
     }
 
     @Override

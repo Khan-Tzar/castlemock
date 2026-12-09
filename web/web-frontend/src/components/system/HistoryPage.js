@@ -42,7 +42,7 @@ class HistoryPage extends PureComponent {
                         </div>
                     </div>
                     <div className="content-summary">
-                        <p>Who changed what and when, in all projects. A deleted project, port, operation or response is brought back with <em>Restore</em> on the line that deleted it.</p>
+                        <p>Who changed what and when, in all projects. A deleted project, port, service, operation, method or response is brought back with <em>Restore</em> on the line that deleted it.</p>
                     </div>
                     <HistoryPanel scope="all"/>
                 </section>

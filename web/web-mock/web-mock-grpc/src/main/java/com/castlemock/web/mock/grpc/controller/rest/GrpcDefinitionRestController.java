@@ -91,7 +91,7 @@ public class GrpcDefinitionRestController extends AbstractRestController {
     @Operation(summary = "Check a mock response against the .proto files of the project",
             description = "The saved body is checked against the type of the answer of its method. checked is false when there is nothing to check: the files cannot be read, or the body is made for every request (expressions or an advanced template); reason says which.")
     @RequestMapping(method = RequestMethod.GET,
-            value = "/project/{projectId}/protoService/{protoServiceId}/method/{methodId}/mockresponse/{responseId}/definition")
+            value = "/project/{projectId}/service/{protoServiceId}/method/{methodId}/mockresponse/{responseId}/definition")
     @PreAuthorize("hasAuthority('READER') or hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody ResponseEntity<Map<String, Object>> checkMockResponse(
             @PathVariable("projectId") final String projectId, @PathVariable("protoServiceId") final String protoServiceId,
@@ -230,7 +230,7 @@ public class GrpcDefinitionRestController extends AbstractRestController {
                     }
                     final Map<String, Object> response = new LinkedHashMap<>();
                     response.put("name", key + " / " + mockResponse.getName());
-                    response.put("link", "/web/grpc/project/" + projectId + "/protoService/" + protoService.get().getId() + "/method/"
+                    response.put("link", "/web/grpc/project/" + projectId + "/service/" + protoService.get().getId() + "/method/"
                             + method.get().getId() + "/mockresponse/" + mockResponse.getId());
                     response.put("problems", problems.size() > DefinitionChecks.MAX_PROBLEMS
                             ? problems.subList(0, DefinitionChecks.MAX_PROBLEMS) : problems);

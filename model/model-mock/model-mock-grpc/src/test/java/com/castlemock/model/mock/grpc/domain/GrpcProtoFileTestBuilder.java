@@ -27,7 +27,7 @@ public class GrpcProtoFileTestBuilder {
                 .id("GRPC RESOURCE")
                 .name("Grpc resource name")
                 .projectId("Project id")
-                .type(GrpcProtoFileType.WSDL);
+                .type(GrpcProtoFileType.PROTO);
     }
 
     public static GrpcProtoFile build() {

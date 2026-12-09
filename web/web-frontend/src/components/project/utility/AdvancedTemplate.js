@@ -53,7 +53,7 @@ export class AdvancedTemplateLine extends PureComponent {
                 <dd className="col-sm-9">
                     <input type="checkbox" id="usingAdvancedTemplate" aria-label="Advanced template" checked={!!this.props.checked} onChange={this.props.onChange}/>
                     {this.props.checked &&
-                        <small className="text-muted d-block" id="advancedTemplateHint">The body is read as a template: <code>{"{{if condition}} … {{else}} … {{end}}"}</code>, <code>{"{{for item in xpathList('…')}} … {{end}}"}</code> and <code>{"{{expression}}"}</code>. It is checked when the response is saved; <em>Try the template</em> shows its answer for a request. See <em>Advanced templates</em> in the README.</small>}
+                        <small className="text-muted d-block" id="advancedTemplateHint">The body is read as a template: <code>{"{{if condition}} … {{else}} … {{end}}"}</code>, <code>{this.props.kind === "grpc" ? "{{for item in jsonPathList('…')}} … {{end}}" : "{{for item in xpathList('…')}} … {{end}}"}</code> and <code>{"{{expression}}"}</code>. It is checked when the response is saved; <em>Try the template</em> shows its answer for a request. See <em>Advanced templates</em> in the README.</small>}
                     {this.props.error &&
                         <div className="alert alert-danger mt-2" role="alert" id="advancedTemplateError">{this.props.error}</div>}
                 </dd>
@@ -95,6 +95,8 @@ export class TryTemplateModal extends PureComponent {
 
     render() {
         const rest = this.props.kind === "rest";
+        // The request of a gRPC call is shown as JSON and has metadata, no query or path parameters
+        const grpc = this.props.kind === "grpc";
         return (
             <div className="modal fade" id="tryTemplateModal" tabIndex="-1" role="dialog" aria-labelledby="tryTemplateModalLabel" aria-hidden="true">
                 <div className="modal-dialog modal-dialog-centered modal-lg" role="document">
@@ -107,7 +109,7 @@ export class TryTemplateModal extends PureComponent {
                         </div>
                         <div className="modal-body">
                             <p>The answer that the body of this page gives for the request below, as it is now, saved or not. Nothing is saved and the mock is not called.</p>
-                            <label htmlFor="tryTemplateBody">Body of the request</label>
+                            <label htmlFor="tryTemplateBody">{grpc ? "Body of the request, as JSON" : "Body of the request"}</label>
                             <textarea className="form-control" id="tryTemplateBody" rows="8" value={this.state.body}
                                       onChange={event => this.setState({body: event.target.value})}/>
                             {rest && <div className="row mt-2">
@@ -122,7 +124,7 @@ export class TryTemplateModal extends PureComponent {
                                               onChange={event => this.setState({path: event.target.value})}/>
                                 </div>
                             </div>}
-                            <label htmlFor="tryTemplateHeaders" className="mt-2">Headers, one <code>Name: value</code> per line</label>
+                            <label htmlFor="tryTemplateHeaders" className="mt-2">{grpc ? "Metadata" : "Headers"}, one <code>{grpc ? "name: value" : "Name: value"}</code> per line</label>
                             <textarea className="form-control" id="tryTemplateHeaders" rows="2" value={this.state.headers}
                                       onChange={event => this.setState({headers: event.target.value})}/>
                             <hr/>

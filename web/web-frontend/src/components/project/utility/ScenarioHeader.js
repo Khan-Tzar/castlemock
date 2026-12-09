@@ -38,7 +38,7 @@ const headerValue = (name) => {
 
 /**
  * On the page of a mock response: the header line that gives this response to one request,
- * ready to copy.
+ * ready to copy. With kind "grpc" the line is a metadata entry of the call.
  */
 class ScenarioLine extends PureComponent {
 
@@ -60,7 +60,7 @@ class ScenarioLine extends PureComponent {
                 <dt className="col-sm-3 content-title">Only for one request</dt>
                 <dd className="col-sm-9">
                     <code id="scenarioHeaderLine" style={{userSelect: "all"}}>{this.state.header}: {headerValue(this.props.name)}</code>
-                    <div className="text-muted small">A request with this header gets this response, enabled or not.
+                    <div className="text-muted small">{this.props.kind === "grpc" ? "A call with this metadata entry" : "A request with this header"} gets this response, enabled or not.
                         Nothing changes for the other requests of the {this.props.target}.</div>
                 </dd>
             </dl>
@@ -70,6 +70,7 @@ class ScenarioLine extends PureComponent {
 
 /**
  * On the page of an event: which response was given, and which one the request asked for.
+ * With kind "grpc" the request asked with a metadata entry.
  */
 class EventScenario extends PureComponent {
 
@@ -94,7 +95,7 @@ class EventScenario extends PureComponent {
                 {asked &&
                     <dl className="row">
                         <dt className="col-sm-3 content-title">Asked for the response</dt>
-                        <dd className="col-sm-9" id="eventScenario">{asked.value} <span className="text-muted small">(header {this.state.header})</span></dd>
+                        <dd className="col-sm-9" id="eventScenario">{asked.value} <span className="text-muted small">({this.props.kind === "grpc" ? "metadata entry" : "header"} {this.state.header})</span></dd>
                     </dl>
                 }
                 {event.caller &&

@@ -65,7 +65,8 @@ public class GrpcResponse {
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.contentType = builder.contentType;
         this.mockResponseName = builder.mockResponseName;
-        this.statusMessage = builder.statusMessage;
+        // An export writes a missing text as an empty one: both are "no message"
+        this.statusMessage = builder.statusMessage == null || builder.statusMessage.isEmpty() ? null : builder.statusMessage;
     }
 
     public String getBody() {

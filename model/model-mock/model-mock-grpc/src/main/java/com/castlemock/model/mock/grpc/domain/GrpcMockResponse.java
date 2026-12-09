@@ -87,7 +87,8 @@ public class GrpcMockResponse {
         this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
         this.usingExpressions = builder.usingExpressions;
         this.usingAdvancedTemplate = builder.usingAdvancedTemplate;
-        this.statusMessage = builder.statusMessage;
+        // An export writes a missing text as an empty one: both are "no message"
+        this.statusMessage = builder.statusMessage == null || builder.statusMessage.isEmpty() ? null : builder.statusMessage;
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.callbacks = Optional.ofNullable(builder.callbacks).orElseGet(List::of);
         this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions).orElseGet(List::of);

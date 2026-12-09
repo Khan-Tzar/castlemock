@@ -22,22 +22,14 @@ import java.util.Set;
 public final class GrpcRequestTestBuilder {
 
     public static GrpcRequest.Builder builder(){
-        final String body = """
-                <grpc:Envelope xmlns:grpc="http://www.w3.org/2003/05/grpc-envelope" xmlns:web="http://www.castlemock.com/">
-                   <grpc:Header/>
-                   <grpc:Body>
-                      <web:ServiceName>
-                         <web:value>Input</web:value>
-                      </web:ServiceName>
-                   </grpc:Body>
-                </grpc:Envelope>""";
+        final String body = "{\"orderId\": \"A-7\"}";
 
         return GrpcRequest.builder()
                 .body(body)
-                .contentType("application/json")
+                .contentType("application/grpc")
                 .httpHeaders(Set.of())
-                .methodName("ServiceName")
-                .uri("uri");
+                .methodName("Get")
+                .uri("shop.v1.Orders/Get");
     }
 
 

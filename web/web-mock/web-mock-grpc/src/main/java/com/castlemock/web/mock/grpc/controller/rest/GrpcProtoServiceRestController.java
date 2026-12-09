@@ -54,7 +54,7 @@ public class GrpcProtoServiceRestController extends AbstractRestController {
     }
 
     @Operation(summary =  "Get ProtoService")
-    @RequestMapping(method = RequestMethod.GET, value = "/project/{projectId}/protoService/{protoServiceId}")
+    @RequestMapping(method = RequestMethod.GET, value = "/project/{projectId}/service/{protoServiceId}")
     @PreAuthorize("hasAuthority('READER') or hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody ResponseEntity<GrpcProtoService> getProtoService(
             @Parameter(name = "projectId", description = "The id of the project")
@@ -71,7 +71,7 @@ public class GrpcProtoServiceRestController extends AbstractRestController {
     }
 
     @Operation(summary =  "Delete ProtoService")
-    @RequestMapping(method = RequestMethod.DELETE, value = "/project/{projectId}/protoService/{protoServiceId}")
+    @RequestMapping(method = RequestMethod.DELETE, value = "/project/{projectId}/service/{protoServiceId}")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody ResponseEntity<GrpcProtoService> deleteProtoService(
             @Parameter(name = "projectId", description = "The id of the project")
@@ -87,7 +87,7 @@ public class GrpcProtoServiceRestController extends AbstractRestController {
                 .orElseGet(() -> ResponseEntity.notFound().build());    }
 
     @Operation(summary =  "Update ProtoService")
-    @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/protoService/{protoServiceId}")
+    @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/service/{protoServiceId}")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
     ResponseEntity<GrpcProtoService> updateProtoService(
@@ -107,7 +107,7 @@ public class GrpcProtoServiceRestController extends AbstractRestController {
     }
 
     @Operation(summary =  "Update method statuses")
-    @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/protoService/{protoServiceId}/method/status")
+    @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/service/{protoServiceId}/method/status")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
     ResponseEntity<Void> updateMethodStatuses(
@@ -127,7 +127,7 @@ public class GrpcProtoServiceRestController extends AbstractRestController {
     }
 
     @Operation(summary =  "Update Method forwarded endpoints")
-    @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/protoService/{protoServiceId}/method/endpoint/forwarded")
+    @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/service/{protoServiceId}/method/endpoint/forwarded")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
     ResponseEntity<Void> updateMethodForwardedEndpoints(

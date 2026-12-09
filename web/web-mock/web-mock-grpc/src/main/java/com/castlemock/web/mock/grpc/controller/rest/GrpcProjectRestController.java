@@ -144,7 +144,7 @@ public class GrpcProjectRestController extends AbstractRestController {
                 .orElseGet(() -> ResponseEntity.notFound().build());    }
 
     @Operation(summary =  "Update ProtoService statuses")
-    @RequestMapping(method = RequestMethod.PUT, value = "/grpc/project/{projectId}/protoService/status")
+    @RequestMapping(method = RequestMethod.PUT, value = "/grpc/project/{projectId}/service/status")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
     ResponseEntity<Void> updateProtoServiceStatuses(
@@ -161,7 +161,7 @@ public class GrpcProjectRestController extends AbstractRestController {
     }
 
     @Operation(summary =  "Update ProtoService forwarded endpoints")
-    @RequestMapping(method = RequestMethod.PUT, value = "/grpc/project/{projectId}/protoService/endpoint/forwarded")
+    @RequestMapping(method = RequestMethod.PUT, value = "/grpc/project/{projectId}/service/endpoint/forwarded")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody
     ResponseEntity<Void> updateProtoServiceForwardedEndpoints(

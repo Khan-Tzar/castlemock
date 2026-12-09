@@ -28,7 +28,7 @@ public final class GrpcResponseTestBuilder {
         return GrpcResponse.builder()
                 .body("")
                 .contentType("application/json")
-                .statusCode(200)
+                .statusCode(0)
                 .mockResponseName("")
                 .httpHeaders(List.of());
     }
