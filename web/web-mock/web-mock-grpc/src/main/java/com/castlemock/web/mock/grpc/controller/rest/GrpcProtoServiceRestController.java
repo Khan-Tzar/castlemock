@@ -22,14 +22,11 @@ import com.castlemock.service.mock.grpc.project.input.DeleteGrpcProtoServiceInpu
 import com.castlemock.service.mock.grpc.project.input.ReadGrpcProtoServiceInput;
 import com.castlemock.service.mock.grpc.project.input.UpdateGrpcMethodsForwardedEndpointInput;
 import com.castlemock.service.mock.grpc.project.input.UpdateGrpcMethodsStatusInput;
-import com.castlemock.service.mock.grpc.project.input.UpdateGrpcProtoServiceInput;
 import com.castlemock.service.mock.grpc.project.output.DeleteGrpcProtoServiceOutput;
 import com.castlemock.service.mock.grpc.project.output.ReadGrpcProtoServiceOutput;
-import com.castlemock.service.mock.grpc.project.output.UpdateGrpcProtoServiceOutput;
 import com.castlemock.web.core.controller.rest.AbstractRestController;
 import com.castlemock.web.mock.grpc.model.UpdateGrpcMethodForwardedEndpointsRequest;
 import com.castlemock.web.mock.grpc.model.UpdateGrpcMethodStatusesRequest;
-import com.castlemock.web.mock.grpc.model.UpdateGrpcProtoServiceRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -85,26 +82,6 @@ public class GrpcProtoServiceRestController extends AbstractRestController {
         return output.getProtoService()
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());    }
-
-    @Operation(summary =  "Update ProtoService")
-    @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/service/{protoServiceId}")
-    @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
-    public @ResponseBody
-    ResponseEntity<GrpcProtoService> updateProtoService(
-            @Parameter(name = "projectId", description = "The id of the project")
-            @PathVariable(value = "projectId") final String projectId,
-            @Parameter(name = "protoServiceId", description = "The id of the protoService")
-            @PathVariable(value = "protoServiceId") final String protoServiceId,
-            @RequestBody UpdateGrpcProtoServiceRequest request){
-        final UpdateGrpcProtoServiceOutput output = super.serviceProcessor.process(UpdateGrpcProtoServiceInput.builder()
-                .projectId(projectId)
-                .protoServiceId(protoServiceId)
-                .uri(request.getUri())
-                .build());
-        return output.getProtoService()
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
-    }
 
     @Operation(summary =  "Update method statuses")
     @RequestMapping(method = RequestMethod.PUT, value = "/project/{projectId}/service/{protoServiceId}/method/status")

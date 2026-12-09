@@ -21,6 +21,7 @@ import com.castlemock.model.core.Input;
 import com.castlemock.model.core.http.HttpHeader;
 import com.castlemock.model.mock.grpc.domain.GrpcMockResponseStatus;
 import com.castlemock.model.mock.grpc.domain.GrpcJsonPathExpression;
+import com.castlemock.model.mock.grpc.domain.GrpcMetadataQuery;
 
 import java.util.List;
 import java.util.Objects;
@@ -43,6 +44,7 @@ public final class UpdateGrpcMockResponseInput implements Input {
     private final List<HttpHeader> httpHeaders;
     private final List<MockCallback> callbacks;
     private final List<GrpcJsonPathExpression> jsonPathExpressions;
+    private final List<GrpcMetadataQuery> metadataQueries;
     private final Boolean usingExpressions;
     private final Boolean usingAdvancedTemplate;
     private final String statusMessage;
@@ -64,6 +66,8 @@ public final class UpdateGrpcMockResponseInput implements Input {
                 .orElseGet(List::of);
         this.callbacks = builder.callbacks;
         this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions)
+                .orElseGet(List::of);
+        this.metadataQueries = Optional.ofNullable(builder.metadataQueries)
                 .orElseGet(List::of);
     }
 
@@ -122,6 +126,10 @@ public final class UpdateGrpcMockResponseInput implements Input {
 
     public List<GrpcJsonPathExpression> getJsonPathExpressions() {
         return List.copyOf(jsonPathExpressions);
+    }
+
+    public List<GrpcMetadataQuery> getMetadataQueries() {
+        return List.copyOf(metadataQueries);
     }
 
     @Override
@@ -193,6 +201,7 @@ public final class UpdateGrpcMockResponseInput implements Input {
         private List<HttpHeader> httpHeaders;
         private List<MockCallback> callbacks;
         private List<GrpcJsonPathExpression> jsonPathExpressions;
+        private List<GrpcMetadataQuery> metadataQueries;
 
         private Builder(){
 
@@ -265,6 +274,11 @@ public final class UpdateGrpcMockResponseInput implements Input {
 
         public Builder jsonPathExpressions(final List<GrpcJsonPathExpression> jsonPathExpressions) {
             this.jsonPathExpressions = jsonPathExpressions;
+            return this;
+        }
+
+        public Builder metadataQueries(final List<GrpcMetadataQuery> metadataQueries) {
+            this.metadataQueries = metadataQueries;
             return this;
         }
 

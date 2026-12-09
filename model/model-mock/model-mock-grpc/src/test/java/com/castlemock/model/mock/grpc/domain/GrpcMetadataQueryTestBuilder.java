@@ -14,21 +14,23 @@
  * limitations under the License.
  */
 
-package com.castlemock.web.mock.grpc.model;
+package com.castlemock.model.mock.grpc.domain;
 
-public final class UpdateGrpcProtoServiceRequestTestBuilder {
+public final class GrpcMetadataQueryTestBuilder {
 
-    private UpdateGrpcProtoServiceRequestTestBuilder() {
-
+    private GrpcMetadataQueryTestBuilder() {
     }
 
-    public static UpdateGrpcProtoServiceRequest.Builder builder() {
-        return UpdateGrpcProtoServiceRequest.builder()
-                .uri("http://localhost:8080/");
+    public static GrpcMetadataQuery.Builder builder(){
+        return GrpcMetadataQuery.builder()
+                .header("Content-Type")
+                .query("json/application")
+                .matchCase(false)
+                .matchAny(false)
+                .matchRegex(false);
     }
 
-    public static UpdateGrpcProtoServiceRequest build() {
+    public static GrpcMetadataQuery build() {
         return builder().build();
     }
-
 }

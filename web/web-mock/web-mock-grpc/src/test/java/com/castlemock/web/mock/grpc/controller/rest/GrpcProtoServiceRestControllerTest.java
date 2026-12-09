@@ -21,9 +21,6 @@ import com.castlemock.model.mock.grpc.domain.GrpcProtoService;
 import com.castlemock.model.mock.grpc.domain.GrpcProtoServiceTestBuilder;
 import com.castlemock.service.mock.grpc.project.input.ReadGrpcProtoServiceInput;
 import com.castlemock.service.mock.grpc.project.output.ReadGrpcProtoServiceOutput;
-import com.castlemock.service.mock.grpc.project.output.UpdateGrpcProtoServiceOutput;
-import com.castlemock.web.mock.grpc.model.UpdateGrpcProtoServiceRequest;
-import com.castlemock.web.mock.grpc.model.UpdateGrpcProtoServiceRequestTestBuilder;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -91,55 +88,6 @@ class GrpcProtoServiceRestControllerTest {
                 .protoServiceId(protoServiceId)
                 .protoServiceId(protoServiceId)
                 .build());
-        Mockito.verifyNoMoreInteractions(serviceProcessor);
-    }
-
-    @Test
-    @DisplayName("Update protoService")
-    void testUpdateProtoService() {
-        final ServiceProcessor serviceProcessor = Mockito.mock(ServiceProcessor.class);
-        final GrpcProtoServiceRestController controller = new GrpcProtoServiceRestController(serviceProcessor);
-        final GrpcProtoService protoService = GrpcProtoServiceTestBuilder.build();
-        final String projectId = UUID.randomUUID().toString();
-        final String protoServiceId = UUID.randomUUID().toString();
-
-        Mockito.when(serviceProcessor.process(Mockito.any())).thenReturn(UpdateGrpcProtoServiceOutput.builder()
-                .protoService(protoService)
-                .build());
-
-        final ResponseEntity<GrpcProtoService> response = controller.updateProtoService(projectId, protoServiceId,
-                UpdateGrpcProtoServiceRequestTestBuilder.builder().build());
-
-        Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
-        Assertions.assertNotNull(response.getBody());
-        Assertions.assertEquals(protoService, response.getBody());
-
-        Mockito.verify(serviceProcessor, Mockito.times(1)).process(Mockito.any());
-        Mockito.verifyNoMoreInteractions(serviceProcessor);
-    }
-
-    @Test
-    @DisplayName("Update protoService - Not found")
-    void testUpdateProtoServiceNotFound() {
-        final ServiceProcessor serviceProcessor = Mockito.mock(ServiceProcessor.class);
-        final GrpcProtoServiceRestController controller = new GrpcProtoServiceRestController(serviceProcessor);
-        final String projectId = UUID.randomUUID().toString();
-        final String protoServiceId = UUID.randomUUID().toString();
-        final UpdateGrpcProtoServiceRequest request = UpdateGrpcProtoServiceRequestTestBuilder.builder()
-                .build();
-
-        Mockito.when(serviceProcessor.process(Mockito.any())).thenReturn(UpdateGrpcProtoServiceOutput.builder()
-                .protoService(null)
-                .build());
-
-        final ResponseEntity<GrpcProtoService> response = controller.updateProtoService(projectId, protoServiceId, request);
-
-        Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-        Assertions.assertNull(response.getBody());
-
-        Mockito.verify(serviceProcessor, Mockito.times(1)).process(Mockito.any());
         Mockito.verifyNoMoreInteractions(serviceProcessor);
     }
 

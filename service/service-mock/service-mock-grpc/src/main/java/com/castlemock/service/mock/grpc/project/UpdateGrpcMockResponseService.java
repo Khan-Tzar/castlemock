@@ -65,6 +65,7 @@ public class UpdateGrpcMockResponseService extends AbstractGrpcProjectService im
                         .usingAdvancedTemplate(ResponseTemplate.checked(input.getUsingAdvancedTemplate()
                                 .or(mockResponse::getUsingAdvancedTemplate).orElse(null), input.getBody()))
                         .jsonPathExpressions(input.getJsonPathExpressions())
+                        .metadataQueries(input.getMetadataQueries())
                         .build())
                 .map(mockResponse -> mockResponseRepository.update(input.getMockResponseId(), mockResponse));
         return createServiceResult(UpdateGrpcMockResponseOutput.builder()

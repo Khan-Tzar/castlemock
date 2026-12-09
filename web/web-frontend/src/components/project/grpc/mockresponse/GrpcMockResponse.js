@@ -31,6 +31,7 @@ import {AdvancedTemplateLine, TryTemplateModal, templateRefused} from "../../uti
 import HeaderComponent from "../../utility/HeaderComponent";
 import CallbackComponent, {callbackRefused} from "../../utility/CallbackComponent";
 import JsonPathComponent from "../../utility/JsonPathComponent";
+import HeaderQueryComponent from "../../utility/HeaderQueryComponent";
 import {mockResponseStatusFormatter, grpcStatusCodes, grpcStatusCodeFormatter} from "../utility/GrpcFormatter";
 import {faTrash, faEdit, faCheckCircle} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
@@ -56,6 +57,8 @@ class GrpcMockResponse extends PureComponent {
         this.onHeaderRemoved = this.onHeaderRemoved.bind(this);
         this.onJsonPathAdded = this.onJsonPathAdded.bind(this);
         this.onJsonPathRemoved = this.onJsonPathRemoved.bind(this);
+        this.onMetadataQueryAdded = this.onMetadataQueryAdded.bind(this);
+        this.onMetadataQueryRemoved = this.onMetadataQueryRemoved.bind(this);
 
         this.state = {
             projectId: this.props.match.params.projectId,
@@ -65,12 +68,14 @@ class GrpcMockResponse extends PureComponent {
             mockResponse: {
                 httpHeaders: [],
                 callbacks: [],
-                jsonPathExpressions: []
+                jsonPathExpressions: [],
+                metadataQueries: []
             },
             updateMockResponse: {
                 httpHeaders: [],
                 callbacks: [],
-                jsonPathExpressions: []
+                jsonPathExpressions: [],
+                metadataQueries: []
             },
             method: {}
         };
@@ -121,6 +126,29 @@ class GrpcMockResponse extends PureComponent {
             updateMockResponse: {
                 ...this.state.updateMockResponse,
                 jsonPathExpressions: jsonPathExpressions
+            }
+        })
+    }
+
+    onMetadataQueryAdded(metadataQuery){
+        let metadataQueries = this.state.updateMockResponse.metadataQueries.slice();
+        metadataQueries.push(metadataQuery)
+        this.setState({
+            updateMockResponse: {
+                ...this.state.updateMockResponse,
+                metadataQueries: metadataQueries
+            }
+        })
+    }
+
+    onMetadataQueryRemoved(metadataQuery){
+        let metadataQueries = this.state.updateMockResponse.metadataQueries.slice();
+        let index = metadataQueries.indexOf(metadataQuery);
+        metadataQueries.splice(index, 1);
+        this.setState({
+            updateMockResponse: {
+                ...this.state.updateMockResponse,
+                metadataQueries: metadataQueries
             }
         })
     }
@@ -236,7 +264,8 @@ class GrpcMockResponse extends PureComponent {
                     statusMessage: response.data.statusMessage || "",
                     httpHeaders: response.data.httpHeaders || [],
                     callbacks: response.data.callbacks || [],
-                    jsonPathExpressions: response.data.jsonPathExpressions || []
+                    jsonPathExpressions: response.data.jsonPathExpressions || [],
+                    metadataQueries: response.data.metadataQueries || []
                 };
                 this.setState({
                     mockResponse: mockResponse,
@@ -334,6 +363,7 @@ class GrpcMockResponse extends PureComponent {
         const bodyProblem = this.bodyProblem();
         const headerCount = (this.state.updateMockResponse.httpHeaders || []).length;
         const jsonPathCount = (this.state.updateMockResponse.jsonPathExpressions || []).length;
+        const metadataQueryCount = (this.state.updateMockResponse.metadataQueries || []).length;
         return (
             <div>
                 <section>
@@ -425,6 +455,12 @@ class GrpcMockResponse extends PureComponent {
                                     <p className="text-muted">Used by the response strategy <em>JSON path</em> of the method: a request that one of these paths matches gets this response.
                                         The request is read as JSON, for example <code>{"$.order[?(@.id == '42')]"}</code>.</p>
                                     <JsonPathComponent onJsonPathAdded={this.onJsonPathAdded} onJsonPathRemoved={this.onJsonPathRemoved} jsonPathExpressions={this.state.updateMockResponse.jsonPathExpressions}/>
+                                </div>
+                            </Tab>
+                            <Tab eventKey="metadataQuery" title={"Metadata queries" + (metadataQueryCount > 0 ? " (" + metadataQueryCount + ")" : "")}>
+                                <div className="response-section">
+                                    <p className="text-muted">Used by the response strategy <em>Metadata</em> of the method: a call with a metadata entry that one of these queries describes gets this response.</p>
+                                    <HeaderQueryComponent name="Metadata" onHeaderQueryAdded={this.onMetadataQueryAdded} onHeaderQueryRemoved={this.onMetadataQueryRemoved} headerQueries={this.state.updateMockResponse.metadataQueries}/>
                                 </div>
                             </Tab>
                             <Tab eventKey="callbacks" title={"Callbacks" + ((this.state.updateMockResponse.callbacks || []).length > 0 ? " (" + this.state.updateMockResponse.callbacks.length + ")" : "")}>

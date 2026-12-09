@@ -38,6 +38,13 @@ public final class GrpcMockResponseTestBuilder {
                         .expression("//Request/Name[text()='Input1']")
                         .build(), GrpcJsonPathExpression.builder()
                         .expression("//Request/Name[text()='Input2']")
+                        .build()))
+                .metadataQueries(List.of(GrpcMetadataQuery.builder()
+                        .header("x-tenant")
+                        .query("acme")
+                        .matchAny(false)
+                        .matchCase(false)
+                        .matchRegex(false)
                         .build()));
     }
 

@@ -66,6 +66,10 @@ public class GrpcMockResponseFile implements Saveable<String> {
     @XmlElement(name = "jsonPathExpression")
     private List<GrpcJsonPathExpressionFile> jsonPathExpressions;
 
+    @XmlElementWrapper(name = "metadataQueries")
+    @XmlElement(name = "metadataQuery")
+    private List<GrpcMetadataQueryFile> metadataQueries;
+
     private GrpcMockResponseFile() {
 
     }
@@ -84,6 +88,8 @@ public class GrpcMockResponseFile implements Saveable<String> {
                 .orElseGet(List::of);
         this.callbacks = builder.callbacks;
         this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions)
+                .orElseGet(List::of);
+        this.metadataQueries = Optional.ofNullable(builder.metadataQueries)
                 .orElseGet(List::of);
     }
 
@@ -138,6 +144,10 @@ public class GrpcMockResponseFile implements Saveable<String> {
         return jsonPathExpressions;
     }
 
+    public List<GrpcMetadataQueryFile> getMetadataQueries() {
+        return metadataQueries;
+    }
+
     @Override
     public boolean equals(final Object o) {
         if (this == o) {
@@ -158,12 +168,13 @@ public class GrpcMockResponseFile implements Saveable<String> {
                 && Objects.equals(statusMessage, that.statusMessage)
                 && Objects.equals(httpHeaders, that.httpHeaders)
                 && Objects.equals(callbacks, that.callbacks)
-                && Objects.equals(jsonPathExpressions, that.jsonPathExpressions);
+                && Objects.equals(jsonPathExpressions, that.jsonPathExpressions)
+                && Objects.equals(metadataQueries, that.metadataQueries);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, body, methodId, status, statusCode, usingExpressions, usingAdvancedTemplate, statusMessage, httpHeaders, callbacks, jsonPathExpressions);
+        return Objects.hash(id, name, body, methodId, status, statusCode, usingExpressions, usingAdvancedTemplate, statusMessage, httpHeaders, callbacks, jsonPathExpressions, metadataQueries);
     }
 
     public static Builder builder() {
@@ -183,6 +194,7 @@ public class GrpcMockResponseFile implements Saveable<String> {
         private List<HttpHeaderFile> httpHeaders;
         private List<MockCallbackFile> callbacks;
         private List<GrpcJsonPathExpressionFile> jsonPathExpressions;
+        private List<GrpcMetadataQueryFile> metadataQueries;
 
         private Builder() {
         }
@@ -244,6 +256,11 @@ public class GrpcMockResponseFile implements Saveable<String> {
 
         public Builder jsonPathExpressions(final List<GrpcJsonPathExpressionFile> jsonPathExpressions) {
             this.jsonPathExpressions = jsonPathExpressions;
+            return this;
+        }
+
+        public Builder metadataQueries(final List<GrpcMetadataQueryFile> metadataQueries) {
+            this.metadataQueries = metadataQueries;
             return this;
         }
 

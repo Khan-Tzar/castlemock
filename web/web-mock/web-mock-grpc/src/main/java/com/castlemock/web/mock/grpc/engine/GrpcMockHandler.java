@@ -30,6 +30,7 @@ import com.castlemock.model.mock.grpc.domain.GrpcMockResponse;
 import com.castlemock.model.mock.grpc.domain.GrpcMockResponseStatus;
 import com.castlemock.model.mock.grpc.domain.GrpcRequest;
 import com.castlemock.model.mock.grpc.domain.GrpcResponse;
+import com.castlemock.model.mock.grpc.domain.GrpcMetadataQuery;
 import com.castlemock.model.mock.grpc.domain.GrpcResponseStrategy;
 import com.castlemock.service.mock.grpc.event.input.CreateGrpcEventInput;
 import com.castlemock.service.mock.grpc.event.input.UpdateGrpcEventCallbacksInput;
@@ -66,6 +67,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.function.UnaryOperator;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
  * Answers a gRPC call from the mock responses of the method that was called, as the mocks of
@@ -474,7 +477,39 @@ public class GrpcMockHandler {
                             .filter(id -> !id.isEmpty())
                             .flatMap(id -> enabled.stream().filter(candidate -> candidate.getId().equals(id)).findFirst()));
         }
+        if (method.getResponseStrategy() == GrpcResponseStrategy.METADATA_MATCH) {
+            return enabled.stream()
+                    .filter(candidate -> matches(candidate.getMetadataQueries(), call.metadata))
+                    .findFirst()
+                    .or(() -> method.getDefaultMockResponseId()
+                            .filter(id -> !id.isEmpty())
+                            .flatMap(id -> enabled.stream().filter(candidate -> candidate.getId().equals(id)).findFirst()));
+        }
         return Optional.of(enabled.get(RANDOM.nextInt(enabled.size())));
+    }
+
+    /** One entry of the metadata that one of the queries describes is enough */
+    static boolean matches(final List<GrpcMetadataQuery> queries, final List<HttpHeader> metadata) {
+        return metadata.stream()
+                .anyMatch(entry -> queries.stream()
+                        .filter(query -> query.getHeader().equalsIgnoreCase(entry.getName()))
+                        .anyMatch(query -> matches(query, entry.getValue())));
+    }
+
+    private static boolean matches(final GrpcMetadataQuery query, final String value) {
+        if (query.getMatchAny()) {
+            return true;
+        }
+        if (query.getMatchRegex()) {
+            try {
+                return Pattern.compile(query.getQuery(), query.getMatchCase() ? 0 : Pattern.CASE_INSENSITIVE)
+                        .matcher(value)
+                        .matches();
+            } catch (PatternSyntaxException exception) {
+                return false;
+            }
+        }
+        return query.getMatchCase() ? value.equals(query.getQuery()) : value.equalsIgnoreCase(query.getQuery());
     }
 
     /**

@@ -52,6 +52,10 @@ public final class GrpcMockResponseConverter {
                         .stream()
                         .map(GrpcJsonPathExpressionConverter::toGrpcJsonPathExpressionFile)
                         .collect(Collectors.toList()))
+                .metadataQueries(grpcMockResponse.getMetadataQueries()
+                        .stream()
+                        .map(GrpcMetadataQueryConverter::toGrpcMetadataQueryFile)
+                        .collect(Collectors.toList()))
                 .build();
     }
 }

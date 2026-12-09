@@ -69,6 +69,7 @@ public class UpdateGrpcMockResponseServiceTest {
                 .usingExpressions(mockResponse.getUsingExpressions()
                         .orElse(null))
                 .jsonPathExpressions(mockResponse.getJsonPathExpressions())
+                .metadataQueries(mockResponse.getMetadataQueries())
                 .build();
         final ServiceTask<UpdateGrpcMockResponseInput> serviceTask = ServiceTask.of(input, "user");
 
@@ -105,7 +106,8 @@ public class UpdateGrpcMockResponseServiceTest {
                 .statusCode(mockResponse.getStatusCode())
                 .name(mockResponse.getName())
                 .status(mockResponse.getStatus())
-                .jsonPathExpressions(mockResponse.getJsonPathExpressions());
+                .jsonPathExpressions(mockResponse.getJsonPathExpressions())
+                .metadataQueries(mockResponse.getMetadataQueries());
     }
 
     @Test

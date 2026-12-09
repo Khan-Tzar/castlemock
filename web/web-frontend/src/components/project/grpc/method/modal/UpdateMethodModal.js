@@ -197,9 +197,11 @@ class UpdateMethodModal extends PureComponent {
                                         <option value={"RANDOM"}>{methodResponseStrategy("RANDOM")}</option>
                                         <option value={"SEQUENCE"}>{methodResponseStrategy("SEQUENCE")}</option>
                                         <option value={"JSON_PATH"}>{methodResponseStrategy("JSON_PATH")}</option>
+                                        <option value={"METADATA_MATCH"}>{methodResponseStrategy("METADATA_MATCH")}</option>
                                     </select>
                                     <small className="form-text text-muted">JSON path: the first enabled response with a JSON path that matches the request is given.
-                                        The paths are on the page of each mock response.</small>
+                                        The paths are on the page of each mock response.
+                                        Metadata: the same, by the metadata of the call. When no response matches, the default response is given.</small>
                                 </div>
                             </div>
                             <div className="form-group row">

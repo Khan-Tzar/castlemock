@@ -19,6 +19,7 @@ import com.castlemock.model.core.ServiceProcessor;
 import com.castlemock.model.core.http.HttpHeader;
 import com.castlemock.model.mock.grpc.domain.GrpcEvent;
 import com.castlemock.model.mock.grpc.domain.GrpcMethod;
+import com.castlemock.model.mock.grpc.domain.GrpcMetadataQuery;
 import com.castlemock.model.mock.grpc.domain.GrpcMethodStatus;
 import com.castlemock.model.mock.grpc.domain.GrpcMockResponse;
 import com.castlemock.model.mock.grpc.domain.GrpcMockResponseStatus;
@@ -177,6 +178,32 @@ class GrpcMockHandlerTest {
                 .responseStrategy(GrpcResponseStrategy.JSON_PATH).defaultMockResponseId("r2").build());
 
         Assertions.assertTrue(schema.responseToJson(GET, call(GET, "{}").messages().get(0)).contains("default"));
+    }
+
+    @Test
+    void theMetadataOfTheCallChoosesTheResponse() {
+        final GrpcMockResponse gold = response("r1", "Gold", "{\"note\":\"gold\"}").toBuilder()
+                .metadataQueries(List.of(
+                        GrpcMetadataQuery.builder().header("x-tier").query("GOLD").matchAny(false).matchCase(false).matchRegex(false).build(),
+                        GrpcMetadataQuery.builder().header("x-tenant").query("a[0-9]+").matchAny(false).matchCase(true).matchRegex(true).build(),
+                        GrpcMetadataQuery.builder().header("x-broken").query("a[").matchAny(false).matchCase(true).matchRegex(true).build()))
+                .build();
+        project(method("Get", gold, response("r2", "Default", "{\"note\":\"default\"}"))
+                .responseStrategy(GrpcResponseStrategy.METADATA_MATCH).defaultMockResponseId("r2").build());
+
+        Assertions.assertTrue(note(call(GET, "{}", header("X-Tier", "gold"))).contains("gold"));
+        Assertions.assertTrue(note(call(GET, "{}", header("x-tenant", "a42"))).contains("gold"));
+        Assertions.assertTrue(note(call(GET, "{}", header("x-tenant", "b42"))).contains("default"));
+        Assertions.assertTrue(note(call(GET, "{}", header("x-broken", "a["))).contains("default"));
+        Assertions.assertTrue(note(call(GET, "{}")).contains("default"));
+    }
+
+    private String note(final GrpcAnswer answer) {
+        return schema.responseToJson(GET, answer.messages().get(0));
+    }
+
+    private static HttpHeader header(final String name, final String value) {
+        return HttpHeader.builder().name(name).value(value).build();
     }
 
     @Test

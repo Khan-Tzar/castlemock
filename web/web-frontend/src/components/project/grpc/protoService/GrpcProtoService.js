@@ -24,7 +24,6 @@ import BootstrapTable from "react-bootstrap-table-next";
 import PaginationFactory from "react-bootstrap-table2-paginator";
 import validateErrorResponse from "../../../../utility/HttpResponseValidator";
 import AuthenticationContext from "../../../../context/AuthenticationContext";
-import UpdateProtoServiceModal from "./modal/UpdateProtoServiceModal";
 import {isOnlyReader} from "../../../../utility/AuthorizeUtility";
 import DeleteProtoServiceModal from "./modal/DeleteProtoServiceModal"
 import UpdateEndpointModal from "./modal/UpdateEndpointModal";
@@ -224,11 +223,6 @@ class GrpcProtoService extends PureComponent {
                         <AuthenticationContext.Consumer>
                             {context => (
                                 <div className="menu" align="right">
-                                    <button className="btn btn-success demo-button-disabled menu-button" data-toggle="modal" data-target="#updateProtoServiceModal" disabled={isOnlyReader(context.authentication.role)}>
-                                        <i className="fas fa-plus-circle"/>
-                                        <FontAwesomeIcon icon={faEdit} className="button-icon"/>
-                                        <span>Update service</span>
-                                    </button>
                                     <button className="btn btn-danger demo-button-disabled menu-button" data-toggle="modal" data-target="#deleteProtoServiceModal" disabled={isOnlyReader(context.authentication.role)}>
                                         <FontAwesomeIcon icon={faTrash} className="button-icon"/><span>Delete service</span>
                                     </button>
@@ -290,7 +284,6 @@ class GrpcProtoService extends PureComponent {
                     </div>
                     <HistoryPanel scope="object" kind="grpc" level="service" objectId={this.props.match.params.protoServiceId} onRestored={() => window.location.reload()}/>
                 </section>
-                <UpdateProtoServiceModal projectId={this.state.projectId} protoServiceId={this.state.protoServiceId} getProtoService={this.getProtoService} />
                 <DeleteProtoServiceModal projectId={this.state.projectId} protoServiceId={this.state.protoServiceId} selectedMethods={this.state.selectedMethods} />
                 <UpdateEndpointModal projectId={this.state.projectId} protoServiceId={this.state.protoServiceId} selectedMethods={this.state.selectedMethods} getProtoService={this.getProtoService} />
                 <UpdateStatusModal projectId={this.state.projectId} protoServiceId={this.state.protoServiceId} selectedMethods={this.state.selectedMethods} getProtoService={this.getProtoService} />

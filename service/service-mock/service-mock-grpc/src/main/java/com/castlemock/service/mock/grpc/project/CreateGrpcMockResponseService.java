@@ -58,6 +58,7 @@ public class CreateGrpcMockResponseService extends AbstractGrpcProjectService im
                 .statusMessage(input.getStatusMessage().map(String::strip).filter(text -> !text.isEmpty()).orElse(null))
                 .callbacks(MockCallback.checked(input.getCallbacks(), input.getUsingAdvancedTemplate().orElse(false)))
                 .jsonPathExpressions(input.getJsonPathExpressions())
+                .metadataQueries(input.getMetadataQueries())
                 .build();
         final GrpcMockResponse createdGrpcMockResponse = this.mockResponseRepository.save(mockResponse);
         return createServiceResult(CreateGrpcMockResponseOutput.builder()

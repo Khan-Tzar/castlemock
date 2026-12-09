@@ -29,6 +29,6 @@ import javax.xml.bind.annotation.XmlType;
 @XmlEnum
 public enum GrpcResponseStrategy {
 
-    RANDOM, SEQUENCE, JSON_PATH
+    RANDOM, SEQUENCE, JSON_PATH, METADATA_MATCH
 
 }

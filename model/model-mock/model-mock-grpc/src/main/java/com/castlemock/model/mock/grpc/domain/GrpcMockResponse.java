@@ -78,6 +78,10 @@ public class GrpcMockResponse {
     @XmlElement(name = "jsonPathExpression")
     private final List<GrpcJsonPathExpression> jsonPathExpressions;
 
+    @XmlElementWrapper(name = "metadataQueries")
+    @XmlElement(name = "metadataQuery")
+    private final List<GrpcMetadataQuery> metadataQueries;
+
     private GrpcMockResponse(final Builder builder){
         this.id = Objects.requireNonNull(builder.id, "id");
         this.name = Objects.requireNonNull(builder.name, "name");
@@ -92,6 +96,7 @@ public class GrpcMockResponse {
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.callbacks = Optional.ofNullable(builder.callbacks).orElseGet(List::of);
         this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions).orElseGet(List::of);
+        this.metadataQueries = Optional.ofNullable(builder.metadataQueries).orElseGet(List::of);
     }
 
     public String getId() {
@@ -152,6 +157,12 @@ public class GrpcMockResponse {
                 .orElseGet(List::of);
     }
 
+    public List<GrpcMetadataQuery> getMetadataQueries() {
+        return Optional.ofNullable(metadataQueries)
+                .map(List::copyOf)
+                .orElseGet(List::of);
+    }
+
     public Builder toBuilder() {
         return builder()
                 .id(id)
@@ -176,6 +187,13 @@ public class GrpcMockResponse {
                                 .stream()
                                 .map(GrpcJsonPathExpression::toBuilder)
                                 .map(GrpcJsonPathExpression.Builder::build)
+                                .collect(Collectors.toList()))
+                        .orElse(null))
+                .metadataQueries(Optional.ofNullable(metadataQueries)
+                        .map(expressions -> expressions
+                                .stream()
+                                .map(GrpcMetadataQuery::toBuilder)
+                                .map(GrpcMetadataQuery.Builder::build)
                                 .collect(Collectors.toList()))
                         .orElse(null));
     }
@@ -204,12 +222,13 @@ public class GrpcMockResponse {
                 && Objects.equals(statusMessage, that.statusMessage)
                 && Objects.equals(httpHeaders, that.httpHeaders)
                 && Objects.equals(callbacks, that.callbacks)
-                && Objects.equals(jsonPathExpressions, that.jsonPathExpressions);
+                && Objects.equals(jsonPathExpressions, that.jsonPathExpressions)
+                && Objects.equals(metadataQueries, that.metadataQueries);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, body, methodId, status, statusCode, usingExpressions, usingAdvancedTemplate, statusMessage, httpHeaders, callbacks, jsonPathExpressions);
+        return Objects.hash(id, name, body, methodId, status, statusCode, usingExpressions, usingAdvancedTemplate, statusMessage, httpHeaders, callbacks, jsonPathExpressions, metadataQueries);
     }
 
     @Override
@@ -227,6 +246,7 @@ public class GrpcMockResponse {
                 + ", httpHeaders=" + httpHeaders
                 + ", callbacks=" + callbacks
                 + ", jsonPathExpressions=" + jsonPathExpressions
+                + ", metadataQueries=" + metadataQueries
                 + '}';
     }
 
@@ -244,6 +264,7 @@ public class GrpcMockResponse {
         private List<HttpHeader> httpHeaders;
         private List<MockCallback> callbacks;
         private List<GrpcJsonPathExpression> jsonPathExpressions;
+        private List<GrpcMetadataQuery> metadataQueries;
 
         private Builder() {
         }
@@ -305,6 +326,11 @@ public class GrpcMockResponse {
 
         public Builder jsonPathExpressions(final List<GrpcJsonPathExpression> jsonPathExpressions) {
             this.jsonPathExpressions = jsonPathExpressions;
+            return this;
+        }
+
+        public Builder metadataQueries(final List<GrpcMetadataQuery> metadataQueries) {
+            this.metadataQueries = metadataQueries;
             return this;
         }
 

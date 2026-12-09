@@ -31,6 +31,8 @@ const methodResponseStrategy = (responseStrategy) => {
         return "Sequence"
     } else if(responseStrategy === "JSON_PATH"){
         return "JSON path"
+    } else if(responseStrategy === "METADATA_MATCH"){
+        return "Metadata"
     }
     return responseStrategy;
 };

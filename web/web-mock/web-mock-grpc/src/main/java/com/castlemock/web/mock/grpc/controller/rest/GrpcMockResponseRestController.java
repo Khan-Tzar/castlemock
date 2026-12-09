@@ -105,6 +105,7 @@ public class GrpcMockResponseRestController extends AbstractRestController {
                 .usingAdvancedTemplate(request.getUsingAdvancedTemplate())
                 .statusMessage(request.getStatusMessage())
                 .jsonPathExpressions(request.getJsonPathExpressions())
+                .metadataQueries(request.getMetadataQueries())
                 .build());
         return ResponseEntity.ok(output.getMockResponse());
     }
@@ -138,6 +139,7 @@ public class GrpcMockResponseRestController extends AbstractRestController {
                 .usingAdvancedTemplate(request.getUsingAdvancedTemplate().orElse(null))
                 .statusMessage(request.getStatusMessage().orElse(null))
                 .jsonPathExpressions(request.getJsonPathExpressions())
+                .metadataQueries(request.getMetadataQueries())
                 .build());
         return output.getMockResponse()
                 .map(ResponseEntity::ok)

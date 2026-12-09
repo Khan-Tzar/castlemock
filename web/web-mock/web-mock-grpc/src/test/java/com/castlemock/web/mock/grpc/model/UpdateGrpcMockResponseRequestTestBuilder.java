@@ -18,6 +18,7 @@ package com.castlemock.web.mock.grpc.model;
 
 import com.castlemock.model.mock.grpc.domain.GrpcMockResponseStatus;
 import com.castlemock.model.mock.grpc.domain.GrpcJsonPathExpression;
+import com.castlemock.model.mock.grpc.domain.GrpcMetadataQuery;
 
 import java.util.List;
 
@@ -39,6 +40,13 @@ public final class UpdateGrpcMockResponseRequestTestBuilder {
                         .expression("//Request/Name[text()='Input1']")
                         .build(), GrpcJsonPathExpression.builder()
                         .expression("//Request/Name[text()='Input2']")
+                        .build()))
+                .metadataQueries(List.of(GrpcMetadataQuery.builder()
+                        .header("x-tenant")
+                        .query("acme")
+                        .matchAny(false)
+                        .matchCase(false)
+                        .matchRegex(false)
                         .build()));
     }
 

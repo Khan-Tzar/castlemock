@@ -20,6 +20,7 @@ import com.castlemock.model.core.callback.MockCallback;
 import com.castlemock.model.core.http.HttpHeader;
 import com.castlemock.model.mock.grpc.domain.GrpcMockResponseStatus;
 import com.castlemock.model.mock.grpc.domain.GrpcJsonPathExpression;
+import com.castlemock.model.mock.grpc.domain.GrpcMetadataQuery;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
 
@@ -49,6 +50,7 @@ public class CreateGrpcMockResponseRequest {
     private final List<HttpHeader> httpHeaders;
     private final List<MockCallback> callbacks;
     private final List<GrpcJsonPathExpression> jsonPathExpressions;
+    private final List<GrpcMetadataQuery> metadataQueries;
 
     private CreateGrpcMockResponseRequest(final Builder builder){
         this.name = Objects.requireNonNull(builder.name, "name");
@@ -61,6 +63,7 @@ public class CreateGrpcMockResponseRequest {
         this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
         this.callbacks = builder.callbacks;
         this.jsonPathExpressions = Optional.ofNullable(builder.jsonPathExpressions).orElseGet(List::of);
+        this.metadataQueries = Optional.ofNullable(builder.metadataQueries).orElseGet(List::of);
     }
 
     public String getName() {
@@ -109,6 +112,12 @@ public class CreateGrpcMockResponseRequest {
                 .orElseGet(List::of);
     }
 
+    public List<GrpcMetadataQuery> getMetadataQueries() {
+        return Optional.ofNullable(metadataQueries)
+                .map(List::copyOf)
+                .orElseGet(List::of);
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -126,6 +135,7 @@ public class CreateGrpcMockResponseRequest {
         private List<HttpHeader> httpHeaders;
         private List<MockCallback> callbacks;
         private List<GrpcJsonPathExpression> jsonPathExpressions;
+        private List<GrpcMetadataQuery> metadataQueries;
 
         private Builder() {
         }
@@ -177,6 +187,11 @@ public class CreateGrpcMockResponseRequest {
 
         public Builder jsonPathExpressions(final List<GrpcJsonPathExpression> jsonPathExpressions) {
             this.jsonPathExpressions = jsonPathExpressions;
+            return this;
+        }
+
+        public Builder metadataQueries(final List<GrpcMetadataQuery> metadataQueries) {
+            this.metadataQueries = metadataQueries;
             return this;
         }
 
