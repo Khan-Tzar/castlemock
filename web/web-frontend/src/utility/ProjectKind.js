@@ -14,12 +14,15 @@
  limitations under the License.
  */
 
-// The name of a kind of project as it is shown: REST, SOAP, gRPC. The kind itself ("rest",
+// The name of a kind of project as it is shown: REST, SOAP, gRPC, Message queue. The kind itself ("rest",
 // "soap", "grpc", in any case) is what the addresses and the API use
 function kindLabel(kind) {
     const lower = (kind || "").toLowerCase();
     if(lower === "grpc") {
         return "gRPC";
+    }
+    if(lower === "mq") {
+        return "Message queue";
     }
     return lower.toUpperCase();
 }

@@ -49,6 +49,10 @@ import EventOverview from "./event/overview/EventOverview"
 import RestEvent from "./event/rest/RestEvent"
 import SoapEvent from "./event/soap/SoapEvent"
 import GrpcEvent from "./event/grpc/GrpcEvent"
+import MqProject from "./project/mq/project/MqProject"
+import MqChannel from "./project/mq/channel/MqChannel"
+import MqMockResponse from "./project/mq/mockresponse/MqMockResponse"
+import MqEvent from "./event/mq/MqEvent"
 import axios from "axios";
 import AuthenticationContext from "../context/AuthenticationContext"
 
@@ -99,10 +103,13 @@ class MainContainer extends PureComponent {
                             <Route path="/web/grpc/project/:projectId/service/:protoServiceId/method/:methodId" component={GrpcMethod} />
                             <Route path="/web/grpc/project/:projectId/service/:protoServiceId" component={GrpcProtoService} />
                             <Route path="/web/grpc/project/:projectId/resource/:resourceId" component={GrpcProtoFile} />
-                            <Route path="/web/:type(rest|soap|grpc)/project/:projectId/events" component={ReceivedRequests} />
+                            <Route path="/web/mq/project/:projectId/channel/:channelId/mockresponse/:mockResponseId" component={MqMockResponse} />
+                            <Route path="/web/mq/project/:projectId/channel/:channelId" component={MqChannel} />
+                            <Route path="/web/:type(rest|soap|grpc|mq)/project/:projectId/events" component={ReceivedRequests} />
                             <Route path="/web/rest/project/:projectId" component={RestProject} />
                             <Route path="/web/soap/project/:projectId" component={SoapProject} />
                             <Route path="/web/grpc/project/:projectId" component={GrpcProject} />
+                            <Route path="/web/mq/project/:projectId" component={MqProject} />
                             <Route path="/web/user/:userId" component={User} />
                             <Route path="/web/user" component={UserOverview} />
                             <Route path="/web/profile" component={Profile} />
@@ -114,6 +121,7 @@ class MainContainer extends PureComponent {
                             <Route path="/web/rest/event/:eventId" component={RestEvent} />
                             <Route path="/web/soap/event/:eventId" component={SoapEvent} />
                             <Route path="/web/grpc/event/:eventId" component={GrpcEvent} />
+                            <Route path="/web/mq/event/:eventId" component={MqEvent} />
                             <Route path="/web/event" component={EventOverview} />
                             <Route path="/web" component={ProjectOverview} />
                             <Route path="/*">

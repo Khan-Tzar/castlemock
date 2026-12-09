@@ -33,6 +33,10 @@
         </dependency>
         <dependency>
             <groupId>com.castlemock.web.mock</groupId>
+            <artifactId>web-mock-mq</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.castlemock.web.mock</groupId>
             <artifactId>web-mock-rest</artifactId>
         </dependency>
 
