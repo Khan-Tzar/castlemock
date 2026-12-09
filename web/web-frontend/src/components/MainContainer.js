@@ -32,6 +32,11 @@ import SoapPort from './project/soap/port/SoapPort'
 import SoapResource from "./project/soap/resource/SoapResource";
 import SoapOperation from './project/soap/operation/SoapOperation'
 import SoapMockResponse from './project/soap/mockresponse/SoapMockResponse'
+import GrpcProject from './project/grpc/project/GrpcProject'
+import GrpcProtoService from './project/grpc/protoService/GrpcProtoService'
+import GrpcProtoFile from "./project/grpc/resource/GrpcProtoFile";
+import GrpcMethod from './project/grpc/method/GrpcMethod'
+import GrpcMockResponse from './project/grpc/mockresponse/GrpcMockResponse'
 import RestApplication from "./project/rest/application/RestApplication";
 import RestResource from "./project/rest/resource/RestResource";
 import RestMethod from "./project/rest/method/RestMethod";
@@ -43,6 +48,7 @@ import System from "./system/System";
 import EventOverview from "./event/overview/EventOverview"
 import RestEvent from "./event/rest/RestEvent"
 import SoapEvent from "./event/soap/SoapEvent"
+import GrpcEvent from "./event/grpc/GrpcEvent"
 import axios from "axios";
 import AuthenticationContext from "../context/AuthenticationContext"
 
@@ -89,9 +95,14 @@ class MainContainer extends PureComponent {
                             <Route path="/web/soap/project/:projectId/port/:portId/operation/:operationId" component={SoapOperation} />
                             <Route path="/web/soap/project/:projectId/port/:portId" component={SoapPort} />
                             <Route path="/web/soap/project/:projectId/resource/:resourceId" component={SoapResource} />
-                            <Route path="/web/:type(rest|soap)/project/:projectId/events" component={ReceivedRequests} />
+                            <Route path="/web/grpc/project/:projectId/service/:protoServiceId/method/:methodId/mockresponse/:mockResponseId" component={GrpcMockResponse} />
+                            <Route path="/web/grpc/project/:projectId/service/:protoServiceId/method/:methodId" component={GrpcMethod} />
+                            <Route path="/web/grpc/project/:projectId/service/:protoServiceId" component={GrpcProtoService} />
+                            <Route path="/web/grpc/project/:projectId/resource/:resourceId" component={GrpcProtoFile} />
+                            <Route path="/web/:type(rest|soap|grpc)/project/:projectId/events" component={ReceivedRequests} />
                             <Route path="/web/rest/project/:projectId" component={RestProject} />
                             <Route path="/web/soap/project/:projectId" component={SoapProject} />
+                            <Route path="/web/grpc/project/:projectId" component={GrpcProject} />
                             <Route path="/web/user/:userId" component={User} />
                             <Route path="/web/user" component={UserOverview} />
                             <Route path="/web/profile" component={Profile} />
@@ -102,6 +113,7 @@ class MainContainer extends PureComponent {
                             <Route path="/web/system" component={System} />
                             <Route path="/web/rest/event/:eventId" component={RestEvent} />
                             <Route path="/web/soap/event/:eventId" component={SoapEvent} />
+                            <Route path="/web/grpc/event/:eventId" component={GrpcEvent} />
                             <Route path="/web/event" component={EventOverview} />
                             <Route path="/web" component={ProjectOverview} />
                             <Route path="/*">

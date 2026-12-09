@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
+import kindLabel from "../../utility/ProjectKind";
 
 const API = process.env.PUBLIC_URL + "/api/rest/core/backup";
 const ACTIONS = {ADD: "Will be added", REPLACE: "Will be replaced", SAME: "The same, left as it is"};
@@ -142,7 +143,7 @@ class BackupPage extends PureComponent {
                                     <tr key={key} className={line.action === "REPLACE" ? "table-warning" : ""}>
                                         <td><input type="checkbox" disabled={line.action === "SAME"} checked={!!this.state.chosen[key]}
                                                    onChange={event => this.setState({chosen: {...this.state.chosen, [key]: event.target.checked}})}/></td>
-                                        <td>{line.type.toUpperCase()}</td>
+                                        <td>{kindLabel(line.type)}</td>
                                         <td>{line.name}</td>
                                         <td>{ACTIONS[line.action]}</td>
                                     </tr>

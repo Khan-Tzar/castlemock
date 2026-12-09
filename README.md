@@ -27,13 +27,13 @@ Table Of Content
 
 ## About
 
-**Castle Mock** can create mocked services based on WSDL, WADL, Swagger and RAML definition files. The web-services defined within the files will be mocked automatically by **Castle Mock**. Once the mocks for the web-services are created, they can be configured to mock the service or forward the request to the original endpoint. The response from the forwarded requests can be recorded automatically and used to create new mocked responses.
+**Castle Mock** can create mocked services based on WSDL, WADL, Swagger and RAML definition files, and on the `.proto` files of gRPC services. The web-services defined within the files will be mocked automatically by **Castle Mock**. Once the mocks for the web-services are created, they can be configured to mock the service or forward the request to the original endpoint. The response from the forwarded requests can be recorded automatically and used to create new mocked responses.
 
 **Castle Mock** is completely free and open source (Apache License). It is built with Java and the application itself is deployed to an Apache Tomcat server.
 
 ## What to Use Castle Mock for and When to Use It
 
-Use **Castle Mock** to mock out RESTful APIs and SOAP web services for testing purposes for when either performing system or integration tests. It is recommended to only use **Castle Mock** on an internal network and never be used publically. **Castle Mock** is **NOT** developed or meant for anything else other than for testing purposes.
+Use **Castle Mock** to mock out RESTful APIs, SOAP web services and gRPC services for testing purposes for when either performing system or integration tests. It is recommended to only use **Castle Mock** on an internal network and never be used publically. **Castle Mock** is **NOT** developed or meant for anything else other than for testing purposes.
 
 ## Installation
 
@@ -54,7 +54,7 @@ This will prompt you the login screen. When logging for the first time use the f
 
 It is recommended that the administrator profile gets updated with a more secure password. This is accomplish by going to the user page and choosing to update the profile.
 
-Upon successful login, you will be able to create both SOAP and REST projects. SOAP and REST resources can either be created manually or created by importing resource descriptions, such as WSDL and WADL. All created resources can be mocked multiple times. Each resource can also be configured to have different response strategies, such as random and sequence
+Upon successful login, you will be able to create SOAP, REST and gRPC projects. SOAP and REST resources can either be created manually or created by importing resource descriptions, such as WSDL and WADL. All created resources can be mocked multiple times. Each resource can also be configured to have different response strategies, such as random and sequence
 
 ## Log
 
@@ -552,6 +552,40 @@ POST http://other/result: not sent: the host other is not in the list of the hos
 ```
 
 A callback that cannot be called (no URL, a URL that is not http or https, a delay out of range, a template that cannot be read) is refused when the response is saved, with its number and the reason. REST API: the field `callbacks` of a mock response, a list of `{"method", "url", "headers": [{"name", "value"}], "body", "delay"}`; a client that does not send the field leaves the callbacks as they are. `GET /api/rest/core/mock/settings` gives the allowed hosts as `callbackHosts`.
+
+### gRPC projects
+
+Besides SOAP and REST projects there are **gRPC projects**. The mocks are made from the `.proto` files of the service: on the page of a new gRPC project, *Upload .proto files* takes one or several `.proto` files, or a zip archive that keeps their folders. Files that import each other must come together; the well-known types of Google (`google/protobuf/...`) are already there. Files that are uploaded without their folders are put where the imports of the other files look for them. An upload that cannot be read is refused with the file, the line and the reason, and the project stays as it was. Before the upload, *Compare* shows which services and methods a newer set of files adds, removes or changes.
+
+Each `service` of the files becomes a service of the project, each `rpc` a method, and each method can have several mock responses, as an operation of a SOAP project has.
+
+The gRPC mocks are served on a port of their own, without TLS. The page of a project, a service and a method shows the address, and the page of a method a ready `grpcurl` command:
+
+| Setting | Meaning |
+|---|---|
+| `CASTLEMOCK_GRPC_PORT` | The port of the gRPC mocks, default 9090. With `0` no gRPC call is answered |
+
+    docker run -d --name castlemock -p 8080:8080 -p 9090:9090 -v castlemock-data:/root/.castlemock ghcr.io/khan-tzar/castlemock:2.0
+
+A call is answered by the method with its full name, `package.Service/Method`. When several projects have a service with the same name, the oldest project answers; a caller chooses another one with the metadata entry `x-mock-project`, whose value is the name or the id of the project.
+
+A mock response has:
+
+- a **body** in JSON, in the form that protobuf defines for JSON (`{"orderId": "A-7", "total": {"currency": "EUR", "units": "42"}}`). The page of the response says whether the saved body matches the type of the answer and what does not fit; a call that would get a body that does not fit is answered `INTERNAL` with the reason. For a method that answers with a stream the body is a JSON list, and each element is sent as one message;
+- a **status**: `OK`, or one of the other gRPC status codes (`NOT_FOUND`, `PERMISSION_DENIED`, ...) with a text. With a status other than `OK` no body is sent;
+- **metadata** that are sent with the answer.
+
+The body, the text of the status and the metadata can use the expressions and the advanced templates; the request is given to them as JSON, so `${BODY_JSON_PATH(expression="$.orderId")}` and `{{jsonPath('$.orderId')}}` read a field of the request, and `header('name')` reads a metadata entry of the call.
+
+The response strategies of a method are *Random*, *Sequence*, *JSON path* (the first response with a JSON path that matches the request) and *Metadata* (the first response with a metadata query that the call matches: a name and a value, compared exactly, without regard to case or as a regular expression). With the last two, a call that matches nothing gets the default response of the method.
+
+A method is *Mocked*, *Disabled*, *Forwarded* to a real server, *Recording* (forwarded, and each answer is kept as a new mock response), *Record once* or *Echo*. The address of the real server is `host:port`, or `grpcs://host:port` for TLS. *Mock on failure* answers from the mock when the real server cannot be reached.
+
+What works for the other kinds of project works for a gRPC project in the same way: the events with the request and the answer as JSON, the response named by the metadata entry `X-Mock-Scenario`, a response only for your test (the mark of the caller is the metadata entry `mockCaller`), a response for one request, the rules by test data (by a JSON path), simulated faults (`X-Mock-Fault` as metadata; a dropped connection is seen by the client as `UNAVAILABLE`), callbacks, the history of the changes, the owner team, backup and restore, the copy in git, the usage, export and import.
+
+Not there yet: a method that takes a stream of requests is answered `UNIMPLEMENTED`; the mocks are served without TLS; server reflection is not offered, so a client needs the `.proto` files.
+
+REST API: `/api/rest/grpc/project/...`, with `service`, `method` and `mockresponse` below a project. `POST /api/rest/grpc/project/{id}/proto/file` (multipart, `file` once or several times, `generateResponse`) uploads the files, `GET .../definition` lists them, `POST .../definition/compare` compares a newer set, and `GET /api/rest/grpc/server` gives the port.
 
 ### Health check and metrics
 

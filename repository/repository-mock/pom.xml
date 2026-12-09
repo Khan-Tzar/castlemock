@@ -16,6 +16,7 @@
     <modules>
         <module>repository-mock-rest</module>
         <module>repository-mock-soap</module>
+        <module>repository-mock-grpc</module>
     </modules>
 
     <dependencies>

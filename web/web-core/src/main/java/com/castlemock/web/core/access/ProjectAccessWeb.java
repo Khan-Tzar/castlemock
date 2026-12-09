@@ -51,7 +51,7 @@ public class ProjectAccessWeb implements WebMvcConfigurer, HandlerInterceptor {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ProjectAccessWeb.class);
 
-    private static final Pattern ADDRESS = Pattern.compile("/api/rest/(rest|soap)/project/([^/]+)(/.*)?$");
+    private static final Pattern ADDRESS = Pattern.compile("/api/rest/(rest|soap|grpc)/project/([^/]+)(/.*)?$");
     private static final Set<String> READING = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
     /** Forgetting the received requests changes nothing of the project; a test does it before it starts */
     private static final String EVENTS = "/event";
@@ -65,7 +65,8 @@ public class ProjectAccessWeb implements WebMvcConfigurer, HandlerInterceptor {
 
     @Override
     public void addInterceptors(final InterceptorRegistry registry) {
-        registry.addInterceptor(this).addPathPatterns("/api/rest/rest/project/**", "/api/rest/soap/project/**");
+        registry.addInterceptor(this).addPathPatterns("/api/rest/rest/project/**", "/api/rest/soap/project/**",
+                "/api/rest/grpc/project/**");
     }
 
     @Override

@@ -101,9 +101,12 @@ class HeaderComponent extends PureComponent {
 
 
     render() {
+        // The headers of a gRPC answer are its metadata: the page gives the words
+        const noun = this.props.noun || "header";
+        const nouns = this.props.nouns || "headers";
         return (
             <div>
-                <h4>Add header</h4>
+                <h4>Add {noun}</h4>
                 <div>
                     <div className="form-group row">
                         <label className="col-sm-2 col-form-label">Name</label>
@@ -118,7 +121,7 @@ class HeaderComponent extends PureComponent {
                         </div>
                     </div>
                     <div className="form-group row">
-                        <button className="btn btn-success demo-button-disabled menu-button" onClick={this.onAddHeaderClick}><FontAwesomeIcon icon={faPlus} className="button-icon"/><span>Add header</span></button>
+                        <button className="btn btn-success demo-button-disabled menu-button" onClick={this.onAddHeaderClick}><FontAwesomeIcon icon={faPlus} className="button-icon"/><span>Add {noun}</span></button>
                     </div>
                 </div>
                 <div className="table-result">
@@ -133,7 +136,7 @@ class HeaderComponent extends PureComponent {
                                     <BootstrapTable {...props.baseProps} bootstrap4
                                                     data={this.props.httpHeaders} columns={this.headerColumns}
                                                     defaultSorted={this.defaultSort} keyField='name' hover
-                                                    noDataIndication="No headers"
+                                                    noDataIndication={"No " + nouns}
                                                     selectRow={this.selectRow}/>
                                 </div>
                             )}

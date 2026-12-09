@@ -79,7 +79,7 @@ public final class EventRetention {
     }
 
     /**
-     * @param kind REST or SOAP
+     * @param kind REST, SOAP or GRPC
      */
     public Optional<Rule> rule(final String kind, final String projectId) {
         return projectId == null ? Optional.empty() : Optional.ofNullable(rules.get(kind + "." + projectId));
@@ -91,8 +91,8 @@ public final class EventRetention {
      * @throws IllegalArgumentException When a number is out of range or the id is not an id
      */
     public synchronized Optional<Rule> set(final String kind, final String projectId, final Integer max, final Integer days) {
-        if (!"REST".equals(kind) && !"SOAP".equals(kind)) {
-            throw new IllegalArgumentException("The kind is REST or SOAP");
+        if (!"REST".equals(kind) && !"SOAP".equals(kind) && !"GRPC".equals(kind)) {
+            throw new IllegalArgumentException("The kind is REST, SOAP or GRPC");
         }
         if (projectId == null || !ID.matcher(projectId).matches()) {
             throw new IllegalArgumentException("The id of the project is not valid");

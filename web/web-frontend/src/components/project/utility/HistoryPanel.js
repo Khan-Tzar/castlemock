@@ -20,10 +20,12 @@ import axios from "axios";
 import validateErrorResponse from "../../../utility/HttpResponseValidator";
 import AuthenticationContext from "../../../context/AuthenticationContext";
 import {canModify} from "../../../utility/AuthorizeUtility";
+import kindLabel from "../../../utility/ProjectKind";
 
 const LEVELS = {
     PROJECT: "project", APPLICATION: "application", RESOURCE: "resource", METHOD: "method",
-    MOCKRESPONSE: "mock response", PORT: "port", OPERATION: "operation"
+    MOCKRESPONSE: "mock response", PORT: "port", OPERATION: "operation",
+    SERVICE: "service", PROTOFILE: ".proto file"
 };
 
 const describe = (entry) => {
@@ -280,7 +282,7 @@ class HistoryPanel extends PureComponent {
                             <td className="text-nowrap">{new Date(entry.at).toLocaleString()}</td>
                             <td>{entry.user}</td>
                             <td>{describe(entry)}</td>
-                            {wide && <td>{LEVELS[entry.level]} <strong>{entry.name}</strong>{entry.path ? <div className="small text-muted">{entry.kind} {"—"} {entry.path}</div> : null}</td>}
+                            {wide && <td>{LEVELS[entry.level]} <strong>{entry.name}</strong>{entry.path ? <div className="small text-muted">{kindLabel(entry.kind)} {"—"} {entry.path}</div> : null}</td>}
                             <td className="small">{entry.fields.slice(0, 6).join(", ")}{entry.fields.length > 6 ? ", …" : ""}</td>
                             <td className="text-nowrap text-right">
                                 <button type="button" className="btn btn-outline-primary btn-sm mr-1 history-view" onClick={() => this.onViewClick(entry)}>View</button>

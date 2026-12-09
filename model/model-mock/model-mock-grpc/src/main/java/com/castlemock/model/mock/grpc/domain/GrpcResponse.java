@@ -1,0 +1,182 @@
+/*
+ * Copyright 2015 Karl Dahlgren
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.castlemock.model.mock.grpc.domain;
+
+import com.castlemock.model.core.http.HttpHeader;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
+
+import javax.xml.bind.annotation.XmlAccessType;
+import javax.xml.bind.annotation.XmlAccessorType;
+import javax.xml.bind.annotation.XmlElement;
+import javax.xml.bind.annotation.XmlElementWrapper;
+import javax.xml.bind.annotation.XmlRootElement;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * @author Karl Dahlgren
+ * @since 1.0
+ */
+@XmlRootElement
+@XmlAccessorType(XmlAccessType.NONE)
+@JsonDeserialize(builder = GrpcResponse.Builder.class)
+public class GrpcResponse {
+
+    @XmlElement
+    private final String body;
+
+    @XmlElement
+    private final String mockResponseName;
+
+    @XmlElement
+    private final String statusMessage;
+
+    @XmlElement
+    private final Integer statusCode;
+
+    @XmlElement
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private final String contentType;
+
+    @XmlElementWrapper(name = "httpHeaders")
+    @XmlElement(name = "httpHeader")
+    private final List<HttpHeader> httpHeaders;
+
+    private GrpcResponse(final Builder builder){
+        this.body = Objects.requireNonNull(builder.body, "body");
+        this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
+        this.httpHeaders = Optional.ofNullable(builder.httpHeaders).orElseGet(List::of);
+        this.contentType = builder.contentType;
+        this.mockResponseName = builder.mockResponseName;
+        // An export writes a missing text as an empty one: both are "no message"
+        this.statusMessage = builder.statusMessage == null || builder.statusMessage.isEmpty() ? null : builder.statusMessage;
+    }
+
+    public String getBody() {
+        return body;
+    }
+
+    public Optional<String> getMockResponseName() {
+        return Optional.ofNullable(mockResponseName);
+    }
+
+    public Optional<String> getStatusMessage() {
+        return Optional.ofNullable(statusMessage);
+    }
+
+    public Integer getStatusCode() {
+        return statusCode;
+    }
+
+    public Optional<String> getContentType() {
+        return Optional.ofNullable(contentType);
+    }
+
+    public List<HttpHeader> getHttpHeaders() {
+        return Optional.ofNullable(httpHeaders)
+                .map(List::copyOf)
+                .orElseGet(List::of);
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        final GrpcResponse that = (GrpcResponse) o;
+        return Objects.equals(body, that.body)
+                && Objects.equals(mockResponseName, that.mockResponseName)
+                && Objects.equals(statusMessage, that.statusMessage)
+                && Objects.equals(statusCode, that.statusCode)
+                && Objects.equals(contentType, that.contentType)
+                && Objects.equals(httpHeaders, that.httpHeaders);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(body, mockResponseName, statusMessage, statusCode, contentType, httpHeaders);
+    }
+
+    @Override
+    public String toString() {
+        return "GrpcResponse{"
+                + "body=" + body
+                + ", mockResponseName=" + mockResponseName
+                + ", statusMessage=" + statusMessage
+                + ", statusCode=" + statusCode
+                + ", contentType=" + contentType
+                + ", httpHeaders=" + httpHeaders
+                + '}';
+    }
+
+    @JsonPOJOBuilder(withPrefix = "")
+    public static final class Builder {
+
+        private String body;
+        private String mockResponseName;
+        private String statusMessage;
+        private Integer statusCode;
+        private String contentType;
+        private List<HttpHeader> httpHeaders;
+        private Builder() {
+        }
+
+        public Builder body(final String body) {
+            this.body = body;
+            return this;
+        }
+
+        public Builder mockResponseName(final String mockResponseName) {
+            this.mockResponseName = mockResponseName;
+            return this;
+        }
+
+        public Builder statusMessage(final String statusMessage) {
+            this.statusMessage = statusMessage;
+            return this;
+        }
+
+        public Builder statusCode(final Integer statusCode) {
+            this.statusCode = statusCode;
+            return this;
+        }
+
+        public Builder contentType(final String contentType) {
+            this.contentType = contentType;
+            return this;
+        }
+
+        public Builder httpHeaders(final List<HttpHeader> httpHeaders) {
+            this.httpHeaders = httpHeaders;
+            return this;
+        }
+
+        public GrpcResponse build() {
+            return new GrpcResponse(this);
+        }
+    }
+}

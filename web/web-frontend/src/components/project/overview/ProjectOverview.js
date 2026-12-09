@@ -184,6 +184,12 @@ class ProjectOverview extends PureComponent {
                     <Badge bg="success" text="light">{"REST"}</Badge>
                 </div>
             )
+        } else if(cell === "grpc") {
+            return (
+                <div>
+                    <Badge bg="info" text="dark">{"gRPC"}</Badge>
+                </div>
+            )
         }
     }
 
@@ -405,6 +411,7 @@ class ProjectOverview extends PureComponent {
                                             <select id="inputState" className="form-control" onChange={event => this.setNewProjectType(event.target.value)} defaultValue={"REST"}>
                                                 <option>REST</option>
                                                 <option>SOAP</option>
+                                                <option value="GRPC">gRPC</option>
                                             </select>
                                         </div>
                                     </div>
@@ -443,6 +450,7 @@ class ProjectOverview extends PureComponent {
                                         <select id="inputState" className="form-control" onChange={event => this.setImportProjectType(event.target.value)} defaultValue={"REST"}>
                                             <option>REST</option>
                                             <option>SOAP</option>
+                                            <option value="GRPC">gRPC</option>
                                         </select>
                                     </div>
                                 </div>

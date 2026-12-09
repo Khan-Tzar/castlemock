@@ -17,3 +17,5 @@ RUN rm -rf /usr/local/tomcat/webapps/*
 COPY ${WAR_FILE} /usr/local/tomcat/webapps/castlemock.war
 
 EXPOSE 8080
+# The gRPC mocks (CASTLEMOCK_GRPC_PORT)
+EXPOSE 9090

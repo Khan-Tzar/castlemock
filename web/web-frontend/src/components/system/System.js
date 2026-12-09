@@ -18,6 +18,7 @@ import React, {PureComponent} from 'react';
 import axios from "axios";
 import {Link} from "react-router-dom";
 import validateErrorResponse from "../../utility/HttpResponseValidator";
+import kindLabel from "../../utility/ProjectKind";
 
 class System extends PureComponent {
 
@@ -270,7 +271,7 @@ class System extends PureComponent {
                                     <tbody>
                                     {this.state.unused.projects.map(project => (
                                         <tr key={project.type + project.id}>
-                                            <td>{project.type.toUpperCase()}</td>
+                                            <td>{kindLabel(project.type)}</td>
                                             <td><a href={"#/web/" + project.type + "/project/" + project.id}>{project.name}</a></td>
                                             <td>{project.lastCall ? new Date(project.lastCall).toLocaleString() : "never"}</td>
                                             <td>{project.updated ? new Date(project.updated).toLocaleDateString() : ""}</td>

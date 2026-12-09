@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
+import kindLabel from "../../utility/ProjectKind";
 
 const API = process.env.PUBLIC_URL + "/api/rest/core/git";
 
@@ -143,7 +144,7 @@ class GitPage extends PureComponent {
                                 return (
                                     <tr key={kind + "/" + project.id} id={"gitProject-" + project.id}>
                                         <td>{project.name}</td>
-                                        <td>{kind.toUpperCase()}</td>
+                                        <td>{kindLabel(kind)}</td>
                                         <td>{managed && managed.folder ? <code>{managed.folder}</code> : ""}</td>
                                         <td>
                                             {managed && managed.loadedCommit && <span>{managed.loadedCommit} · {time(managed.loadedAt)}</span>}

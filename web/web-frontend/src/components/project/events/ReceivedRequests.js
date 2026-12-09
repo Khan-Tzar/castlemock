@@ -18,10 +18,12 @@ import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
 import validateErrorResponse from "../../../utility/HttpResponseValidator";
+import {grpcStatusCodes, grpcStatusCodeFormatter} from "../grpc/utility/GrpcFormatter";
 
 /**
  * The requests that the mocks of one project received: a search by operation or method, time,
- * status, caller and content, and how many events the project keeps.
+ * status, caller and content, and how many events the project keeps. The type is rest, soap or
+ * grpc; a gRPC project has methods, its status is a gRPC status code and its bodies are JSON.
  */
 class ReceivedRequests extends PureComponent {
 
@@ -67,8 +69,8 @@ class ReceivedRequests extends PureComponent {
         if (filter.text) { params.text = filter.text; }
         if (filter.caller) { params.caller = filter.caller; }
         if (filter.path) {
-            // A JSON path starts with $, everything else is read as an XPath
-            params[filter.path.trim().startsWith("$") ? "jsonPath" : "xpath"] = filter.path;
+            // A JSON path starts with $, everything else is read as an XPath. A gRPC request is kept as JSON
+            params[this.state.type === "grpc" || filter.path.trim().startsWith("$") ? "jsonPath" : "xpath"] = filter.path;
             if (filter.value) { params.value = filter.value; }
         }
         axios
@@ -128,6 +130,7 @@ class ReceivedRequests extends PureComponent {
     render() {
         const filter = this.state.filter;
         const soap = this.state.type === "soap";
+        const grpc = this.state.type === "grpc";
         return (
             <div>
                 <section>
@@ -166,11 +169,16 @@ class ReceivedRequests extends PureComponent {
                                 <label htmlFor="receivedTo">To</label>
                                 <input type="datetime-local" id="receivedTo" className="form-control" value={filter.to} onChange={event => this.setFilter("to", event.target.value)}/>
                             </div>
-                            <div className="form-group col-md-1">
+                            <div className={"form-group " + (grpc ? "col-md-2" : "col-md-1")}>
                                 <label htmlFor="receivedStatus">Status</label>
-                                <input type="number" id="receivedStatus" className="form-control" placeholder="200" value={filter.status} onChange={event => this.setFilter("status", event.target.value)}/>
+                                {grpc
+                                    ? <select id="receivedStatus" className="form-control" value={filter.status} onChange={event => this.setFilter("status", event.target.value)}>
+                                        <option value="">All</option>
+                                        {grpcStatusCodes.map(status => <option key={status.code} value={status.code}>{grpcStatusCodeFormatter(status.code)}</option>)}
+                                    </select>
+                                    : <input type="number" id="receivedStatus" className="form-control" placeholder="200" value={filter.status} onChange={event => this.setFilter("status", event.target.value)}/>}
                             </div>
-                            <div className="form-group col-md-2">
+                            <div className={"form-group " + (grpc ? "col-md-1" : "col-md-2")}>
                                 <label htmlFor="receivedCaller">Caller</label>
                                 <input type="text" id="receivedCaller" className="form-control" value={filter.caller} onChange={event => this.setFilter("caller", event.target.value)}/>
                             </div>
@@ -181,8 +189,8 @@ class ReceivedRequests extends PureComponent {
                                 <input type="text" id="receivedText" className="form-control" value={filter.text} onChange={event => this.setFilter("text", event.target.value)}/>
                             </div>
                             <div className="form-group col-md-5">
-                                <label htmlFor="receivedPath">XPath or JSON path</label>
-                                <input type="text" id="receivedPath" className="form-control" placeholder={soap ? "//ksvnumber" : "$.company.id"} value={filter.path} onChange={event => this.setFilter("path", event.target.value)}/>
+                                <label htmlFor="receivedPath">{grpc ? "JSON path" : "XPath or JSON path"}</label>
+                                <input type="text" id="receivedPath" className="form-control" placeholder={soap ? "//ksvnumber" : grpc ? "$.order.id" : "$.company.id"} value={filter.path} onChange={event => this.setFilter("path", event.target.value)}/>
                             </div>
                             <div className="form-group col-md-3">
                                 <label htmlFor="receivedValue">Its value</label>
@@ -203,7 +211,7 @@ class ReceivedRequests extends PureComponent {
                             <tr key={event.id}>
                                 <td>{new Date(event.startDate).toLocaleString()}</td>
                                 <td>{event.resourceName}</td>
-                                <td>{event.response ? event.response.httpStatusCode : ""}</td>
+                                <td>{event.response ? (grpc ? grpcStatusCodeFormatter(event.response.statusCode) : event.response.httpStatusCode) : ""}</td>
                                 <td>{event.caller}</td>
                                 <td>{event.response ? event.response.mockResponseName : ""}</td>
                                 <td><Link to={"/web/" + this.state.type + "/event/" + event.id}>Open</Link></td>

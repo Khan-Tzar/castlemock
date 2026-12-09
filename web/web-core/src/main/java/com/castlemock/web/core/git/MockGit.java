@@ -114,7 +114,10 @@ public class MockGit implements RepositoryChangeListener {
     private static final int MAX_LINES = 30;
     private static final int RETRY_MINUTES = 5;
     private static final String MANAGED_FILE = "git-managed.txt";
-    private static final Map<String, String> PROJECT_TYPES = Map.of("rest", "RestProjectFile", "soap", "SoapProjectFile");
+    /** The kinds of objects whose text is kept in a file of its own: the WSDL and schema files, the .proto files */
+    private static final java.util.Set<String> ATTACHED = java.util.Set.of("SoapResourceFile", "GrpcProtoFileFile");
+    private static final Map<String, String> PROJECT_TYPES = Map.of("rest", "RestProjectFile", "soap", "SoapProjectFile",
+            "grpc", "GrpcProjectFile");
 
     private final boolean enabled;
     private final String url;
@@ -260,7 +263,7 @@ public class MockGit implements RepositoryChangeListener {
         }
         final String type = kind == null ? null : PROJECT_TYPES.get(kind.toLowerCase(java.util.Locale.ROOT));
         if (type == null || projectId == null) {
-            throw new IllegalArgumentException("The kind of a project is rest or soap");
+            throw new IllegalArgumentException("The kind of a project is rest, soap or grpc");
         }
         final String key = GitTree.key(type, projectId);
         final Future<?> done = executor.submit(() -> {
@@ -581,7 +584,7 @@ public class MockGit implements RepositoryChangeListener {
                 if (project != null && managed.contains(project)) {
                     continue;
                 }
-                final String attachment = "SoapResourceFile".equals(type) ? attachments.apply(type, stored.getKey()) : null;
+                final String attachment = ATTACHED.contains(type) ? attachments.apply(type, stored.getKey()) : null;
                 try {
                     if (tree.apply(type, stored.getKey(), new State(stored.getValue(), attachment)) != GitTree.Result.NO_PARENT) {
                         present.add(GitTree.key(type, stored.getKey()));
@@ -602,7 +605,7 @@ public class MockGit implements RepositoryChangeListener {
             Files.writeString(readme, """
                     # Castle Mock projects
 
-                    This branch is written by Castle Mock: every project is a folder under `rest/` or `soap/`, \
+                    This branch is written by Castle Mock: every project is a folder under `rest/`, `soap/` or `grpc/`, \
                     and every change of a project in Castle Mock is a commit here, with the user who made it as the author.
 
                     The files are a copy. A change made here is not loaded into Castle Mock, and the files of the \
@@ -703,7 +706,7 @@ public class MockGit implements RepositoryChangeListener {
         all.contents().forEach((type, ofType) -> ofType.forEach((id, content) -> {
             final String key = GitTree.key(type, id);
             if (project.equals(all.projectOf(key))) {
-                current.put(key, new State(content, "SoapResourceFile".equals(type) ? attachments.apply(type, id) : null));
+                current.put(key, new State(content, ATTACHED.contains(type) ? attachments.apply(type, id) : null));
             }
         }));
         final Map<String, State> wanted = new LinkedHashMap<>();

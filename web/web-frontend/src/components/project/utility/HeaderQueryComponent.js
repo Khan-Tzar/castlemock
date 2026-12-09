@@ -44,7 +44,7 @@ class HeaderQueryComponent extends PureComponent {
             },
             {
                 dataField: 'header',
-                text: 'Header',
+                text: this.props.name || 'Header',
                 sort: true
             }, {
                 dataField: 'query',
@@ -143,10 +143,10 @@ class HeaderQueryComponent extends PureComponent {
     render() {
         return (
             <div>
-                <h4>Add Header Query</h4>
+                <h4>Add {this.props.name || 'Header'} Query</h4>
                 <div>
                     <div className="form-group row">
-                        <label className="col-sm-2 col-form-label">Header</label>
+                        <label className="col-sm-2 col-form-label">{this.props.name || 'Header'}</label>
                         <div className="col-sm-10">
                             <input className="form-control" type="text" onChange={event => this.setNewHeaderHeader(event.target.value)} />
                         </div>
@@ -176,7 +176,7 @@ class HeaderQueryComponent extends PureComponent {
                         </div>
                     </div>
                     <div className="form-group row">
-                        <button className="btn btn-success demo-button-disabled menu-button" onClick={this.onAddHeaderQueryClick}><FontAwesomeIcon icon={faPlus} className="button-icon"/><span>Add Header Query</span></button>
+                        <button className="btn btn-success demo-button-disabled menu-button" onClick={this.onAddHeaderQueryClick}><FontAwesomeIcon icon={faPlus} className="button-icon"/><span>Add {this.props.name || 'Header'} Query</span></button>
                     </div>
                 </div>
                 <div className="table-result">

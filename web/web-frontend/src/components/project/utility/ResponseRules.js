@@ -211,7 +211,9 @@ class ResponseRules extends PureComponent {
                         </select>
                     </div>}
                 {this.state.eventId !== "" && this.state.fields.length === 0 &&
-                    <p id="ruleNoFields">This request has no field with a value: its body is not XML or JSON, and it has no query parameters.</p>}
+                    <p id="ruleNoFields">{this.props.kind === "grpc"
+                        ? "This request has no field with a value: its body is empty."
+                        : "This request has no field with a value: its body is not XML or JSON, and it has no query parameters."}</p>}
                 {this.state.fields.length > 0 &&
                     <div>
                         <p className="mb-1">Click the field that tells the test data apart:</p>

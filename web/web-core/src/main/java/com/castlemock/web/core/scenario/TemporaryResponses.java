@@ -93,8 +93,8 @@ public class TemporaryResponses {
                 || (!isBlank(projectId) && !ID.matcher(projectId).matches())) {
             throw new IllegalArgumentException("The id of the project, the operation or method or the mock response is not valid");
         }
-        if (!"REST".equals(kind) && !"SOAP".equals(kind)) {
-            throw new IllegalArgumentException("The kind is REST or SOAP");
+        if (!"REST".equals(kind) && !"SOAP".equals(kind) && !"GRPC".equals(kind)) {
+            throw new IllegalArgumentException("The kind is REST, SOAP or GRPC");
         }
         final int time = minutes == null ? DEFAULT_MINUTES : minutes;
         if (time < 1 || time > MAX_MINUTES) {

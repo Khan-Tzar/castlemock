@@ -16,6 +16,10 @@
         <!-- Version properties -->
         <java.release>21</java.release>
         <java.version>1.21</java.version>
+        <grpc.version>1.86.0</grpc.version>
+        <wire.version>6.4.7</wire.version>
+        <okio.version>3.18.2</okio.version>
+        <protobuf.version>4.36.2</protobuf.version>
         <jwt.version>4.5.0</jwt.version>
         <jaxb.version>2.3.1</jaxb.version>
         <antlr.version>4.13.2</antlr.version>
@@ -102,6 +106,37 @@
                 <artifactId>micrometer-core</artifactId>
                 <version>1.17.3</version>
             </dependency>
+            <!-- gRPC mocks: the server, the protobuf messages and the reading of .proto files -->
+            <dependency>
+                <groupId>io.grpc</groupId>
+                <artifactId>grpc-netty-shaded</artifactId>
+                <version>${grpc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.grpc</groupId>
+                <artifactId>grpc-api</artifactId>
+                <version>${grpc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java</artifactId>
+                <version>${protobuf.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.protobuf</groupId>
+                <artifactId>protobuf-java-util</artifactId>
+                <version>${protobuf.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.squareup.wire</groupId>
+                <artifactId>wire-schema-jvm</artifactId>
+                <version>${wire.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.squareup.okio</groupId>
+                <artifactId>okio-fakefilesystem-jvm</artifactId>
+                <version>${okio.version}</version>
+            </dependency>
             <!-- Comes with springdoc, kept at the version of Spring Boot -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
@@ -151,6 +186,11 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
+                <groupId>com.castlemock.model.mock</groupId>
+                <artifactId>model-mock-grpc</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>com.castlemock.web.mock</groupId>
                 <artifactId>web-mock-rest</artifactId>
                 <version>${project.version}</version>
@@ -158,6 +198,11 @@
             <dependency>
                 <groupId>com.castlemock.web.mock</groupId>
                 <artifactId>web-mock-soap</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.castlemock.web.mock</groupId>
+                <artifactId>web-mock-grpc</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -186,8 +231,18 @@
                 <version>${project.version}</version>
             </dependency>
             <dependency>
+                <groupId>com.castlemock.repository.mock.grpc</groupId>
+                <artifactId>repository-mock-grpc-file</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>com.castlemock.repository.mock.soap</groupId>
                 <artifactId>repository-mock-soap-model</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.castlemock.repository.mock.grpc</groupId>
+                <artifactId>repository-mock-grpc-model</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -240,6 +295,11 @@
                 <artifactId>service-mock-soap</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.castlemock.service</groupId>
+                <artifactId>service-mock-grpc</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
             <!-- Castle Mock test dependencies -->
             <dependency>
@@ -266,6 +326,13 @@
             <dependency>
                 <groupId>com.castlemock.model.mock</groupId>
                 <artifactId>model-mock-soap</artifactId>
+                <version>${project.version}</version>
+                <type>test-jar</type>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.castlemock.model.mock</groupId>
+                <artifactId>model-mock-grpc</artifactId>
                 <version>${project.version}</version>
                 <type>test-jar</type>
                 <scope>test</scope>

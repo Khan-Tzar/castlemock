@@ -23,8 +23,9 @@ import validateErrorResponse from "../../../utility/HttpResponseValidator";
  * that it adds, the ones of the project that it does not have, the ones that it describes
  * differently, and the mock responses that do not match it. The comparison changes nothing.
  *
- * Props: url (the comparison of the project), file (the chosen file), fields (other form fields),
- * things ("operations" or "methods"), name ("WSDL" or "definition"), scope (a suffix of the ids).
+ * Props: url (the comparison of the project), file (the chosen file) or files (several chosen
+ * files, sent together), fields (other form fields), things ("operations" or "methods"),
+ * name ("WSDL" or "definition"), scope (a suffix of the ids).
  */
 class DefinitionDifference extends PureComponent {
 
@@ -35,22 +36,22 @@ class DefinitionDifference extends PureComponent {
     }
 
     componentDidUpdate(previous) {
-        if (previous.file !== this.props.file) {
+        if (previous.file !== this.props.file || previous.files !== this.props.files) {
             // Another file: what is shown belongs to the one before
             this.setState({difference: null, message: null, compared: null});
         }
     }
 
     compare() {
-        const file = this.props.file;
+        const files = this.chosen();
         let data = new FormData();
-        data.append("file", file);
+        files.forEach(file => data.append("file", file));
         Object.keys(this.props.fields || {}).forEach(field => data.append(field, this.props.fields[field]));
         this.setState({comparing: true, message: null});
         axios
             .post(this.props.url, data, {})
             .then(response => {
-                this.setState({difference: response.data, comparing: false, compared: file.name});
+                this.setState({difference: response.data, comparing: false, compared: files.map(file => file.name).join(", ")});
             })
             .catch(error => {
                 this.setState({difference: null, comparing: false});
@@ -60,6 +61,14 @@ class DefinitionDifference extends PureComponent {
                 }
                 validateErrorResponse(error);
             });
+    }
+
+    /** The chosen files: the one of the prop file, or the ones of the prop files */
+    chosen() {
+        if (this.props.files) {
+            return this.props.files;
+        }
+        return this.props.file ? [this.props.file] : [];
     }
 
     /** Several of these can be on one page, each in its own dialog: scope keeps their ids apart */
@@ -145,12 +154,12 @@ class DefinitionDifference extends PureComponent {
         return (
             <div className="definition-difference-box">
                 <button className="btn btn-outline-primary" type="button" id={this.id("compareDefinitionButton")}
-                        disabled={!this.props.file || this.state.comparing} onClick={this.compare}>
+                        disabled={this.chosen().length === 0 || this.state.comparing} onClick={this.compare}>
                     {this.state.comparing ? "Comparing ..." : "Compare with the project"}
                 </button>
                 <small className="form-text text-muted">Shows what the file would add and which mock responses would
                     not match it. Nothing is changed until you upload.</small>
-                {this.state.message && <div className="alert alert-warning" role="alert" id={this.id("definitionDifferenceMessage")}>{this.state.message}</div>}
+                {this.state.message && <div className="alert alert-warning" role="alert" style={{whiteSpace: "pre-line"}} id={this.id("definitionDifferenceMessage")}>{this.state.message}</div>}
                 {this.state.difference && this.result()}
             </div>
         );

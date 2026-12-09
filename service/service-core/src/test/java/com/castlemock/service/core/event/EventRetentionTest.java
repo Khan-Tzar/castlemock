@@ -61,7 +61,7 @@ public class EventRetentionTest {
         Assertions.assertThrows(IllegalArgumentException.class, () -> retention.set("SOAP", "p1", 100, null));
         Assertions.assertThrows(IllegalArgumentException.class, () -> retention.set("SOAP", "p1", 100, 366));
         Assertions.assertThrows(IllegalArgumentException.class, () -> retention.set("SOAP", "../p1", 100, 7));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> retention.set("GRPC", "p1", 100, 7));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> retention.set("FTP", "p1", 100, 7));
         Assertions.assertTrue(retention.isEmpty());
     }
 

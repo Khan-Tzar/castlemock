@@ -27,6 +27,9 @@ const MODES = {
 /**
  * The check of a project against its definition (the WSDL of a SOAP project), on the page of the
  * project: the setting, and whether the definition can be used for the check.
+ *
+ * A gRPC project has no setting: its .proto files are always needed to answer a call. The page
+ * shows whether they can be read, which files they are, and the reason when they cannot.
  */
 class DefinitionCheck extends PureComponent {
 
@@ -92,10 +95,36 @@ class DefinitionCheck extends PureComponent {
             .catch(error => validateErrorResponse(error));
     }
 
+    renderGrpc(definition) {
+        const files = definition.files || [];
+        return (
+            <div id="definitionCheck">
+                <dl className="row">
+                    <dt className="col-sm-2 content-title">.proto files</dt>
+                    <dd className="col-sm-9">
+                        {definition.usable
+                            ? <span id="definitionCheckState">The .proto files can be read
+                                {" (" + files.length + (files.length === 1 ? " file)" : " files)")}.</span>
+                            : <span className="text-danger" id="definitionCheckState" style={{whiteSpace: "pre-line"}}>
+                                The .proto files cannot be used, and no method of the project is answered. {definition.reason}
+                            </span>}
+                        {files.length > 0 &&
+                            <ul className="mb-0" id="definitionFiles">
+                                {files.map(file => <li key={file}><code>{file}</code></li>)}
+                            </ul>}
+                    </dd>
+                </dl>
+            </div>
+        );
+    }
+
     render() {
         const definition = this.state.definition;
         if (!definition) {
             return null;
+        }
+        if (this.props.kind === "grpc") {
+            return this.renderGrpc(definition);
         }
         const name = this.props.kind === "soap" ? "WSDL" : "definition";
         return (

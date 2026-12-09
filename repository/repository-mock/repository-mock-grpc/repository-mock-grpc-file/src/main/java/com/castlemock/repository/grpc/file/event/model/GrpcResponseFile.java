@@ -1,0 +1,134 @@
+/*
+ * Copyright 2024 Karl Dahlgren
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.castlemock.repository.grpc.file.event.model;
+
+import com.castlemock.repository.core.file.http.model.HttpHeaderFile;
+
+import javax.xml.bind.annotation.XmlAccessType;
+import javax.xml.bind.annotation.XmlAccessorType;
+import javax.xml.bind.annotation.XmlElement;
+import javax.xml.bind.annotation.XmlElementWrapper;
+import javax.xml.bind.annotation.XmlRootElement;
+import javax.xml.bind.annotation.XmlSeeAlso;
+import java.util.List;
+import java.util.Objects;
+
+@XmlRootElement(name = "grpcResponse")
+@XmlAccessorType(XmlAccessType.NONE)
+@XmlSeeAlso(HttpHeaderFile.class)
+public class GrpcResponseFile {
+
+    @XmlElement
+    private String body;
+    @XmlElement
+    private String mockResponseName;
+
+    @XmlElement
+    private String statusMessage;
+    @XmlElement
+    private Integer statusCode;
+    @XmlElement
+    private String contentType;
+    @XmlElementWrapper(name = "httpHeaders")
+    @XmlElement(name = "httpHeader")
+    private List<HttpHeaderFile> httpHeaders;
+    private GrpcResponseFile() {
+
+    }
+
+    private GrpcResponseFile(final Builder builder) {
+        this.body = Objects.requireNonNull(builder.body, "body");
+        this.statusCode = Objects.requireNonNull(builder.statusCode, "statusCode");
+        this.httpHeaders = Objects.requireNonNull(builder.httpHeaders, "httpHeaders");
+        this.contentType = builder.contentType;
+        this.mockResponseName = builder.mockResponseName;
+        this.statusMessage = builder.statusMessage;
+    }
+
+    public String getBody() {
+        return body;
+    }
+
+    public String getMockResponseName() {
+        return mockResponseName;
+    }
+
+    public String getStatusMessage() {
+        return statusMessage;
+    }
+
+    public Integer getStatusCode() {
+        return statusCode;
+    }
+
+    public String getContentType() {
+        return contentType;
+    }
+
+    public List<HttpHeaderFile> getHttpHeaders() {
+        return httpHeaders;
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static final class Builder {
+        private String body;
+        private String mockResponseName;
+        private String statusMessage;
+        private Integer statusCode;
+        private String contentType;
+        private List<HttpHeaderFile> httpHeaders;
+        private Builder() {
+        }
+
+        public Builder body(final String body) {
+            this.body = body;
+            return this;
+        }
+
+        public Builder mockResponseName(final String mockResponseName) {
+            this.mockResponseName = mockResponseName;
+            return this;
+        }
+
+        public Builder statusMessage(final String statusMessage) {
+            this.statusMessage = statusMessage;
+            return this;
+        }
+
+        public Builder statusCode(final Integer statusCode) {
+            this.statusCode = statusCode;
+            return this;
+        }
+
+        public Builder contentType(final String contentType) {
+            this.contentType = contentType;
+            return this;
+        }
+
+        public Builder httpHeaders(final List<HttpHeaderFile> httpHeaders) {
+            this.httpHeaders = httpHeaders;
+            return this;
+        }
+
+        public GrpcResponseFile build() {
+            return new GrpcResponseFile(this);
+        }
+    }
+}
