@@ -36,7 +36,7 @@ import java.util.function.LongSupplier;
  * @since 1.86
  */
 @Component
-public final class GrpcDefinitionCheck {
+public class GrpcDefinitionCheck {
 
     /** A change of the files that this class was not told about is seen after this time at the latest */
     static final long KEPT_MILLIS = 60_000L;
