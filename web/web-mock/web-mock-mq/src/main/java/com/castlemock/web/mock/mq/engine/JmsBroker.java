@@ -30,6 +30,9 @@ import jakarta.jms.Session;
 import jakarta.jms.TextMessage;
 import jakarta.jms.Topic;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Enumeration;
@@ -42,6 +45,8 @@ import java.util.function.Consumer;
  * @since 2.2
  */
 final class JmsBroker implements MqBroker {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(JmsBroker.class);
 
     private final Connection connection;
     private final Session sendSession;
@@ -72,7 +77,14 @@ final class JmsBroker implements MqBroker {
         final MessageConsumer consumer;
         try {
             consumer = session.createConsumer(topic ? session.createTopic(destination) : session.createQueue(destination));
-            consumer.setMessageListener(message -> handler.accept(read(message)));
+            consumer.setMessageListener(message -> {
+                try {
+                    handler.accept(read(message));
+                } catch (RuntimeException exception) {
+                    // Thrown on, the broker would deliver the same message again and again
+                    LOGGER.warn("A message read from {} could not be handled: {}", destination, exception.getMessage());
+                }
+            });
         } catch (JMSException | RuntimeException exception) {
             closeQuietly(session);
             throw exception;

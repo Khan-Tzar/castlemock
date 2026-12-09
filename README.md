@@ -27,13 +27,13 @@ Table Of Content
 
 ## About
 
-**Castle Mock** can create mocked services based on WSDL, WADL, Swagger and RAML definition files, and on the `.proto` files of gRPC services. The web-services defined within the files will be mocked automatically by **Castle Mock**. Once the mocks for the web-services are created, they can be configured to mock the service or forward the request to the original endpoint. The response from the forwarded requests can be recorded automatically and used to create new mocked responses.
+**Castle Mock** can create mocked services based on WSDL, WADL, Swagger and RAML definition files, and on the `.proto` files of gRPC services, and it can answer on the queues and topics of a JMS or Kafka broker. The web-services defined within the files will be mocked automatically by **Castle Mock**. Once the mocks for the web-services are created, they can be configured to mock the service or forward the request to the original endpoint. The response from the forwarded requests can be recorded automatically and used to create new mocked responses.
 
 **Castle Mock** is completely free and open source (Apache License). It is built with Java and the application itself is deployed to an Apache Tomcat server.
 
 ## What to Use Castle Mock for and When to Use It
 
-Use **Castle Mock** to mock out RESTful APIs, SOAP web services and gRPC services for testing purposes for when either performing system or integration tests. It is recommended to only use **Castle Mock** on an internal network and never be used publically. **Castle Mock** is **NOT** developed or meant for anything else other than for testing purposes.
+Use **Castle Mock** to mock out RESTful APIs, SOAP web services, gRPC services and message queues (JMS, Kafka) for testing purposes for when either performing system or integration tests. It is recommended to only use **Castle Mock** on an internal network and never be used publically. **Castle Mock** is **NOT** developed or meant for anything else other than for testing purposes.
 
 ## Installation
 
@@ -54,7 +54,7 @@ This will prompt you the login screen. When logging for the first time use the f
 
 It is recommended that the administrator profile gets updated with a more secure password. This is accomplish by going to the user page and choosing to update the profile.
 
-Upon successful login, you will be able to create SOAP, REST and gRPC projects. SOAP and REST resources can either be created manually or created by importing resource descriptions, such as WSDL and WADL. All created resources can be mocked multiple times. Each resource can also be configured to have different response strategies, such as random and sequence
+Upon successful login, you will be able to create SOAP, REST, gRPC and message queue projects. SOAP and REST resources can either be created manually or created by importing resource descriptions, such as WSDL and WADL. All created resources can be mocked multiple times. Each resource can also be configured to have different response strategies, such as random and sequence
 
 ## Log
 
@@ -586,6 +586,39 @@ What works for the other kinds of project works for a gRPC project in the same w
 Not there yet: a method that takes a stream of requests is answered `UNIMPLEMENTED`; the mocks are served without TLS; server reflection is not offered, so a client needs the `.proto` files.
 
 REST API: `/api/rest/grpc/project/...`, with `service`, `method` and `mockresponse` below a project. `POST /api/rest/grpc/project/{id}/proto/file` (multipart, `file` once or several times, `generateResponse`) uploads the files, `GET .../definition` lists them, `POST .../definition/compare` compares a newer set, and `GET /api/rest/grpc/server` gives the port.
+
+### Message queue projects
+
+A fourth kind of project mocks what talks through a **message queue**: Castle Mock connects to a broker as a client, reads a queue or a topic, and answers on another one with a mock response. The brokers are the JMS brokers **Apache ActiveMQ Artemis** and **Apache ActiveMQ Classic**, and **Apache Kafka**.
+
+The **broker** is a setting of the project (*Broker* on its page): the kind, the address, and a user with a password when the broker asks for them.
+
+| Kind | Address |
+|---|---|
+| ActiveMQ Artemis, ActiveMQ Classic | The URL of the broker, `tcp://broker.example.com:61616` |
+| Kafka | The bootstrap servers, `broker1:9092,broker2:9092`. With `ssl://` in front the connection is encrypted. With a user the login is SASL `PLAIN`; another mechanism is named at the end, `?mechanism=SCRAM-SHA-512` |
+
+The password is kept on the server in a file of its own (`mq/secret` in the data folder, readable by the owner only) and not in the project. It is never shown again on a page or returned by the REST API, it is not part of an export, of the copy in git, of the history or of a backup file, and it is not written to the log. An imported or restored project is therefore connected only after its password is entered again. The page of the project shows whether the broker is connected, and the reason when it is not; a broker that cannot be reached is tried again every half a minute.
+
+A project has **channels**. A channel has a destination that it *reads*, a destination that it *sends to*, or both; for JMS the two are queues or topics, for Kafka they are topics. A new channel is switched off. Its statuses are *Mocked* (a message that is read is answered with a mock response), *Echo* (answered with itself) and *Disabled* (nothing is read, the messages stay with the broker).
+
+An answer goes to the destination the channel sends to. A request that names its own destination for the answer is answered there: `JMSReplyTo` of a JMS message, the header `kafka_replyTopic` of a Kafka record. The answer carries what ties it to its request: for JMS the correlation id of the request (its message id when it has none), for Kafka the header `kafka_correlationId` and, when the mock response has no key of its own, the key of the request. A channel that sends nowhere and gets a request without such a destination only reads.
+
+A **mock response** has a body, which is any text (XML, JSON, ...), and headers: the properties of a JMS message (their names are words without dashes; `JMSType` sets the type of the message) or the headers of a Kafka record; for Kafka also a key. The body can use the expressions and the advanced templates, with the message that was read as the request: `${BODY_XPATH(expression="//order/id/text()")}`, `${BODY_JSON_PATH(expression="$.amount")}`, `header('name')`.
+
+The response strategies of a channel are *Random*, *Sequence*, *XPath* and *JSON path* (the first response with an expression that matches the message) and *Header* (the first response with a query that a property or header of the message matches). With the last three, the default response of the channel is given when nothing matches. A mocked channel without an enabled response reads its messages and answers none.
+
+A mock response can also be **sent without a request**: *Send now* on its page sends it to the destination its channel sends to, and *Send every ... seconds* sends it by itself for as long as it is enabled and its channel is mocked. A channel with only a destination to send to is a channel that only publishes.
+
+Every message that is read, with its answer, and every message that is sent without a request is an **event**: *Messages* on the page of the project lists them and searches them by channel, time, text and XPath or JSON path, and the retention of the events works as for the other kinds. An owner team, the history with its restore, the copy in git and the backup work for a message queue project in the same way.
+
+Castle Mock reads text messages; a JMS bytes message is read as UTF-8 text, and the other kinds of JMS message as an empty text. A Kafka channel answers the records that arrive while it reads (consumer group `castlemock-<project id>`), not the ones sent before it was first switched on. Not there: the responses for one test or one caller, the simulated faults and the rules by test data of the HTTP kinds, other brokers (RabbitMQ, IBM MQ), and Avro or protobuf payloads.
+
+| Setting | Meaning |
+|---|---|
+| `CASTLEMOCK_MQ_ENABLED` | `false`: Castle Mock connects to no broker; the projects stay and can be edited |
+
+REST API: `/api/rest/mq/project/...`, with `channel` and `mockresponse` below a project. `PUT /api/rest/mq/project/{id}/broker` sets the broker (`brokerType` `ARTEMIS`, `ACTIVEMQ` or `KAFKA`, `brokerUrl`, `brokerUser`, `brokerPassword`; without `brokerPassword` the kept password stays, an empty one takes it away), `GET .../broker/status` tells the state of the connection, `POST .../channel/{channelId}/mockresponse/{responseId}/publish` sends a mock response now, and `GET /api/rest/mq/project/{id}/event` searches the messages.
 
 ### Health check and metrics
 
