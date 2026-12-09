@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 2.1
 
 ### Added
 - gRPC projects, a third kind of project next to SOAP and REST. The mocks are made from the `.proto` files of the service, uploaded as single files or as a zip archive with their folders; each service of the files becomes a service of the project and each rpc a method with its mock responses. The calls are answered on a port of their own (`CASTLEMOCK_GRPC_PORT`, default 9090, `0` switches it off; the image exposes it), without TLS, by the full name of the method. A mock response has a body in JSON that is checked against the type of the answer, a gRPC status with a text, and metadata; for a method that answers with a stream the body is a list and each element is one message. The response strategies are random, sequence, JSON path and metadata, and a method can be mocked, disabled, forwarded to a real server, recorded or echoed. Expressions and advanced templates, the events, the scenario header, the response for one test and for one request, the rules by test data, simulated faults, callbacks, the history of the changes, the owner team, backup and restore, the copy in git, the usage, export and import work for a gRPC project as for the other kinds. A method that takes a stream of requests is answered `UNIMPLEMENTED` for now. See [gRPC projects](README.md#grpc-projects).
