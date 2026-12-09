@@ -427,9 +427,15 @@ public class MqEngine {
         if (strategy == MqResponseStrategy.HEADER_MATCH) {
             return matches(candidate.getMetadataQueries(), message.headers());
         }
+        // A message that is not XML fits no XPath, one that is not JSON no JSON path: it is not even tried
+        final String body = message.body() == null ? "" : message.body().strip();
+        final boolean xpath = strategy == MqResponseStrategy.XPATH;
+        if (xpath ? !body.startsWith("<") : !(body.startsWith("{") || body.startsWith("["))) {
+            return false;
+        }
         return candidate.getJsonPathExpressions().stream().anyMatch(expression -> {
             try {
-                return strategy == MqResponseStrategy.XPATH
+                return xpath
                         ? XPathUtility.isValidXPathExpr(message.body(), expression.getExpression())
                         : JsonPathUtility.isValidJsonPathExpr(message.body(), expression.getExpression());
             } catch (RuntimeException exception) {
@@ -601,12 +607,18 @@ public class MqEngine {
         return event;
     }
 
+    /** What went wrong, with the first cause that says more: a client often only says that it could not start */
     private static String reason(final Throwable exception) {
+        final StringBuilder reason = new StringBuilder();
         Throwable cause = exception;
-        while (cause.getCause() != null && cause.getCause() != cause && (cause.getMessage() == null || cause.getMessage().isBlank())) {
-            cause = cause.getCause();
+        for (int depth = 0; cause != null && depth < 6; depth++) {
+            final String message = cause.getMessage();
+            if (message != null && !message.isBlank() && reason.indexOf(message) < 0) {
+                reason.append(reason.isEmpty() ? "" : ": ").append(message);
+            }
+            cause = cause.getCause() == cause ? null : cause.getCause();
         }
-        return cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
+        return reason.isEmpty() ? exception.getClass().getSimpleName() : reason.toString();
     }
 
     /** A reason is shown and logged without what looks like a password in it */
