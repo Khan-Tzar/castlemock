@@ -52,7 +52,7 @@ class MqChannelRestControllerTest {
         final ResponseEntity<MqChannel> response = controller.getChannel(projectId, channelId);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
         Assertions.assertNotNull(response.getBody());
         Assertions.assertEquals(channel, response.getBody());
 
@@ -80,7 +80,7 @@ class MqChannelRestControllerTest {
         final ResponseEntity<MqChannel> response = controller.getChannel(projectId, channelId);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         Assertions.assertNull(response.getBody());
 
         Mockito.verify(serviceProcessor, Mockito.times(1)).process(ReadMqChannelInput
@@ -109,7 +109,7 @@ class MqChannelRestControllerTest {
                 UpdateMqChannelRequestTestBuilder.builder().build());
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
         Assertions.assertNotNull(response.getBody());
         Assertions.assertEquals(channel, response.getBody());
 
@@ -135,7 +135,7 @@ class MqChannelRestControllerTest {
                 channelId, request);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         Assertions.assertNull(response.getBody());
 
         Mockito.verify(serviceProcessor, Mockito.times(1)).process(Mockito.any());

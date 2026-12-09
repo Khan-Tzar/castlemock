@@ -53,11 +53,13 @@ public class UpdateMqChannelServiceTest {
     @Test
     @SuppressWarnings("deprecation")
     public void testProcess(){
-        final String projectId = "ProjectId";
+        final String projectId = "project id";
         final MqChannel channel = MqChannelTestBuilder.builder().build();
         final UpdateMqChannelInput input = UpdateMqChannelInput.builder()
                 .projectId(projectId)
                 .channelId(channel.getId())
+                .name(channel.getName())
+                .requestDestination("orders.in")
                 .status(channel.getStatus())
                 .responseStrategy(channel.getResponseStrategy())
                 .simulateNetworkDelay(channel.getSimulateNetworkDelay().orElse(null))

@@ -27,6 +27,10 @@ public final class UpdateMqChannelRequestTestBuilder {
 
     public static UpdateMqChannelRequest.Builder builder() {
         return UpdateMqChannelRequest.builder()
+                .name("Orders")
+                .requestDestination("orders.in")
+                .replyDestination("orders.out")
+                .topic(Boolean.FALSE)
                 .defaultMockResponseId(null)
                 .networkDelay(1000L)
                 .responseStrategy(MqResponseStrategy.SEQUENCE)

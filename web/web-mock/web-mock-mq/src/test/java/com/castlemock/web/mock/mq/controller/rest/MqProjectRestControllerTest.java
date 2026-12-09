@@ -16,6 +16,15 @@
 
 package com.castlemock.web.mock.mq.controller.rest;
 
+import com.castlemock.model.mock.mq.domain.MqBrokerType;
+import com.castlemock.model.mock.mq.domain.MqChannelStatus;
+import com.castlemock.service.mock.mq.project.input.UpdateMqBrokerInput;
+import com.castlemock.service.mock.mq.project.input.UpdateMqChannelsStatusInput;
+import com.castlemock.service.mock.mq.project.output.UpdateMqBrokerOutput;
+import com.castlemock.web.mock.mq.model.UpdateMqBrokerRequest;
+import com.castlemock.web.mock.mq.model.UpdateMqChannelStatusesRequest;
+import java.util.Map;
+import java.util.Set;
 import com.castlemock.model.core.ServiceProcessor;
 import com.castlemock.model.mock.mq.domain.MqChannelStatus;
 import com.castlemock.model.mock.mq.domain.MqProject;
@@ -24,8 +33,6 @@ import com.castlemock.service.core.manager.FileManager;
 import com.castlemock.service.mock.mq.project.input.DeleteMqProjectInput;
 import com.castlemock.service.mock.mq.project.input.ExportMqProjectInput;
 import com.castlemock.service.mock.mq.project.input.ReadMqProjectInput;
-import com.castlemock.service.mock.mq.project.input.UpdateMqProtoServicesForwardedEndpointInput;
-import com.castlemock.service.mock.mq.project.input.UpdateMqProtoServicesStatusInput;
 import com.castlemock.service.mock.mq.project.output.CreateMqProjectOutput;
 import com.castlemock.service.mock.mq.project.output.DeleteMqProjectOutput;
 import com.castlemock.service.mock.mq.project.output.ExportMqProjectOutput;
@@ -35,8 +42,6 @@ import com.castlemock.web.core.model.project.CreateProjectRequest;
 import com.castlemock.web.core.model.project.CreateProjectRequestTestBuilder;
 import com.castlemock.web.core.model.project.UpdateProjectRequest;
 import com.castlemock.web.core.model.project.UpdateProjectRequestTestBuilder;
-import com.castlemock.web.mock.mq.model.UpdateMqProtoServiceForwardedEndpointsRequest;
-import com.castlemock.web.mock.mq.model.UpdateMqProtoServiceStatusesRequest;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -66,7 +71,7 @@ class MqProjectRestControllerTest {
         final ResponseEntity<MqProject> response = controller.getProject(projectId);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
         Assertions.assertNotNull(response.getBody());
         Assertions.assertEquals(project, response.getBody());
 
@@ -92,7 +97,7 @@ class MqProjectRestControllerTest {
         final ResponseEntity<MqProject> response = controller.getProject(projectId);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         Assertions.assertNull(response.getBody());
 
         Mockito.verify(serviceProcessor, Mockito.times(1)).process(ReadMqProjectInput
@@ -119,7 +124,7 @@ class MqProjectRestControllerTest {
         final ResponseEntity<String> response = controller.exportProject(projectId);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
         Assertions.assertNotNull(response.getBody());
         Assertions.assertEquals(project, response.getBody());
 
@@ -145,7 +150,7 @@ class MqProjectRestControllerTest {
         final ResponseEntity<String> response = controller.exportProject(projectId);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         Assertions.assertNull(response.getBody());
 
         Mockito.verify(serviceProcessor, Mockito.times(1)).process(ExportMqProjectInput
@@ -171,7 +176,7 @@ class MqProjectRestControllerTest {
         final ResponseEntity<MqProject> response = controller.deleteProject(projectId);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
         Assertions.assertNotNull(response.getBody());
         Assertions.assertEquals(project, response.getBody());
 
@@ -197,7 +202,7 @@ class MqProjectRestControllerTest {
         final ResponseEntity<MqProject> response = controller.deleteProject(projectId);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         Assertions.assertNull(response.getBody());
 
         Mockito.verify(serviceProcessor, Mockito.times(1)).process(DeleteMqProjectInput
@@ -224,7 +229,7 @@ class MqProjectRestControllerTest {
                 UpdateProjectRequestTestBuilder.builder().build());
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
         Assertions.assertNotNull(response.getBody());
         Assertions.assertEquals(project, response.getBody());
 
@@ -249,7 +254,7 @@ class MqProjectRestControllerTest {
         final ResponseEntity<MqProject> response = controller.updateProject(projectId, request);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         Assertions.assertNull(response.getBody());
 
         Mockito.verify(serviceProcessor, Mockito.times(1)).process(Mockito.any());
@@ -272,7 +277,7 @@ class MqProjectRestControllerTest {
         final ResponseEntity<MqProject> response = controller.createMqProject(request);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
         Assertions.assertNotNull(response.getBody());
         Assertions.assertEquals(project, response.getBody());
 
@@ -281,49 +286,66 @@ class MqProjectRestControllerTest {
     }
 
     @Test
-    @DisplayName("Update applications statuses")
-    void testUpdateApplicationStatuses() {
+    @DisplayName("Update the status of channels")
+    void testUpdateChannelStatuses() {
         final ServiceProcessor serviceProcessor = Mockito.mock(ServiceProcessor.class);
         final FileManager fileManager = Mockito.mock(FileManager.class);
         final MqProjectRestController controller = new MqProjectRestController(serviceProcessor, fileManager);
-        final String projectId = UUID.randomUUID().toString();
-        final MqChannelStatus channelStatus = MqChannelStatus.MOCKED;
 
-        final ResponseEntity<Void> response = controller.updateProtoServiceStatuses(projectId,
-                UpdateMqProtoServiceStatusesRequest.builder()
-                        .status(channelStatus)
+        final ResponseEntity<Void> response = controller.updateChannelStatuses("project",
+                UpdateMqChannelStatusesRequest.builder()
+                        .channelIds(Set.of("one", "two"))
+                        .status(MqChannelStatus.MOCKED)
                         .build());
 
-        Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
-
-        Mockito.verify(serviceProcessor, Mockito.times(1)).process(UpdateMqProtoServicesStatusInput
-                .builder()
-                .projectId(projectId)
-                .channelStatus(channelStatus)
-                .build());
-        Mockito.verifyNoMoreInteractions(serviceProcessor);
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
+        Mockito.verify(serviceProcessor, Mockito.times(1)).process(UpdateMqChannelsStatusInput.builder()
+                .projectId("project").channelId("one").channelStatus(MqChannelStatus.MOCKED).build());
+        Mockito.verify(serviceProcessor, Mockito.times(1)).process(UpdateMqChannelsStatusInput.builder()
+                .projectId("project").channelId("two").channelStatus(MqChannelStatus.MOCKED).build());
     }
 
     @Test
-    @DisplayName("Update forward address")
-    void testUpdateApplicationForwardAddress() {
+    @DisplayName("The broker is set with what the request gives; a request without a password sends none on")
+    void testUpdateBroker() {
         final ServiceProcessor serviceProcessor = Mockito.mock(ServiceProcessor.class);
         final FileManager fileManager = Mockito.mock(FileManager.class);
         final MqProjectRestController controller = new MqProjectRestController(serviceProcessor, fileManager);
-        final String projectId = UUID.randomUUID().toString();
+        final MqProject project = MqProjectTestBuilder.builder().brokerType(MqBrokerType.ARTEMIS).brokerUrl("tcp://broker:61616").build();
+        final UpdateMqBrokerInput expected = UpdateMqBrokerInput.builder()
+                .projectId(project.getId())
+                .brokerType(MqBrokerType.ARTEMIS)
+                .brokerUrl("tcp://broker:61616")
+                .brokerUser("mock")
+                .build();
+        Mockito.when(serviceProcessor.process(expected)).thenReturn(UpdateMqBrokerOutput.builder().project(project).build());
 
-        final ResponseEntity<Void> response = controller.updateProtoServiceForwardedEndpoints(projectId,
-                UpdateMqProtoServiceForwardedEndpointsRequest.builder()
-                        .build());
-
-        Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
-
-        Mockito.verify(serviceProcessor, Mockito.times(1)).process(UpdateMqProtoServicesForwardedEndpointInput
-                .builder()
-                .projectId(projectId)
+        final ResponseEntity<MqProject> response = controller.updateBroker(project.getId(), UpdateMqBrokerRequest.builder()
+                .brokerType(MqBrokerType.ARTEMIS)
+                .brokerUrl("tcp://broker:61616")
+                .brokerUser("mock")
                 .build());
-        Mockito.verifyNoMoreInteractions(serviceProcessor);
+
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
+        Assertions.assertEquals(project, response.getBody());
+        Assertions.assertTrue(expected.getBrokerPassword().isEmpty());
+    }
+
+    @Test
+    @DisplayName("A request with a password keeps it out of every text made of the request")
+    void testBrokerPasswordIsNotPrinted() {
+        final UpdateMqBrokerRequest request = UpdateMqBrokerRequest.builder().brokerUrl("tcp://broker:61616").brokerPassword("s3cret").build();
+        final UpdateMqBrokerInput input = UpdateMqBrokerInput.builder().projectId("project").brokerPassword("s3cret").build();
+        Assertions.assertFalse(request.toString().contains("s3cret"));
+        Assertions.assertFalse(input.toString().contains("s3cret"));
+    }
+
+    @Test
+    @DisplayName("What cannot be done is answered with 400 and its reason")
+    void testRefused() {
+        final MqProjectRestController controller = new MqProjectRestController(Mockito.mock(ServiceProcessor.class), Mockito.mock(FileManager.class));
+        final ResponseEntity<Map<String, String>> response = controller.refused(new IllegalArgumentException("The project has a channel with this name already"));
+        Assertions.assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        Assertions.assertEquals("The project has a channel with this name already", response.getBody().get("message"));
     }
 }

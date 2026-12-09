@@ -205,7 +205,7 @@ public class MqEngine {
     }
 
     /** Brings the connections and the readings to what the projects and their channels say */
-    private synchronized void reconcile() {
+    synchronized void reconcile() {
         final Map<String, MqProject> wanted = new LinkedHashMap<>();
         this.projectRepository.findAll().stream().filter(MqEngine::hasBroker).forEach(project -> wanted.put(project.getId(), project));
         // Projects that are gone or have no broker any more
@@ -302,7 +302,7 @@ public class MqEngine {
         return channel.getRequestDestination().orElse("") + "\n" + channel.getTopic().orElse(false);
     }
 
-    private MqBroker connect(final MqProject project, final String password) throws Exception {
+    MqBroker connect(final MqProject project, final String password) throws Exception {
         final String url = project.getBrokerUrl().get();
         final String user = project.getBrokerUser().orElse(null);
         if (project.getBrokerType().get() == MqBrokerType.KAFKA) {
@@ -544,7 +544,7 @@ public class MqEngine {
     }
 
     /** The enabled mock responses with an interval, of the channels that are switched on, are sent when their time has come */
-    private void sendScheduled() {
+    void sendScheduled() {
         final long now = System.currentTimeMillis();
         final List<String[]> due = new ArrayList<>();
         final HashSet<String> scheduled = new HashSet<>();

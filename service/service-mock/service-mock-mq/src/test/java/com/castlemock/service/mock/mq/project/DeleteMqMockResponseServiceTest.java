@@ -21,8 +21,6 @@ import com.castlemock.model.mock.mq.domain.MqMockResponse;
 import com.castlemock.model.mock.mq.domain.MqMockResponseTestBuilder;
 import com.castlemock.model.mock.mq.domain.MqChannel;
 import com.castlemock.model.mock.mq.domain.MqChannelTestBuilder;
-import com.castlemock.model.mock.mq.domain.MqProtoService;
-import com.castlemock.model.mock.mq.domain.MqProtoServiceTestBuilder;
 import com.castlemock.model.mock.mq.domain.MqProject;
 import com.castlemock.model.mock.mq.domain.MqProjectTestBuilder;
 import com.castlemock.repository.mq.project.MqMockResponseRepository;
@@ -61,11 +59,8 @@ public class DeleteMqMockResponseServiceTest {
         final MqChannel mqChannel = MqChannelTestBuilder.builder()
                 .mockResponses(List.of(mqMockResponse))
                 .build();
-        final MqProtoService mqProtoService = MqProtoServiceTestBuilder.builder()
-                .channels(List.of(mqChannel))
-                .build();
         final MqProject mqProject = MqProjectTestBuilder.builder()
-                .protoServices(List.of(mqProtoService))
+                .channels(List.of(mqChannel))
                 .build();
 
         Mockito.when(mockResponseRepository.delete(Mockito.any())).thenReturn(Optional.of(mqMockResponse));

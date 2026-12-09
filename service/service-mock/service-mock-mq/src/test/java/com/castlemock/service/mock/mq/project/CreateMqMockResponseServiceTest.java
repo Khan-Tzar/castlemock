@@ -22,8 +22,6 @@ import com.castlemock.model.mock.mq.domain.MqMockResponse;
 import com.castlemock.model.mock.mq.domain.MqMockResponseTestBuilder;
 import com.castlemock.model.mock.mq.domain.MqChannel;
 import com.castlemock.model.mock.mq.domain.MqChannelTestBuilder;
-import com.castlemock.model.mock.mq.domain.MqProtoService;
-import com.castlemock.model.mock.mq.domain.MqProtoServiceTestBuilder;
 import com.castlemock.model.mock.mq.domain.MqProject;
 import com.castlemock.model.mock.mq.domain.MqProjectTestBuilder;
 import com.castlemock.repository.mq.project.MqMockResponseRepository;
@@ -57,7 +55,6 @@ public class CreateMqMockResponseServiceTest {
     @Test
     public void testProcess(){
         final MqProject mqProject = MqProjectTestBuilder.builder().build();
-        final MqProtoService mqProtoService = MqProtoServiceTestBuilder.builder().build();
         final MqChannel mqChannel = MqChannelTestBuilder.builder().build();
         final MqMockResponse mqMockResponse = MqMockResponseTestBuilder.builder().build();
 

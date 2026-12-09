@@ -68,7 +68,8 @@ public class ExportMqProjectService extends AbstractMqProjectService implements 
         }
 
         final MqExportContainer exportContainer = MqExportContainer.builder()
-                .project(mqProject)
+                // Whether a password is kept is a fact of this server, not of the project
+                .project(mqProject.toBuilder().brokerPasswordSet(null).build())
                 .channels(channels)
                 .mockResponses(mockResponses)
                 .build();

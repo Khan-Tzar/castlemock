@@ -63,7 +63,7 @@ class MqMockResponseRestControllerTest {
                 channelId, mockResponseId);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
         Assertions.assertNotNull(response.getBody());
         Assertions.assertEquals(mockResponse, response.getBody());
 
@@ -92,7 +92,7 @@ class MqMockResponseRestControllerTest {
         final ResponseEntity<MqMockResponse> response = controller.getMockResponse(projectId, channelId, mockResponseId);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         Assertions.assertNull(response.getBody());
 
         Mockito.verify(serviceProcessor, Mockito.times(1)).process(ReadMqMockResponseInput
@@ -122,7 +122,7 @@ class MqMockResponseRestControllerTest {
                 channelId, mockResponseId);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
         Assertions.assertNotNull(response.getBody());
         Assertions.assertEquals(mockResponse, response.getBody());
 
@@ -152,7 +152,7 @@ class MqMockResponseRestControllerTest {
                 channelId, mockResponseId);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         Assertions.assertNull(response.getBody());
 
         Mockito.verify(serviceProcessor, Mockito.times(1)).process(DeleteMqMockResponseInput
@@ -182,7 +182,7 @@ class MqMockResponseRestControllerTest {
                 UpdateMqMockResponseRequestTestBuilder.builder().build());
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
         Assertions.assertNotNull(response.getBody());
         Assertions.assertEquals(mockResponse, response.getBody());
 
@@ -209,7 +209,7 @@ class MqMockResponseRestControllerTest {
                 channelId, mockResponseId, request);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         Assertions.assertNull(response.getBody());
 
         Mockito.verify(serviceProcessor, Mockito.times(1)).process(Mockito.any());
@@ -234,7 +234,7 @@ class MqMockResponseRestControllerTest {
                 channelId, request);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
         Assertions.assertNotNull(response.getBody());
         Assertions.assertEquals(mockResponse, response.getBody());
 
@@ -260,7 +260,7 @@ class MqMockResponseRestControllerTest {
                 channelId, request);
 
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(HttpStatus.OK, response.getPublishInterval());
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
 
         Mockito.verify(serviceProcessor, Mockito.times(1)).process(DuplicateMqMockResponsesInput
                 .builder()

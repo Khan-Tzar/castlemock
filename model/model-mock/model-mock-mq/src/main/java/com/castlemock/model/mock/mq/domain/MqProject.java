@@ -17,6 +17,7 @@
 package com.castlemock.model.mock.mq.domain;
 
 import com.castlemock.model.core.project.Project;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
 
@@ -96,6 +97,7 @@ public class MqProject extends Project {
         return Optional.ofNullable(brokerUser);
     }
 
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
     public Optional<Boolean> getBrokerPasswordSet() {
         return Optional.ofNullable(brokerPasswordSet);
     }
