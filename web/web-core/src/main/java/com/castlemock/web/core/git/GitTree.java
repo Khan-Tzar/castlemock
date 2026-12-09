@@ -57,6 +57,11 @@ import java.util.stream.Stream;
  * soap/&lt;project&gt;/&lt;port&gt;/port.xml
  * soap/&lt;project&gt;/&lt;port&gt;/&lt;operation&gt;/operation.xml
  * soap/&lt;project&gt;/&lt;port&gt;/&lt;operation&gt;/responses/&lt;name&gt;.settings.xml and &lt;name&gt;.xml
+ * grpc/&lt;project&gt;/project.xml
+ * grpc/&lt;project&gt;/protos/&lt;name&gt;.settings.xml and &lt;name&gt;.proto
+ * grpc/&lt;project&gt;/&lt;service&gt;/service.xml
+ * grpc/&lt;project&gt;/&lt;service&gt;/&lt;method&gt;/method.xml
+ * grpc/&lt;project&gt;/&lt;service&gt;/&lt;method&gt;/responses/&lt;name&gt;.settings.xml and &lt;name&gt;.json
  * rest/&lt;project&gt;/&lt;application&gt;/&lt;resource&gt;/&lt;method&gt;/responses/&lt;name&gt;.settings.xml and &lt;name&gt;.json
  * </pre>
  * The settings of an object are its stored file, without what a mock call changes and without
@@ -114,6 +119,11 @@ final class GitTree {
         TYPES.put("RestMethodFile", new Type("rest", "method", "RestResourceFile", "resourceId", 3, null));
         TYPES.put("SoapMockResponseFile", new Type("soap", "mock response", "SoapOperationFile", "operationId", 3, "responses"));
         TYPES.put("RestMockResponseFile", new Type("rest", "mock response", "RestMethodFile", "methodId", 4, "responses"));
+        TYPES.put("GrpcProjectFile", new Type("grpc", "project", null, null, 0, null));
+        TYPES.put("GrpcProtoServiceFile", new Type("grpc", "service", "GrpcProjectFile", "projectId", 1, null));
+        TYPES.put("GrpcProtoFileFile", new Type("grpc", "proto file", "GrpcProjectFile", "projectId", 1, "protos"));
+        TYPES.put("GrpcMethodFile", new Type("grpc", "method", "GrpcProtoServiceFile", "protoServiceId", 2, null));
+        TYPES.put("GrpcMockResponseFile", new Type("grpc", "mock response", "GrpcMethodFile", "methodId", 3, "responses"));
         TYPES.forEach((type, info) -> {
             final String element = type.substring(0, type.length() - "File".length());
             ROOTS.put(Character.toLowerCase(element.charAt(0)) + element.substring(1), type);
@@ -165,7 +175,7 @@ final class GitTree {
     void scan() {
         index.clear();
         used.clear();
-        for (final String kind : List.of("rest", "soap")) {
+        for (final String kind : List.of("rest", "soap", "grpc")) {
             final Path top = root.resolve(kind);
             if (!Files.isDirectory(top)) {
                 continue;
@@ -256,7 +266,7 @@ final class GitTree {
             existing = null;
         }
         String wanted = rendered.name() == null ? "" : rendered.name();
-        if (rendered.extension() != null && "SoapResourceFile".equals(type)
+        if (rendered.extension() != null && ("SoapResourceFile".equals(type) || "GrpcProtoFileFile".equals(type))
                 && wanted.toLowerCase(Locale.ROOT).endsWith("." + rendered.extension())) {
             wanted = wanted.substring(0, wanted.length() - rendered.extension().length() - 1);
         }
@@ -350,7 +360,7 @@ final class GitTree {
         index.values().forEach(place -> place.files().forEach(file -> owned.add(place.home().resolve(file))));
         boolean deleted = false;
         try {
-            for (final String kind : List.of("rest", "soap")) {
+            for (final String kind : List.of("rest", "soap", "grpc")) {
                 final Path top = root.resolve(kind);
                 if (!Files.isDirectory(top)) {
                     continue;
@@ -597,7 +607,8 @@ final class GitTree {
         }
         for (final String name : NOT_WRITTEN) {
             final String before = now == null ? null : text(now, name);
-            if (before != null || "SoapOperationFile".equals(found.type()) || "RestMethodFile".equals(found.type())) {
+            if (before != null || "SoapOperationFile".equals(found.type()) || "RestMethodFile".equals(found.type())
+                    || "GrpcMethodFile".equals(found.type())) {
                 final Element kept = document.createElement(name);
                 kept.setTextContent(before == null ? "0" : before);
                 element.appendChild(kept);
@@ -765,7 +776,8 @@ final class GitTree {
         } else if (info.leaf()) {
             payload = state.attachment();
             final String resourceType = text(element, "type");
-            extension = "WSDL".equals(resourceType) ? "wsdl" : "SCHEMA".equals(resourceType) ? "xsd" : "xml";
+            extension = "WSDL".equals(resourceType) ? "wsdl" : "SCHEMA".equals(resourceType) ? "xsd"
+                    : "PROTO".equals(resourceType) ? "proto" : "xml";
         }
         for (Node child = element.getFirstChild(); child != null; ) {
             final Node next = child.getNextSibling();
