@@ -16,20 +16,27 @@
 package com.castlemock.web.mock.mq.engine;
 
 import com.castlemock.model.core.http.HttpHeader;
+import org.apache.kafka.clients.consumer.ConsumerRebalanceListener;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.WakeupException;
 import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Properties;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -47,6 +54,8 @@ final class KafkaBroker implements MqBroker {
     static final String CORRELATION_ID = "kafka_correlationId";
 
     private static final Duration FIRST_CONTACT = Duration.ofSeconds(8);
+    private static final long ASSIGNMENT_SECONDS = 20;
+    private static final Logger LOGGER = LoggerFactory.getLogger(KafkaBroker.class);
 
     private final Properties common;
     private final String groupId;
@@ -117,9 +126,20 @@ final class KafkaBroker implements MqBroker {
                         final Consumer<String> broken) {
         final KafkaConsumer<String, String> consumer = new KafkaConsumer<>(consumerProperties());
         final AtomicBoolean stopped = new AtomicBoolean();
+        final CountDownLatch assigned = new CountDownLatch(1);
         final Thread thread = new Thread(() -> {
             try (consumer) {
-                consumer.subscribe(List.of(destination));
+                consumer.subscribe(List.of(destination), new ConsumerRebalanceListener() {
+                    @Override
+                    public void onPartitionsRevoked(final Collection<TopicPartition> partitions) {
+                        // Nothing is kept per partition
+                    }
+
+                    @Override
+                    public void onPartitionsAssigned(final Collection<TopicPartition> partitions) {
+                        assigned.countDown();
+                    }
+                });
                 while (!stopped.get()) {
                     for (final ConsumerRecord<String, String> record : consumer.poll(Duration.ofMillis(500))) {
                         handler.accept(read(record));
@@ -135,6 +155,16 @@ final class KafkaBroker implements MqBroker {
         }, "castlemock-mq-kafka-" + destination);
         thread.setDaemon(true);
         thread.start();
+        // A new reader gets the records that arrive after it has its partitions: until then the channel
+        // is not shown as reading, so that a test does not send into the gap
+        try {
+            if (!assigned.await(ASSIGNMENT_SECONDS, TimeUnit.SECONDS)) {
+                LOGGER.warn("The topic {} is read, but the broker has not given it to Castle Mock within {} seconds yet",
+                        destination, ASSIGNMENT_SECONDS);
+            }
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        }
         return () -> {
             stopped.set(true);
             consumer.wakeup();

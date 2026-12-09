@@ -49,6 +49,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.logging.LogLevel;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -131,6 +133,12 @@ public class MqEngine {
 
     @PostConstruct
     public void start() {
+        // The Kafka client writes its whole configuration at every connection: only what goes wrong is kept
+        try {
+            LoggingSystem.get(MqEngine.class.getClassLoader()).setLogLevel("org.apache.kafka", LogLevel.WARN);
+        } catch (RuntimeException exception) {
+            // Without a logging system of Spring the levels stay as they are
+        }
         if (!this.enabled) {
             LOGGER.info("The message queue mocks are switched off");
             return;
