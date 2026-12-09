@@ -65,7 +65,7 @@ import java.util.Set;
  */
 @Controller
 @RequestMapping("api/rest/grpc")
-@Tag(name = "GRPC - Definition check", description = "Checks requests and mock responses against the WSDL of the project")
+@Tag(name = "gRPC - Definition check", description = "Checks requests and mock responses against the WSDL of the project")
 public class GrpcDefinitionRestController extends AbstractRestController {
 
     /** More mock responses that do not match than this are not listed */

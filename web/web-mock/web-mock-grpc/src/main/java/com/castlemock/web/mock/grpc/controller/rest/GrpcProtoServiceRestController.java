@@ -45,7 +45,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 @Controller
 @RequestMapping("api/rest/grpc")
-@Tag(name="GRPC - ProtoService", description="REST Methods for Castle Mock GRPC ProtoService")
+@Tag(name="gRPC - Service", description="The services of a gRPC project")
 public class GrpcProtoServiceRestController extends AbstractRestController {
 
     @Autowired

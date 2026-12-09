@@ -36,7 +36,7 @@ import DeleteProjectModal from "./modal/DeleteProjectModal"
 import UploadProtoModal from "./modal/UploadProtoModal"
 import {faEdit, faTrash, faCloudDownloadAlt, faCloudUploadAlt, faCodeBranch} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {grpcPortText} from "../utility/GrpcFormatter";
+import GrpcPort from "../utility/GrpcPort";
 
 const { SearchBar } = Search;
 
@@ -298,7 +298,7 @@ class GrpcProject extends PureComponent {
                         </dl>
                         <dl className="row">
                             <dt className="col-sm-2 content-title">Called on</dt>
-                            <dd className="col-sm-9" id="grpcProjectAddress">{grpcPortText} A method is called by its full name, <code>package.Service/Method</code>.
+                            <dd className="col-sm-9" id="grpcProjectAddress"><GrpcPort>A method is called by its full name, <code>package.Service/Method</code>.</GrpcPort>
                                 <div className="text-muted small">When another project has a service with the same name, the caller names this project
                                     with the metadata entry <code style={{userSelect: "all"}}>x-mock-project: {this.state.projectId}</code> (the id or the name of the project).</div>
                             </dd>

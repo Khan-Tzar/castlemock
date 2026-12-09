@@ -52,7 +52,7 @@ import java.util.Objects;
 
 @Controller
 @RequestMapping("api/rest/grpc")
-@Tag(name="GRPC - Resource", description="REST Methods for Castle Mock GRPC")
+@Tag(name="gRPC - Proto file", description="The .proto files of a gRPC project")
 @ConditionalOnExpression("${server.mode.demo} == false")
 public class GrpcProtoFileRestController extends AbstractRestController {
 

@@ -29,7 +29,8 @@ import {isOnlyReader} from "../../../../utility/AuthorizeUtility";
 import DeleteProtoServiceModal from "./modal/DeleteProtoServiceModal"
 import UpdateEndpointModal from "./modal/UpdateEndpointModal";
 import UpdateStatusModal from "./modal/UpdateStatusModal";
-import {methodStatusFormatter, methodResponseStrategy, methodNoResponseText, grpcPortText} from "../utility/GrpcFormatter"
+import {methodStatusFormatter, methodResponseStrategy, methodNoResponseText} from "../utility/GrpcFormatter"
+import GrpcPort from "../utility/GrpcPort";
 import {faTrash, faEdit, faCodeBranch} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 
@@ -242,8 +243,9 @@ class GrpcProtoService extends PureComponent {
                         </dl>
                         <dl className="row">
                             <dt className="col-sm-2 content-title">Called on</dt>
-                            <dd className="col-sm-9" id="grpcServiceAddress">{grpcPortText} A method of the service is called
-                                as <code>{this.state.protoService.uri}/Method</code>.</dd>
+                            <dd className="col-sm-9" id="grpcServiceAddress"><GrpcPort>A method of the service is called
+                                as <code>{this.state.protoService.uri}/Method</code>.</GrpcPort>
+                            </dd>
                         </dl>
                     </div>
                     <div className="panel panel-primary table-panel">

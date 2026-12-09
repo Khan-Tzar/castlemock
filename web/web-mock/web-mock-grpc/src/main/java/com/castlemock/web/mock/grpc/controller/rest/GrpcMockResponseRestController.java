@@ -46,7 +46,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 @Controller
 @RequestMapping("api/rest/grpc")
-@Tag(name="GRPC - Mocked response", description="REST Methods for Castle Mock GRPC mocked response")
+@Tag(name="gRPC - Mocked response", description="gRPC: mocked response")
 public class GrpcMockResponseRestController extends AbstractRestController {
 
     @Autowired

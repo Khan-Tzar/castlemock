@@ -46,7 +46,7 @@ import java.util.Map;
 
 @Controller
 @RequestMapping("api/rest/grpc")
-@Tag(name="GRPC - Event")
+@Tag(name="gRPC - Event")
 public class GrpcEventRestController extends AbstractRestController {
 
     @Autowired

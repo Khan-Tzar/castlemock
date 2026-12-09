@@ -97,9 +97,6 @@ const methodKindFormatter = (method) => {
     return "One request, one answer";
 };
 
-// Where the mocks of all gRPC projects are called
-const grpcPortText = "The gRPC port of the server (9090 unless the installation changed it), plain text.";
-
 // A mocked method that has no enabled mock response answers every call with an error status
 const methodNoResponseText = "No enabled response: every call is answered with the status UNIMPLEMENTED";
 
@@ -110,6 +107,5 @@ export {
     methodStatusFormatter,
     methodKindFormatter,
     grpcStatusCodes,
-    grpcPortText,
     grpcStatusCodeFormatter
 };

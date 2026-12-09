@@ -34,7 +34,8 @@ import DeleteMockResponsesModal from "./modal/DeleteMockResponsesModal";
 import CreateMockResponseModal from "./modal/CreateMockResponseModal";
 import DuplicateMockResponseModal from "./modal/DuplicateMockResponseModal"
 import {methodStatusFormatter, methodKindFormatter, methodResponseStrategy, mockResponseStatusFormatter,
-    methodNoResponseText, grpcStatusCodeFormatter, grpcPortText} from "../utility/GrpcFormatter"
+    methodNoResponseText, grpcStatusCodeFormatter} from "../utility/GrpcFormatter"
+import GrpcPort from "../utility/GrpcPort";
 import {faTrash, faFile, faEdit, faCopy} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 
@@ -270,8 +271,7 @@ class GrpcMethod extends PureComponent {
                         </dl>
                         <dl className="row">
                             <dt className="col-sm-3 content-title">Called on</dt>
-                            <dd className="col-sm-9" id="grpcMethodAddress">{grpcPortText} The method is called by its full name, for example:
-                                <div><code id="grpcMethodExample" style={{userSelect: "all"}}>{"grpcurl -plaintext -d '{}' " + window.location.hostname + ":9090 " + fullName}</code></div>
+                            <dd className="col-sm-9" id="grpcMethodAddress"><GrpcPort fullName={fullName}>The method is called by its full name, for example:</GrpcPort>
                             </dd>
                         </dl>
                         <dl className="row">

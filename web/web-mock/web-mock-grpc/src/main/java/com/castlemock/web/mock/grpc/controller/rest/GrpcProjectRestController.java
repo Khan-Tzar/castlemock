@@ -72,7 +72,7 @@ import java.util.Optional;
 
 @Controller
 @RequestMapping("api/rest")
-@Tag(name="GRPC - Project", description="REST Methods for Castle Mock GRPC Project")
+@Tag(name="gRPC - Project", description="gRPC: Project")
 public class GrpcProjectRestController extends AbstractRestController {
 
     private final Logger LOGGER = LoggerFactory.getLogger(GrpcProjectRestController.class);
