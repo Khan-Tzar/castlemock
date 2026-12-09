@@ -147,7 +147,7 @@ public class GrpcMethodRestController extends AbstractRestController {
 
 
     @Operation(summary = "Add a response by test data",
-            description = "A request whose value in the field (an XPath of the body, or a query parameter) is the value gets the chosen mock response, "
+            description = "A request whose value in the field (a JSON path of the request) is the value gets the chosen mock response, "
                     + "switched on or not. A rule for the same field and value is replaced. Required authorization: Modifier or Admin.")
     @RequestMapping(method = RequestMethod.POST, value = "/project/{projectId}/service/{protoServiceId}/method/{methodId}/rule")
     @PreAuthorize("hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
