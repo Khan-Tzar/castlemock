@@ -62,6 +62,9 @@ import java.util.stream.Stream;
  * grpc/&lt;project&gt;/&lt;service&gt;/service.xml
  * grpc/&lt;project&gt;/&lt;service&gt;/&lt;method&gt;/method.xml
  * grpc/&lt;project&gt;/&lt;service&gt;/&lt;method&gt;/responses/&lt;name&gt;.settings.xml and &lt;name&gt;.json
+ * mq/&lt;project&gt;/project.xml
+ * mq/&lt;project&gt;/&lt;channel&gt;/channel.xml
+ * mq/&lt;project&gt;/&lt;channel&gt;/responses/&lt;name&gt;.settings.xml and &lt;name&gt;.xml or .json
  * rest/&lt;project&gt;/&lt;application&gt;/&lt;resource&gt;/&lt;method&gt;/responses/&lt;name&gt;.settings.xml and &lt;name&gt;.json
  * </pre>
  * The settings of an object are its stored file, without what a mock call changes and without
@@ -124,6 +127,9 @@ final class GitTree {
         TYPES.put("GrpcProtoFileFile", new Type("grpc", "proto file", "GrpcProjectFile", "projectId", 1, "protos"));
         TYPES.put("GrpcMethodFile", new Type("grpc", "method", "GrpcProtoServiceFile", "protoServiceId", 2, null));
         TYPES.put("GrpcMockResponseFile", new Type("grpc", "mock response", "GrpcMethodFile", "methodId", 3, "responses"));
+        TYPES.put("MqProjectFile", new Type("mq", "project", null, null, 0, null));
+        TYPES.put("MqChannelFile", new Type("mq", "channel", "MqProjectFile", "projectId", 1, null));
+        TYPES.put("MqMockResponseFile", new Type("mq", "mock response", "MqChannelFile", "channelId", 2, "responses"));
         TYPES.forEach((type, info) -> {
             final String element = type.substring(0, type.length() - "File".length());
             ROOTS.put(Character.toLowerCase(element.charAt(0)) + element.substring(1), type);
@@ -175,7 +181,7 @@ final class GitTree {
     void scan() {
         index.clear();
         used.clear();
-        for (final String kind : List.of("rest", "soap", "grpc")) {
+        for (final String kind : List.of("rest", "soap", "grpc", "mq")) {
             final Path top = root.resolve(kind);
             if (!Files.isDirectory(top)) {
                 continue;
@@ -360,7 +366,7 @@ final class GitTree {
         index.values().forEach(place -> place.files().forEach(file -> owned.add(place.home().resolve(file))));
         boolean deleted = false;
         try {
-            for (final String kind : List.of("rest", "soap", "grpc")) {
+            for (final String kind : List.of("rest", "soap", "grpc", "mq")) {
                 final Path top = root.resolve(kind);
                 if (!Files.isDirectory(top)) {
                     continue;
@@ -608,7 +614,7 @@ final class GitTree {
         for (final String name : NOT_WRITTEN) {
             final String before = now == null ? null : text(now, name);
             if (before != null || "SoapOperationFile".equals(found.type()) || "RestMethodFile".equals(found.type())
-                    || "GrpcMethodFile".equals(found.type())) {
+                    || "GrpcMethodFile".equals(found.type()) || "MqChannelFile".equals(found.type())) {
                 final Element kept = document.createElement(name);
                 kept.setTextContent(before == null ? "0" : before);
                 element.appendChild(kept);

@@ -117,7 +117,7 @@ public class MockGit implements RepositoryChangeListener {
     /** The kinds of objects whose text is kept in a file of its own: the WSDL and schema files, the .proto files */
     private static final java.util.Set<String> ATTACHED = java.util.Set.of("SoapResourceFile", "GrpcProtoFileFile");
     private static final Map<String, String> PROJECT_TYPES = Map.of("rest", "RestProjectFile", "soap", "SoapProjectFile",
-            "grpc", "GrpcProjectFile");
+            "grpc", "GrpcProjectFile", "mq", "MqProjectFile");
 
     private final boolean enabled;
     private final String url;
@@ -263,7 +263,7 @@ public class MockGit implements RepositoryChangeListener {
         }
         final String type = kind == null ? null : PROJECT_TYPES.get(kind.toLowerCase(java.util.Locale.ROOT));
         if (type == null || projectId == null) {
-            throw new IllegalArgumentException("The kind of a project is rest, soap or grpc");
+            throw new IllegalArgumentException("The kind of a project is rest, soap, grpc or mq");
         }
         final String key = GitTree.key(type, projectId);
         final Future<?> done = executor.submit(() -> {
@@ -605,7 +605,7 @@ public class MockGit implements RepositoryChangeListener {
             Files.writeString(readme, """
                     # Castle Mock projects
 
-                    This branch is written by Castle Mock: every project is a folder under `rest/`, `soap/` or `grpc/`, \
+                    This branch is written by Castle Mock: every project is a folder under `rest/`, `soap/`, `grpc/` or `mq/`, \
                     and every change of a project in Castle Mock is a commit here, with the user who made it as the author.
 
                     The files are a copy. A change made here is not loaded into Castle Mock, and the files of the \

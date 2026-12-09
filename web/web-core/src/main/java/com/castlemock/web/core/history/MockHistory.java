@@ -142,6 +142,9 @@ public final class MockHistory implements RepositoryChangeListener {
         TYPES.put("GrpcProtoFileFile", new Type("GRPC", "PROTOFILE", "GrpcProjectFile", "projectId", 1));
         TYPES.put("GrpcMethodFile", new Type("GRPC", "METHOD", "GrpcProtoServiceFile", "protoServiceId", 2));
         TYPES.put("GrpcMockResponseFile", new Type("GRPC", "MOCKRESPONSE", "GrpcMethodFile", "methodId", 3));
+        TYPES.put("MqProjectFile", new Type("MQ", "PROJECT", null, null, 0));
+        TYPES.put("MqChannelFile", new Type("MQ", "CHANNEL", "MqProjectFile", "projectId", 1));
+        TYPES.put("MqMockResponseFile", new Type("MQ", "MOCKRESPONSE", "MqChannelFile", "channelId", 2));
     }
 
     private final Path folder;

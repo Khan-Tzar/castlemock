@@ -19,6 +19,7 @@ import {Link} from "react-router-dom";
 import axios from "axios";
 import validateErrorResponse from "../../../utility/HttpResponseValidator";
 import {grpcStatusCodes, grpcStatusCodeFormatter} from "../grpc/utility/GrpcFormatter";
+import {mqWhatHappened} from "../mq/utility/MqFormatter";
 
 /**
  * The requests that the mocks of one project received: a search by operation or method, time,
@@ -48,11 +49,11 @@ class ReceivedRequests extends PureComponent {
     }
 
     targetParameter() {
-        return this.state.type === "soap" ? "operationId" : "methodId";
+        return this.state.type === "soap" ? "operationId" : this.state.type === "mq" ? "channelId" : "methodId";
     }
 
     targetId(event) {
-        return this.state.type === "soap" ? event.operationId : event.methodId;
+        return this.state.type === "soap" ? event.operationId : this.state.type === "mq" ? event.channelId : event.methodId;
     }
 
     setFilter(name, value) {
@@ -131,6 +132,9 @@ class ReceivedRequests extends PureComponent {
         const filter = this.state.filter;
         const soap = this.state.type === "soap";
         const grpc = this.state.type === "grpc";
+        // A message queue project has channels; its events are the messages that were read and the ones that were sent
+        const mq = this.state.type === "mq";
+        const targetWord = soap ? "Operation" : mq ? "Channel" : "Method";
         return (
             <div>
                 <section>
@@ -145,17 +149,17 @@ class ReceivedRequests extends PureComponent {
                     </div>
                     <div className="content-top">
                         <div className="title">
-                            <h1>Received requests</h1>
+                            <h1>{mq ? "Messages" : "Received requests"}</h1>
                         </div>
                     </div>
                     <div className="content-summary" id="receivedFilter">
-                        <p>The requests that the mocks of this project received. A test can ask the same through the REST API, see the README.</p>
+                        <p>{mq ? "The messages that the channels of this project read, with their answers, and the messages that were sent without a request." : "The requests that the mocks of this project received."} A test can ask the same through the REST API, see the README.</p>
                         {this.state.error !== "" &&
                             <div className="alert alert-danger" id="receivedError">{this.state.error}</div>
                         }
                         <div className="form-row">
                             <div className="form-group col-md-3">
-                                <label htmlFor="receivedTarget">{soap ? "Operation" : "Method"}</label>
+                                <label htmlFor="receivedTarget">{targetWord}</label>
                                 <select id="receivedTarget" className="form-control" value={filter.target} onChange={event => this.setFilter("target", event.target.value)}>
                                     <option value="">All</option>
                                     {this.state.targets.map(target => <option key={target.id} value={target.id}>{target.name}</option>)}
@@ -169,7 +173,7 @@ class ReceivedRequests extends PureComponent {
                                 <label htmlFor="receivedTo">To</label>
                                 <input type="datetime-local" id="receivedTo" className="form-control" value={filter.to} onChange={event => this.setFilter("to", event.target.value)}/>
                             </div>
-                            <div className={"form-group " + (grpc ? "col-md-2" : "col-md-1")}>
+                            {!mq && <div className={"form-group " + (grpc ? "col-md-2" : "col-md-1")}>
                                 <label htmlFor="receivedStatus">Status</label>
                                 {grpc
                                     ? <select id="receivedStatus" className="form-control" value={filter.status} onChange={event => this.setFilter("status", event.target.value)}>
@@ -177,11 +181,11 @@ class ReceivedRequests extends PureComponent {
                                         {grpcStatusCodes.map(status => <option key={status.code} value={status.code}>{grpcStatusCodeFormatter(status.code)}</option>)}
                                     </select>
                                     : <input type="number" id="receivedStatus" className="form-control" placeholder="200" value={filter.status} onChange={event => this.setFilter("status", event.target.value)}/>}
-                            </div>
-                            <div className={"form-group " + (grpc ? "col-md-1" : "col-md-2")}>
+                            </div>}
+                            {!mq && <div className={"form-group " + (grpc ? "col-md-1" : "col-md-2")}>
                                 <label htmlFor="receivedCaller">Caller</label>
                                 <input type="text" id="receivedCaller" className="form-control" value={filter.caller} onChange={event => this.setFilter("caller", event.target.value)}/>
-                            </div>
+                            </div>}
                         </div>
                         <div className="form-row">
                             <div className="form-group col-md-4">
@@ -199,20 +203,20 @@ class ReceivedRequests extends PureComponent {
                         </div>
                         <button className="btn btn-primary" id="receivedSearchButton" onClick={() => this.search(false)}>Search</button>
                         {this.state.count !== null &&
-                            <span className="ml-3" id="receivedCount">{this.state.count} requests{this.state.count > this.state.events.length ? ", the latest " + this.state.events.length + " are shown" : ""}</span>
+                            <span className="ml-3" id="receivedCount">{this.state.count} {mq ? "messages" : "requests"}{this.state.count > this.state.events.length ? ", the latest " + this.state.events.length + " are shown" : ""}</span>
                         }
                     </div>
                     <table className="table table-striped table-hover" id="receivedTable">
                         <thead>
-                        <tr><th>Time</th><th>{soap ? "Operation" : "Method"}</th><th>Status</th><th>Caller</th><th>Given response</th><th/></tr>
+                        <tr><th>Time</th><th>{targetWord}</th><th>{mq ? "What happened" : "Status"}</th>{!mq && <th>Caller</th>}<th>{mq ? "Mock response" : "Given response"}</th><th/></tr>
                         </thead>
                         <tbody>
                         {this.state.events.map(event => (
                             <tr key={event.id}>
                                 <td>{new Date(event.startDate).toLocaleString()}</td>
                                 <td>{event.resourceName}</td>
-                                <td>{event.response ? (grpc ? grpcStatusCodeFormatter(event.response.statusCode) : event.response.httpStatusCode) : ""}</td>
-                                <td>{event.caller}</td>
+                                <td>{mq ? mqWhatHappened(event) : event.response ? (grpc ? grpcStatusCodeFormatter(event.response.statusCode) : event.response.httpStatusCode) : ""}</td>
+                                {!mq && <td>{event.caller}</td>}
                                 <td>{event.response ? event.response.mockResponseName : ""}</td>
                                 <td><Link to={"/web/" + this.state.type + "/event/" + event.id}>Open</Link></td>
                             </tr>

@@ -190,6 +190,12 @@ class ProjectOverview extends PureComponent {
                     <Badge bg="info" text="dark">{"gRPC"}</Badge>
                 </div>
             )
+        } else if(cell === "mq") {
+            return (
+                <div>
+                    <Badge bg="dark">{"Message queue"}</Badge>
+                </div>
+            )
         }
     }
 
@@ -412,6 +418,7 @@ class ProjectOverview extends PureComponent {
                                                 <option>REST</option>
                                                 <option>SOAP</option>
                                                 <option value="GRPC">gRPC</option>
+                                                <option value="MQ">Message queue (JMS, Kafka)</option>
                                             </select>
                                         </div>
                                     </div>
@@ -451,6 +458,7 @@ class ProjectOverview extends PureComponent {
                                             <option>REST</option>
                                             <option>SOAP</option>
                                             <option value="GRPC">gRPC</option>
+                                                <option value="MQ">Message queue (JMS, Kafka)</option>
                                         </select>
                                     </div>
                                 </div>

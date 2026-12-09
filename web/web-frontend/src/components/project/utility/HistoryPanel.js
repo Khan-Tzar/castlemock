@@ -25,7 +25,7 @@ import kindLabel from "../../../utility/ProjectKind";
 const LEVELS = {
     PROJECT: "project", APPLICATION: "application", RESOURCE: "resource", METHOD: "method",
     MOCKRESPONSE: "mock response", PORT: "port", OPERATION: "operation",
-    SERVICE: "service", PROTOFILE: ".proto file"
+    SERVICE: "service", PROTOFILE: ".proto file", CHANNEL: "channel"
 };
 
 const describe = (entry) => {
