@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 2.2
 
 ### Added
 - Message queue projects, a fourth kind of project next to SOAP, REST and gRPC. Castle Mock connects to a broker as a client: Apache ActiveMQ Artemis and Apache ActiveMQ Classic for JMS, and Apache Kafka. A project has channels; a channel reads a queue or a topic and answers on another one with one of its mock responses, chosen at random, in sequence, by an XPath or a JSON path of the message, or by its headers. An answer goes where the request asks for it (`JMSReplyTo`, the header `kafka_replyTopic`) or to the destination of the channel, and carries the correlation id of its request. A mock response can also be sent without a request: by hand from its page, or by itself every so many seconds. The messages that are read and sent are events that can be listed and searched. The connection to the broker is a setting of the project; its password is kept on the server apart from the project, is never shown or returned again, is left out of exports, the git copy, the history and backups, and is not written to the log. `CASTLEMOCK_MQ_ENABLED=false` keeps Castle Mock from connecting to any broker. See the README, section "Message queue projects".
