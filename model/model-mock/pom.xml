@@ -24,6 +24,7 @@
         <module>model-mock-rest</module>
         <module>model-mock-soap</module>
         <module>model-mock-grpc</module>
+        <module>model-mock-mq</module>
     </modules>
 
 </project>
