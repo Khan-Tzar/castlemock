@@ -73,7 +73,8 @@ public class TextParser {
         EXPRESSIONS.put(RandomStringExpression.IDENTIFIER, new RandomStringExpression());
         EXPRESSIONS.put(RandomUUIDExpression.IDENTIFIER, new RandomUUIDExpression());
         EXPRESSIONS.put(RandomEmailExpression.IDENTIFIER, new RandomEmailExpression());
-        EXPRESSIONS.put(RandomPasswordExpression.IDENTIFIER, new RandomDecimalExpression());
+        EXPRESSIONS.put(RandomPasswordExpression.IDENTIFIER, new RandomPasswordExpression());
+        EXPRESSIONS.put(RandomDecimalExpression.IDENTIFIER, new RandomDecimalExpression());
         EXPRESSIONS.put(RandomDateTimeExpression.IDENTIFIER, new RandomDateTimeExpression());
         EXPRESSIONS.put(RandomEnumExpression.IDENTIFIER, new RandomEnumExpression());
         EXPRESSIONS.put(PathParameterExpression.IDENTIFIER, new PathParameterExpression());
@@ -84,6 +85,13 @@ public class TextParser {
         EXPRESSIONS.put(FakerExpression.IDENTIFIER, new FakerExpression());
     }
     
+    /**
+     * @return The expressions that a text can use, by the name they are written with
+     */
+    static Map<String,Expression> registered() {
+        return Map.copyOf(EXPRESSIONS);
+    }
+
     private final Map<String,Expression> expressions;
     
     public TextParser() {
