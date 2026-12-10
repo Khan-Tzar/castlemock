@@ -1092,7 +1092,7 @@ keywords: news, release notes, new version, notice, got it, changes of the versi
 After login you see once a short notice, *What's new in Castle Mock*, with what the new versions bring: a few lines per feature. **See an example** under a feature opens its section of this help in a new tab.
 
 - **Got it** closes it until a newer version runs.
-- The cross closes it only for now; it comes again the next time the pages are loaded.
+- The cross closes it until the next login. It is shown once per login: not again in other tabs, after a reload or on the Help page that *See an example* opens.
 - If you log in after several versions, you see the notes of all the versions you missed, the newest first.
 - The menu entry **What's new** shows the notes again at any time.
 

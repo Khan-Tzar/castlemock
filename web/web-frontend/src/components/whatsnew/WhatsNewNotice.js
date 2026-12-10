@@ -14,11 +14,14 @@
 
 import React, {PureComponent} from 'react'
 import axios from "axios";
+import {withRouter} from "react-router";
 import WhatsNewList, {WHATS_NEW_API} from "./WhatsNewList";
+import {markWhatsNewShown, wasWhatsNewShown} from "./WhatsNewShown";
 
 /**
  * After login: what the versions bring that the user has not confirmed yet. "Got it" closes it
- * until a newer version runs; the cross closes it for now, it comes again with the next page load.
+ * until a newer version runs; the cross closes it until the next login. It is shown once per login,
+ * not in every tab or page load (see WhatsNewShown), and never on the Help pages, which its links open.
  */
 class WhatsNewNotice extends PureComponent {
 
@@ -29,15 +32,28 @@ class WhatsNewNotice extends PureComponent {
     }
 
     componentDidMount() {
+        if (this.onHelpPage()) {
+            return;
+        }
         axios
             .get(WHATS_NEW_API)
             .then(response => {
                 const whatsNew = response.data;
-                this.setState({whatsNew: whatsNew, open: !!(whatsNew && whatsNew.unseen && whatsNew.unseen.length > 0)});
+                const open = !!(whatsNew && whatsNew.unseen && whatsNew.unseen.length > 0)
+                    && !wasWhatsNewShown(whatsNew.version) && !this.onHelpPage();
+                if (open) {
+                    markWhatsNewShown(whatsNew.version);
+                }
+                this.setState({whatsNew: whatsNew, open: open});
             })
             .catch(() => {
                 // Not logged in yet, or an older server: there is no notice
             });
+    }
+
+    onHelpPage() {
+        const location = this.props.location;
+        return !!location && /^\/web\/help(\/|$)/.test(location.pathname);
     }
 
     onGotItClick() {
@@ -50,7 +66,8 @@ class WhatsNewNotice extends PureComponent {
     }
 
     render() {
-        if (!this.state.open) {
+        // Also when the tab moves to the Help page while the notice is open: it comes back on the other pages
+        if (!this.state.open || this.onHelpPage()) {
             return null;
         }
         return (
@@ -82,4 +99,4 @@ class WhatsNewNotice extends PureComponent {
     }
 }
 
-export default WhatsNewNotice;
+export default withRouter(WhatsNewNotice);
