@@ -17,8 +17,10 @@
 import React, {PureComponent} from 'react';
 import axios from "axios";
 import validateErrorResponse from "../../../utility/HttpResponseValidator";
+import {helpAddress} from "../../help/HelpMarkdown";
 
-const GUIDE = "https://github.com/Khan-Tzar/castlemock#a-response-only-for-your-test";
+// The help of the running version, opened in a new tab
+const GUIDE = helpAddress("a-response-only-for-your-test");
 const NOTE_OFF = "castlemock.myTest.noteOff";
 const NEW_SEEN = "castlemock.myTest.newSeen";
 const SWITCHED_OFF_EVENT = "castlemock-switched-off";

@@ -25,6 +25,7 @@ import BackupPage from "./system/BackupPage";
 import GitPage from "./system/GitPage";
 import WhatsNewNotice from "./whatsnew/WhatsNewNotice";
 import WhatsNewPage from "./whatsnew/WhatsNewPage";
+import HelpPage from "./help/HelpPage";
 import Footer from './Footer'
 import Header from './Header'
 import ProjectOverview from './project/overview/ProjectOverview'
@@ -121,6 +122,8 @@ class MainContainer extends PureComponent {
                             <Route path="/web/backup" component={BackupPage} />
                             <Route path="/web/git" component={GitPage} />
                             <Route path="/web/whatsnew" component={WhatsNewPage} />
+                            <Route path="/web/help/:section" component={HelpPage} />
+                            <Route path="/web/help" component={HelpPage} />
                             <Route path="/web/system" component={System} />
                             <Route path="/web/rest/event/:eventId" component={RestEvent} />
                             <Route path="/web/soap/event/:eventId" component={SoapEvent} />

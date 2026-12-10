@@ -146,11 +146,12 @@
                 </includes>
             </resource>
             <resource>
-                <!-- The notes of each version for the "What's new" notice -->
+                <!-- The notes of each version for the "What's new" notice, and the help -->
                 <directory>./src/main/resources/castlemock</directory>
                 <targetPath>castlemock</targetPath>
                 <includes>
                     <include>whats-new.json</include>
+                    <include>help.md</include>
                 </includes>
             </resource>
         </resources>

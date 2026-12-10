@@ -13,6 +13,7 @@
  */
 
 import React from 'react'
+import {helpAddress} from "../help/HelpMarkdown";
 
 export const WHATS_NEW_API = process.env.PUBLIC_URL + "/api/rest/core/whatsnew";
 
@@ -31,8 +32,9 @@ export default function WhatsNewList({releases, note}) {
                             <li key={index}>
                                 <strong>{item.title}</strong>
                                 <div>{item.text}</div>
-                                {item.link && item.link.startsWith("https://") &&
-                                    <a href={item.link} target="_blank" rel="noopener noreferrer">See an example</a>
+                                {/* The link is the id of a section of the help of this version */}
+                                {item.link && /^[a-z0-9-]+$/.test(item.link) &&
+                                    <a href={helpAddress(item.link)} target="_blank" rel="noopener noreferrer">See an example</a>
                                 }
                             </li>
                         ))}

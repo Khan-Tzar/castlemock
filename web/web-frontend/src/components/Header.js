@@ -19,7 +19,7 @@ import '../css/Header.css';
 import 'bootstrap/dist/css/bootstrap.css';
 import 'bootstrap/dist/js/bootstrap.js';
 import {Link} from "react-router-dom";
-import {faSignOutAlt, faHome, faChartBar, faUser, faUsersCog, faCogs, faGift} from '@fortawesome/free-solid-svg-icons'
+import {faSignOutAlt, faHome, faChartBar, faUser, faUsersCog, faCogs, faGift, faQuestionCircle} from '@fortawesome/free-solid-svg-icons'
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import Logo from '../images/logo-landscape-white.png'
 import OverlayTrigger from "react-bootstrap/OverlayTrigger";
@@ -70,6 +70,11 @@ class Header extends Component {
                                     <div className="header-menu-link">
                                         <OverlayTrigger placement="bottom" overlay={<Tooltip id="button-tooltip-2">What's new</Tooltip>}>
                                             <Link to={"/web/whatsnew"} id="whatsNewLink"><FontAwesomeIcon icon={faGift} className="header-menu-icon" /></Link>
+                                        </OverlayTrigger>
+                                    </div>
+                                    <div className="header-menu-link">
+                                        <OverlayTrigger placement="bottom" overlay={<Tooltip id="button-tooltip-2">Help</Tooltip>}>
+                                            <Link to={"/web/help"} id="helpLink"><FontAwesomeIcon icon={faQuestionCircle} className="header-menu-icon" /></Link>
                                         </OverlayTrigger>
                                     </div>
                                     { isAdministrator(context.authentication.role) &&

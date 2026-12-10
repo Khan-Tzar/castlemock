@@ -14,6 +14,7 @@
 
 import React, {PureComponent} from 'react';
 import axios from "axios";
+import {helpAddress} from "../../help/HelpMarkdown";
 
 /** The reason of a save that was refused because the advanced template cannot be read, or null */
 export function templateRefused(error) {
@@ -53,7 +54,7 @@ export class AdvancedTemplateLine extends PureComponent {
                 <dd className="col-sm-9">
                     <input type="checkbox" id="usingAdvancedTemplate" aria-label="Advanced template" checked={!!this.props.checked} onChange={this.props.onChange}/>
                     {this.props.checked &&
-                        <small className="text-muted d-block" id="advancedTemplateHint">The body is read as a template: <code>{"{{if condition}} … {{else}} … {{end}}"}</code>, <code>{this.props.kind === "grpc" ? "{{for item in jsonPathList('…')}} … {{end}}" : "{{for item in xpathList('…')}} … {{end}}"}</code> and <code>{"{{expression}}"}</code>. It is checked when the response is saved; <em>Try the template</em> shows its answer for a request. See <em>Advanced templates</em> in the README.</small>}
+                        <small className="text-muted d-block" id="advancedTemplateHint">The body is read as a template: <code>{"{{if condition}} … {{else}} … {{end}}"}</code>, <code>{this.props.kind === "grpc" ? "{{for item in jsonPathList('…')}} … {{end}}" : "{{for item in xpathList('…')}} … {{end}}"}</code> and <code>{"{{expression}}"}</code>. It is checked when the response is saved; <em>Try the template</em> shows its answer for a request. See <a href={helpAddress("advanced-templates")} target="_blank" rel="noopener noreferrer">Advanced templates</a> in the Help.</small>}
                     {this.props.error &&
                         <div className="alert alert-danger mt-2" role="alert" id="advancedTemplateError">{this.props.error}</div>}
                 </dd>

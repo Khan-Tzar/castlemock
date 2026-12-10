@@ -192,6 +192,14 @@ class System extends PureComponent {
                             <dt className="col-sm-2 content-title">Home directory</dt>
                             <dd className="col-sm-9">{this.state.system.castleMockHomeDirectory}</dd>
                         </dl>
+                        <dl className="row">
+                            <dt className="col-sm-2 content-title">About</dt>
+                            <dd className="col-sm-9" id="systemAbout">The source code of this version is at{" "}
+                                <a href="https://github.com/Khan-Tzar/castlemock" target="_blank" rel="noopener noreferrer">github.com/Khan-Tzar/castlemock</a>,
+                                a continuation of the open source project{" "}
+                                <a href="https://github.com/castlemock/castlemock" target="_blank" rel="noopener noreferrer">castlemock/castlemock</a>.
+                                The help for the users is on the page <Link id="systemHelpLink" to={"/web/help"}>Help</Link> and needs no internet.</dd>
+                        </dl>
                     </div>
                     <div className="content-top">
                         <div className="title">
