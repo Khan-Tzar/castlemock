@@ -18,6 +18,7 @@ import React, {PureComponent} from 'react'
 import '../css/Login.css';
 import Logo from '../images/logo.png'
 import axios from "axios";
+import {forgetWhatsNewShown} from "./whatsnew/WhatsNewShown";
 import {Redirect} from "react-router-dom";
 import AuthenticationContext from "../context/AuthenticationContext";
 import VersionContext from "../context/VersionContext";
@@ -105,6 +106,8 @@ class LoginContainer extends PureComponent {
         axios
             .post(process.env.PUBLIC_URL + "/api/rest/core/login", request)
             .then(response => {
+                // A new login: the "What's new" notice may be shown again
+                forgetWhatsNewShown();
                 const authentication = {
                     token: response.data.token,
                     username: response.data.username,
