@@ -85,7 +85,7 @@ public final class MockBackup implements RepositoryStores {
     private static final String USERS = "UserFile";
     private static final String CONFIGURATION = "ConfigurationGroupFile";
     /** The settings that are kept as a file of their own in the data folder, and put back as that file */
-    private static final List<String> SETTING_FILES = List.of("contact.properties", "event-retention.properties");
+    private static final List<String> SETTING_FILES = List.of("contact.properties", "event-retention.properties", "whats-new.properties");
     /** Kept in the backup for a restore by hand; they are counters and settings for a time, not put back by the page */
     private static final Set<String> NOT_COPIED = Set.of("rest", "soap", "grpc", "mq", "user", "configuration", "token", "tmpFiles",
             "history", "backup", "git");

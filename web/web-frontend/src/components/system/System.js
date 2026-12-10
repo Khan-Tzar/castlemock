@@ -30,12 +30,17 @@ class System extends PureComponent {
             contactName: "",
             contactEmail: "",
             contactSaved: false,
-            contactError: ""
+            contactError: "",
+            whatsNewNote: "",
+            whatsNewNoteSaved: false,
+            whatsNewNoteError: ""
         };
+        this.onSaveWhatsNewNoteClick = this.onSaveWhatsNewNoteClick.bind(this);
         this.onSaveContactClick = this.onSaveContactClick.bind(this);
 
         this.getSystem();
         this.getContact();
+        this.getWhatsNewNote();
         this.getUsage();
         this.getUnused(90);
     }
@@ -96,6 +101,25 @@ class System extends PureComponent {
                     return;
                 }
                 validateErrorResponse(error)
+            });
+    }
+
+    getWhatsNewNote() {
+        axios
+            .get(process.env.PUBLIC_URL + "/api/rest/core/whatsnew")
+            .then(response => this.setState({whatsNewNote: response.data.note || ""}))
+            .catch(() => {
+                // The page works without the note
+            });
+    }
+
+    onSaveWhatsNewNoteClick() {
+        axios
+            .put(process.env.PUBLIC_URL + "/api/rest/core/whatsnew/note", {note: this.state.whatsNewNote})
+            .then(response => this.setState({whatsNewNote: response.data.note || "", whatsNewNoteSaved: true, whatsNewNoteError: ""}))
+            .catch(error => {
+                const data = error.response && error.response.data;
+                this.setState({whatsNewNoteSaved: false, whatsNewNoteError: (data && data.message) || "The note was not saved"});
             });
     }
 
@@ -307,6 +331,26 @@ class System extends PureComponent {
                                                            value={this.state.contactEmail} onChange={event => this.setState({contactEmail: event.target.value, contactSaved: false})}/></dd>
                         </dl>
                         <button className="btn btn-success" id="contactSaveButton" onClick={this.onSaveContactClick}>Save the contact</button>
+                    </div>
+                    <div className="content-top">
+                        <div className="title">
+                            <h2>Note in "What's new"</h2>
+                        </div>
+                    </div>
+                    <div className="content-summary" id="whatsNewSettings">
+                        <p>After login every user sees once what the new versions bring; the text comes with each version.
+                            This note is shown under it, for example who to ask to allow a host for callbacks. It can be empty.
+                            A user who has already closed the notice sees the note on the page What's new of the menu.</p>
+                        {this.state.whatsNewNoteError !== "" &&
+                            <div className="alert alert-danger" id="whatsNewNoteError">{this.state.whatsNewNoteError}</div>
+                        }
+                        {this.state.whatsNewNoteSaved &&
+                            <div className="alert alert-success" id="whatsNewNoteSaved">The note is saved.</div>
+                        }
+                        <textarea className="form-control mb-2" id="whatsNewNote" rows="4" maxLength="2000"
+                                  placeholder="For example: to allow a host for callbacks, write to the DevOps team"
+                                  value={this.state.whatsNewNote} onChange={event => this.setState({whatsNewNote: event.target.value, whatsNewNoteSaved: false})}/>
+                        <button className="btn btn-success" id="whatsNewNoteSaveButton" onClick={this.onSaveWhatsNewNoteClick}>Save the note</button>
                     </div>
                 </section>
             </div>

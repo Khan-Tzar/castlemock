@@ -668,6 +668,12 @@ An administrator sets the name of the team and an e-mail address on the page *Sy
 
 The contact is kept in the file `contact.properties` of the data folder and survives a restart and a new version. `CASTLEMOCK_CONTACT_NAME` and `CASTLEMOCK_CONTACT_EMAIL` give the value of a field that is empty on the page; what an administrator types on the page wins. The address is read by everybody who can open the login page, so use the address of a team, not of a person.
 
+### What's new after login
+
+After login every user sees once a short notice with what the new versions bring: a few lines per feature and a link to a section of this README with an example. *Got it* closes it until a newer version runs; the cross closes it only for now. A user who logs in after several versions sees the notes of all the versions they missed, newest first, and a user who has never closed it sees all the notes there are. The menu entry *What's new* (the gift) shows the notes again at any time. The notice is only on the pages: the REST API and the mocks never show it.
+
+The text of each version comes with the image (`web/web-core/src/main/resources/castlemock/whats-new.json`, one entry per version, added in its release). An administrator can add a local note on the page *System*, under *Note in "What's new"*, for example who to ask to allow a host for callbacks; it is shown as plain text under the notes, up to 2000 characters. The note and the version that each user closed last are kept in the file `whats-new.properties` of the data folder, which is part of the backup.
+
 ### Several LDAP servers
 
 `CASTLEMOCK_LDAP_URL` takes a list of addresses, separated by a space or a comma. `CASTLEMOCK_LDAP_BASE` is added to each of them:

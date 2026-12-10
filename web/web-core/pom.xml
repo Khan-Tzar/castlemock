@@ -145,6 +145,14 @@
                     <include>**/*.*</include>
                 </includes>
             </resource>
+            <resource>
+                <!-- The notes of each version for the "What's new" notice -->
+                <directory>./src/main/resources/castlemock</directory>
+                <targetPath>castlemock</targetPath>
+                <includes>
+                    <include>whats-new.json</include>
+                </includes>
+            </resource>
         </resources>
     </build>
 
