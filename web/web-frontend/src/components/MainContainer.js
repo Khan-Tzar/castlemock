@@ -23,6 +23,8 @@ import HistoryPage from "./system/HistoryPage";
 import OwnerPage from "./system/OwnerPage";
 import BackupPage from "./system/BackupPage";
 import GitPage from "./system/GitPage";
+import WhatsNewNotice from "./whatsnew/WhatsNewNotice";
+import WhatsNewPage from "./whatsnew/WhatsNewPage";
 import Footer from './Footer'
 import Header from './Header'
 import ProjectOverview from './project/overview/ProjectOverview'
@@ -89,6 +91,7 @@ class MainContainer extends PureComponent {
                 <Header/>
                 <NewMyTestLine/>
                 <SwitchedOffNote/>
+                <WhatsNewNotice/>
                     <div id="main-body">
                         <Switch>
                             <Route path="/web/rest/project/:projectId/application/:applicationId/resource/:resourceId/method/:methodId/mockresponse/:mockResponseId" component={RestMockResponse} /> } />
@@ -117,6 +120,7 @@ class MainContainer extends PureComponent {
                             <Route path="/web/owners" component={OwnerPage} />
                             <Route path="/web/backup" component={BackupPage} />
                             <Route path="/web/git" component={GitPage} />
+                            <Route path="/web/whatsnew" component={WhatsNewPage} />
                             <Route path="/web/system" component={System} />
                             <Route path="/web/rest/event/:eventId" component={RestEvent} />
                             <Route path="/web/soap/event/:eventId" component={SoapEvent} />
