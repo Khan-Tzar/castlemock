@@ -15,7 +15,8 @@
 
 package com.castlemock.web.core.whatsnew;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -135,7 +136,7 @@ public class WhatsNewStoreTest {
 
     @Test
     public void testAVersionWithoutItemsIsLeftOut() throws Exception {
-        final List<WhatsNew.Release> releases = WhatsNewStore.parse(new ObjectMapper().readTree(
+        final List<WhatsNew.Release> releases = WhatsNewStore.parse(JsonMapper.builderWithJackson2Defaults().build().readTree(
                 "{\"versions\":[{\"version\":\"2.3\",\"items\":[]},{\"version\":\"2.2\",\"items\":[{\"title\":\"T\",\"text\":\"X\"}]}]}"));
         Assertions.assertEquals(List.of("2.2"), versions(releases));
         Assertions.assertEquals("", releases.get(0).items().get(0).link());

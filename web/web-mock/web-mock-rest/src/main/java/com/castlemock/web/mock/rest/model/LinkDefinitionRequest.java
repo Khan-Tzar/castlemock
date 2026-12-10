@@ -17,8 +17,8 @@
 package com.castlemock.web.mock.rest.model;
 
 import com.castlemock.model.mock.rest.RestDefinitionType;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.databind.annotation.JsonPOJOBuilder;
 
 import javax.xml.bind.annotation.XmlRootElement;
 import java.util.Objects;

@@ -15,9 +15,10 @@
 package com.castlemock.model.core.template;
 
 import com.castlemock.model.core.template.TemplateContext.Problem;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.w3c.dom.Node;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -36,7 +37,7 @@ import java.util.regex.Pattern;
  */
 final class TemplateValues {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMapper.builderWithJackson2Defaults().build();
     private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
@@ -65,7 +66,7 @@ final class TemplateValues {
         if (value instanceof Map || value instanceof List) {
             try {
                 return JSON.writeValueAsString(value);
-            } catch (JsonProcessingException exception) {
+            } catch (JacksonException exception) {
                 return String.valueOf(value);
             }
         }

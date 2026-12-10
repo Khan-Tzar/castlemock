@@ -16,8 +16,10 @@
 package com.castlemock.web.mock.rest.definition;
 
 import com.castlemock.model.mock.rest.RestDefinitionType;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,7 +75,7 @@ public final class RestDefinitionStore {
     private static final Logger LOGGER = LoggerFactory.getLogger(RestDefinitionStore.class);
 
     private final Path folder;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
     private final SecureRandom random = new SecureRandom();
     // Without a folder (tests, parts built by hand) the files live here
     private final Map<String, List<Entry>> memoryIndex = new ConcurrentHashMap<>();
@@ -107,7 +109,7 @@ public final class RestDefinitionStore {
         }
         try {
             return List.copyOf(mapper.readValue(index.toFile(), new TypeReference<List<Entry>>() { }));
-        } catch (IOException exception) {
+        } catch (JacksonException exception) {
             LOGGER.warn("Unable to read the definition files of the project {}: {}", projectId, exception.toString());
             return List.of();
         }
@@ -215,7 +217,12 @@ public final class RestDefinitionStore {
             final Path index = folder.resolve(projectId).resolve(INDEX);
             Files.createDirectories(index.getParent());
             final Path temporary = index.resolveSibling(INDEX + ".tmp");
-            mapper.writeValue(temporary.toFile(), entries);
+            try {
+                mapper.writeValue(temporary.toFile(), entries);
+            } catch (JacksonException exception) {
+                // Unchecked in Jackson 3: the callers handle a file that cannot be written as an IOException
+                throw new IOException(exception.getOriginalMessage(), exception);
+            }
             Files.move(temporary, index, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         }
         changed(projectId);

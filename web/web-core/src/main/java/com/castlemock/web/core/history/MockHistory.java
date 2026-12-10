@@ -18,7 +18,9 @@ package com.castlemock.web.core.history;
 import com.castlemock.repository.history.ChangeContext;
 import com.castlemock.repository.history.RepositoryChangeListener;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -149,7 +151,7 @@ public final class MockHistory implements RepositoryChangeListener {
 
     private final Path folder;
     private final int days;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
     private final Object lock = new Object();
     private final List<Entry> entries = new ArrayList<>();
     private final Map<String, Known> known = new ConcurrentHashMap<>();
@@ -280,7 +282,7 @@ public final class MockHistory implements RepositoryChangeListener {
                         StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                 currentLines++;
                 entries.add(entry);
-            } catch (IOException exception) {
+            } catch (IOException | JacksonException exception) {
                 LOGGER.warn("A change could not be written to the history in {}: {}", folder, exception.getMessage());
             }
         }
@@ -461,7 +463,7 @@ public final class MockHistory implements RepositoryChangeListener {
                         final Entry current = entries.stream().filter(entry -> entry.id().equals(id)).findFirst().orElse(line.entry());
                         return new Line(current, line.before(), line.after());
                     }
-                } catch (IOException exception) {
+                } catch (IOException | JacksonException exception) {
                     throw new HistoryException("The change could not be read: " + exception.getMessage());
                 }
             }
@@ -661,7 +663,7 @@ public final class MockHistory implements RepositoryChangeListener {
                                 stored.fields() == null ? List.of() : stored.fields(), stored.summary());
                         entries.add(entry);
                         known.putIfAbsent(key(type(entry), entry.objectId()), new Known(entry.name(), entry.parentId()));
-                    } catch (IOException | RuntimeException exception) {
+                    } catch (RuntimeException exception) {
                         broken++;
                     }
                 }

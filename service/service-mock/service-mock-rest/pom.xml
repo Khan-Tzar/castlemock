@@ -13,6 +13,11 @@
     </parent>
 
     <dependencies>
+        <!-- Jackson 2 only where the objects of swagger-parser are read or written: swagger-parser is built on it -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.castlemock.model.mock</groupId>
             <artifactId>model-mock-rest</artifactId>

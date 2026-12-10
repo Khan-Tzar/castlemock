@@ -20,8 +20,8 @@ import com.castlemock.model.core.http.HttpHeader;
 import com.castlemock.model.mock.mq.domain.MqMockResponseStatus;
 import com.castlemock.model.mock.mq.domain.MqJsonPathExpression;
 import com.castlemock.model.mock.mq.domain.MqMetadataQuery;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.databind.annotation.JsonPOJOBuilder;
 
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
