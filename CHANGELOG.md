@@ -13,6 +13,7 @@ Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of
 
 ### Fixed
 - The expression `${RANDOM_PASSWORD()}` gave a decimal fraction and `${RANDOM_DECIMAL()}` was not replaced at all: the two were registered under one name. `RANDOM_PASSWORD` gives a text of letters and digits now (5 to 14 characters, or by `min` and `max`), and `RANDOM_DECIMAL` the decimal fraction. A mock response that used `RANDOM_PASSWORD` to get a number must use `RANDOM_DECIMAL`.
+- The dialog that deletes the selected projects on the page *Overview* had the title "Export project"; it is "Delete projects" now.
 
 ## 2.4
 
