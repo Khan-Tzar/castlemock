@@ -11,6 +11,10 @@ Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of
 ### Changed
 - The pages that users see no longer link to outside sites. *See an example* in *What's new* and *How it works* of *Use for my test* open the Help page in a new tab instead of the README on GitHub, and the version at the bottom of the pages and of the login page is plain text. The page *System*, for administrators, names where the source code is. In the answer of `GET /api/rest/core/whatsnew` the `link` of an item is now the id of a help section, not an address.
 
+### Fixed
+- The expression `${RANDOM_PASSWORD()}` gave a decimal fraction and `${RANDOM_DECIMAL()}` was not replaced at all: the two were registered under one name. `RANDOM_PASSWORD` gives a text of letters and digits now (5 to 14 characters, or by `min` and `max`), and `RANDOM_DECIMAL` the decimal fraction. A mock response that used `RANDOM_PASSWORD` to get a number must use `RANDOM_DECIMAL`.
+- The dialog that deletes the selected projects on the page *Overview* had the title "Export project"; it is "Delete projects" now.
+
 ## 2.4
 
 ### Changed

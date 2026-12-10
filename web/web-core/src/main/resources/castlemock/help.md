@@ -522,6 +522,8 @@ A value that the request does not have gives an empty text.
 - `RANDOM_BOOLEAN` gives `true` or `false`: `${RANDOM_BOOLEAN()}`
 - `RANDOM_STRING` gives a text of letters and digits: `${RANDOM_STRING()}`
 - `RANDOM_UUID` gives a UUID: `${RANDOM_UUID()}`
+- `RANDOM_PASSWORD(min, max)` gives a text of letters and digits to use as a password. Both arguments are optional; `max` is the size of the range and `min` is added to it, so without arguments the text has 5 to 14 characters: `${RANDOM_PASSWORD()}`
+- `RANDOM_DECIMAL` gives a decimal fraction between 0 and 1: `${RANDOM_DECIMAL()}`
 - `RANDOM_DATE` gives a date in the form `2026-12-31`: `${RANDOM_DATE()}`
 - `RANDOM_DATE_TIME` gives a date and time in the form `2026-12-31T23:59:59`: `${RANDOM_DATE_TIME()}`
 - `RANDOM_EMAIL(domain, topDomain, min, max)` gives an e-mail address. All arguments are optional; `min` and `max` shape the length of the name: `${RANDOM_EMAIL(domain="example", topDomain="com")}`
