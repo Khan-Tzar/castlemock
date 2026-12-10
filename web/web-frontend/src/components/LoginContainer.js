@@ -302,7 +302,7 @@ class LoginContainer extends PureComponent {
                                     <VersionContext.Consumer>
                                         {version => (
                                             <div id="login-footer-info">
-                                                <a href="https://www.castlemock.com" target="_blank" rel="noopener noreferrer">Castle Mock version. {version}</a>
+                                                <span className="footer-version">Castle Mock version. {version}</span>
                                             </div>
                                         )}
                                     </VersionContext.Consumer>

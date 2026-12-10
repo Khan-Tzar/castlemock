@@ -82,3 +82,9 @@
     text-decoration: none;
     color: inherit;
 }
+
+/* The version, plain text: the pages have no links to outside sites */
+.login-footer-info .footer-version {
+    font-size: 11px;
+    color: #FFFFFF;
+}

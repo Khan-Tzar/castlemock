@@ -37,7 +37,7 @@ class Footer extends PureComponent {
                 <VersionContext.Consumer>
                     {context => (
                         <div className="login-footer-info">
-                            <a href="https://www.castlemock.com" target="_blank" rel="noopener noreferrer">Castle Mock version. {context}</a>
+                            <span className="footer-version">Castle Mock version. {context}</span>
                         </div>
                     )}
                 </VersionContext.Consumer>

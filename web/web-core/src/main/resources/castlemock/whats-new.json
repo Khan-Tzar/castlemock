@@ -1,13 +1,23 @@
 {
-  "comment": "The notes of the \"What's new\" notice, one entry per version with a few lines per feature. Add the entry of a version in its release.",
+  "comment": "The notes of the \"What's new\" notice, one entry per version with a few lines per feature. Add the entry of a version in its release. A link is the id of a section of help.md.",
   "versions": [
+    {
+      "version": "2.5",
+      "items": [
+        {
+          "title": "Help inside Castle Mock",
+          "text": "The menu has a Help page with a section for every feature, examples to copy and a search field. It comes with the running version and needs no internet; the links \"See an example\" open it.",
+          "link": "what-castle-mock-is"
+        }
+      ]
+    },
     {
       "version": "2.2",
       "items": [
         {
           "title": "Message queue projects (JMS and Kafka)",
           "text": "A fourth kind of project: a channel reads a queue or a topic of ActiveMQ Artemis, ActiveMQ Classic or Kafka and answers on another one with one of its mock responses, chosen as for REST and SOAP. A response can also be sent by hand or every so many seconds.",
-          "link": "https://github.com/Khan-Tzar/castlemock#message-queue-projects"
+          "link": "message-queue-projects"
         }
       ]
     },
@@ -17,7 +27,7 @@
         {
           "title": "gRPC projects from a .proto file",
           "text": "Upload the .proto files of a service (or a zip of them) and every rpc becomes a method with mock responses in JSON, a gRPC status and metadata. The calls are answered on a port of their own.",
-          "link": "https://github.com/Khan-Tzar/castlemock#grpc-projects"
+          "link": "grpc-projects"
         }
       ]
     },
@@ -27,7 +37,7 @@
         {
           "title": "Callbacks",
           "text": "After its answer a mock response can call a URL by itself, with a delay, to play the second step of an asynchronous service. The URL, the headers and the body are filled in from the request. Callbacks go only to the hosts the administrators of Castle Mock have allowed: ask them to allow yours.",
-          "link": "https://github.com/Khan-Tzar/castlemock#callbacks"
+          "link": "callbacks"
         }
       ]
     },
@@ -37,7 +47,7 @@
         {
           "title": "Response templates with conditions and loops",
           "text": "Tick \"Advanced template\" on a mock response to use conditions, loops over the elements of the request and simple calculations in the body, on top of the usual ${...} expressions.",
-          "link": "https://github.com/Khan-Tzar/castlemock#advanced-templates"
+          "link": "advanced-templates"
         }
       ]
     }

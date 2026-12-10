@@ -17,6 +17,8 @@ package com.castlemock.web.core.whatsnew;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
+import com.castlemock.web.core.help.Help;
+import com.castlemock.web.core.help.HelpStore;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -124,12 +126,14 @@ public class WhatsNewStoreTest {
     public void testTheNotesThatComeWithTheApplicationAreRead() {
         final List<WhatsNew.Release> releases = WhatsNewStore.readNotes();
         Assertions.assertFalse(releases.isEmpty());
+        final List<String> sections = new HelpStore("2.4").read().sections().stream().map(Help.Section::id).toList();
         for (final WhatsNew.Release release : releases) {
             Assertions.assertTrue(release.version().matches("\\d+(\\.\\d+)*"), release.version());
             for (final WhatsNew.Item item : release.items()) {
                 Assertions.assertFalse(item.title().isBlank(), release.version());
                 Assertions.assertFalse(item.text().isBlank(), release.version());
-                Assertions.assertTrue(item.link().isEmpty() || item.link().startsWith("https://"), item.link());
+                // A link is a section of the help that comes with the same version
+                Assertions.assertTrue(item.link().isEmpty() || sections.contains(item.link()), item.link());
             }
         }
     }

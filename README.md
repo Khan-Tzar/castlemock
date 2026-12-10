@@ -670,9 +670,17 @@ The contact is kept in the file `contact.properties` of the data folder and surv
 
 ### What's new after login
 
-After login every user sees once a short notice with what the new versions bring: a few lines per feature and a link to a section of this README with an example. *Got it* closes it until a newer version runs; the cross closes it only for now. A user who logs in after several versions sees the notes of all the versions they missed, newest first, and a user who has never closed it sees all the notes there are. The menu entry *What's new* (the gift) shows the notes again at any time. The notice is only on the pages: the REST API and the mocks never show it.
+After login every user sees once a short notice with what the new versions bring: a few lines per feature and a link *See an example* that opens the section of the [Help page](#help-inside-castle-mock) in a new tab. *Got it* closes it until a newer version runs; the cross closes it only for now. A user who logs in after several versions sees the notes of all the versions they missed, newest first, and a user who has never closed it sees all the notes there are. The menu entry *What's new* (the gift) shows the notes again at any time. The notice is only on the pages: the REST API and the mocks never show it.
 
-The text of each version comes with the image (`web/web-core/src/main/resources/castlemock/whats-new.json`, one entry per version, added in its release). An administrator can add a local note on the page *System*, under *Note in "What's new"*, for example who to ask to allow a host for callbacks; it is shown as plain text under the notes, up to 2000 characters. The note and the version that each user closed last are kept in the file `whats-new.properties` of the data folder, which is part of the backup.
+The text of each version comes with the image (`web/web-core/src/main/resources/castlemock/whats-new.json`, one entry per version, added in its release; the link of an item is the id of a section of `help.md`). An administrator can add a local note on the page *System*, under *Note in "What's new"*, for example who to ask to allow a host for callbacks; it is shown as plain text under the notes, up to 2000 characters. The note and the version that each user closed last are kept in the file `whats-new.properties` of the data folder, which is part of the backup.
+
+### Help inside Castle Mock
+
+The menu entry *Help* (the question mark) opens the help of the running version: a section for every feature with what it does, how to set it up and an example to copy, a table of contents and a search field that keeps the sections with all the typed words. Every section has an address of its own (`/castlemock/#/web/help/callbacks`), so a link to it can be sent to a colleague. The help comes with the image and needs no internet; it is read by every user who is logged in.
+
+The pages that users see have no links to outside sites: *See an example* in *What's new*, *How it works* of *Use for my test* and the hints of the pages open the Help. Only the page *System*, for administrators, names where the source code is.
+
+The text is one file, `web/web-core/src/main/resources/castlemock/help.md`. A line `# Group` starts a group of the table of contents and a line `## Title {#id}` a section; a line `keywords: ...` right after it adds words for the search. The page shows a small part of markdown: paragraphs, `###` headings, lists, fenced code blocks, `code`, **bold**, *italic* and links to other sections written as `[text](help:id)`. A feature that is added or changed gets its section there in the same change; a unit test checks that the ids are unique, that every link leads to a section and that the file names no outside address.
 
 ### Several LDAP servers
 

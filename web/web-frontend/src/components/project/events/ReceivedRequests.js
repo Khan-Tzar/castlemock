@@ -17,6 +17,7 @@
 import React, {PureComponent} from 'react';
 import {Link} from "react-router-dom";
 import axios from "axios";
+import {helpAddress} from "../../help/HelpMarkdown";
 import validateErrorResponse from "../../../utility/HttpResponseValidator";
 import {grpcStatusCodes, grpcStatusCodeFormatter} from "../grpc/utility/GrpcFormatter";
 import {mqWhatHappened} from "../mq/utility/MqFormatter";
@@ -153,7 +154,7 @@ class ReceivedRequests extends PureComponent {
                         </div>
                     </div>
                     <div className="content-summary" id="receivedFilter">
-                        <p>{mq ? "The messages that the channels of this project read, with their answers, and the messages that were sent without a request." : "The requests that the mocks of this project received."} A test can ask the same through the REST API, see the README.</p>
+                        <p>{mq ? "The messages that the channels of this project read, with their answers, and the messages that were sent without a request." : "The requests that the mocks of this project received."} A test can ask the same through the REST API, see <a href={helpAddress("received-requests")} target="_blank" rel="noopener noreferrer">the Help</a>.</p>
                         {this.state.error !== "" &&
                             <div className="alert alert-danger" id="receivedError">{this.state.error}</div>
                         }
