@@ -39,7 +39,7 @@ Use **Castle Mock** to mock out RESTful APIs, SOAP web services, gRPC services a
 
 The container image is published on the GitHub Container Registry:
 
-    docker run -d --name castlemock -p 8080:8080 -v castlemock-data:/root/.castlemock ghcr.io/khan-tzar/castlemock:2.2
+    docker run -d --name castlemock -p 8080:8080 -v castlemock-data:/root/.castlemock ghcr.io/khan-tzar/castlemock:2.3
 
 The volume keeps the projects, users and settings when the container is replaced. The war file can also be built from source (`mvn clean install`, Java 21) and deployed to Apache Tomcat 11.
 
@@ -565,7 +565,7 @@ The gRPC mocks are served on a port of their own, without TLS. The page of a pro
 |---|---|
 | `CASTLEMOCK_GRPC_PORT` | The port of the gRPC mocks, default 9090. With `0` no gRPC call is answered |
 
-    docker run -d --name castlemock -p 8080:8080 -p 9090:9090 -v castlemock-data:/root/.castlemock ghcr.io/khan-tzar/castlemock:2.2
+    docker run -d --name castlemock -p 8080:8080 -p 9090:9090 -v castlemock-data:/root/.castlemock ghcr.io/khan-tzar/castlemock:2.3
 
 A call is answered by the method with its full name, `package.Service/Method`. When several projects have a service with the same name, the oldest project answers; a caller chooses another one with the metadata entry `x-mock-project`, whose value is the name or the id of the project.
 
@@ -635,7 +635,7 @@ For docker compose:
 
     services:
       castlemock:
-        image: ghcr.io/khan-tzar/castlemock:2.2
+        image: ghcr.io/khan-tzar/castlemock:2.3
         healthcheck:
           test: ["CMD", "curl", "-fsS", "http://localhost:8080/castlemock/actuator/health"]
           interval: 30s
