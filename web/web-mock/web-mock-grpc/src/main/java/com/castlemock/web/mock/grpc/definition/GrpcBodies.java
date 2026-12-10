@@ -16,8 +16,9 @@ package com.castlemock.web.mock.grpc.definition;
 
 import com.castlemock.service.mock.grpc.proto.ProtoException;
 import com.castlemock.service.mock.grpc.proto.ProtoSchema;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +31,7 @@ import java.util.List;
  */
 public final class GrpcBodies {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMapper.builderWithJackson2Defaults().build();
 
     private GrpcBodies() {
     }

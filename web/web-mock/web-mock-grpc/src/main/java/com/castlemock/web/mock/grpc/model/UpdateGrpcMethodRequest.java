@@ -18,8 +18,8 @@ package com.castlemock.web.mock.grpc.model;
 
 import com.castlemock.model.mock.grpc.domain.GrpcMethodStatus;
 import com.castlemock.model.mock.grpc.domain.GrpcResponseStrategy;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.databind.annotation.JsonPOJOBuilder;
 
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;

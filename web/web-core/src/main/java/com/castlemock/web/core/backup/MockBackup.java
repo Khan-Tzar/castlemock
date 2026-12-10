@@ -22,7 +22,8 @@ import com.castlemock.model.core.service.project.ProjectServiceFacade;
 import com.castlemock.repository.backup.RepositoryStores;
 import com.castlemock.repository.history.ChangeContext;
 import com.castlemock.service.core.event.EventRetention;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.w3c.dom.Element;
@@ -151,7 +152,7 @@ public final class MockBackup implements RepositoryStores {
     private final EventRetention eventRetention;
     private final Map<String, Store> stores = new ConcurrentHashMap<>();
     private final Map<String, Upload> uploads = new ConcurrentHashMap<>();
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
     private volatile List<String> lastLeftOut = List.of();
     private final ScheduledExecutorService scheduler;
     private volatile String lastError;
@@ -663,7 +664,7 @@ public final class MockBackup implements RepositoryStores {
             }
         } catch (java.util.zip.ZipException exception) {
             throw new BackupException("The file is not a zip archive: " + exception.getMessage());
-        } catch (com.fasterxml.jackson.core.JacksonException exception) {
+        } catch (tools.jackson.core.JacksonException exception) {
             throw new BackupException("The file backup.json of the archive cannot be read: " + exception.getOriginalMessage());
         }
         if (manifest == null) {

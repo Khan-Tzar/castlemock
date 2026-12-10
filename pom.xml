@@ -37,6 +37,7 @@
         <guava.version>33.8.0-jre</guava.version>
         <taglibs.version>1.2.5</taglibs.version>
         <jackson.version>2.21.8</jackson.version>
+        <jackson3.version>3.1.8</jackson3.version>
         <jaxb.api.version>2.3.1</jaxb.api.version>
         <sun.jaxb.version>2.3.0</sun.jaxb.version>
         <mockito.version>1.10.19</mockito.version>
@@ -656,6 +657,23 @@
                 <artifactId>org.eclipse.jgit</artifactId>
                 <version>${jgit.version}</version>
             </dependency>
+            <!-- Jackson 3: the JSON of the REST API, the export files and the files in the data folder -->
+            <dependency>
+                <groupId>tools.jackson.core</groupId>
+                <artifactId>jackson-databind</artifactId>
+                <version>${jackson3.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>tools.jackson.core</groupId>
+                <artifactId>jackson-core</artifactId>
+                <version>${jackson3.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>tools.jackson.dataformat</groupId>
+                <artifactId>jackson-dataformat-xml</artifactId>
+                <version>${jackson3.version}</version>
+            </dependency>
+            <!-- Jackson 2: still used by swagger-parser, CXF and others; newer releases than the ones they bring -->
             <dependency>
                 <groupId>com.fasterxml.jackson.core</groupId>
                 <artifactId>jackson-databind</artifactId>

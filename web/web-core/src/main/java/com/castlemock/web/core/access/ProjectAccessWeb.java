@@ -16,7 +16,8 @@
 
 package com.castlemock.web.core.access;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -57,7 +58,7 @@ public class ProjectAccessWeb implements WebMvcConfigurer, HandlerInterceptor {
     private static final String EVENTS = "/event";
 
     private final ProjectAccess projectAccess;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
 
     public ProjectAccessWeb(final ProjectAccess projectAccess) {
         this.projectAccess = Objects.requireNonNull(projectAccess, "projectAccess");

@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Changed
+- The REST API, the export files and the files in the data folder are written and read with Jackson 3 instead of Jackson 2, the JSON library that Spring Boot 4 and Spring Framework 7 use by default; their support of Jackson 2 is deprecated. Jackson 3 runs with the defaults of Jackson 2, so nothing changes for the clients: on the same data every answer of the API, every export file, the backup, the copy in git and the files in the data folder were compared before and after and are the same, and a data folder written by this version is read by 2.3 as it is. Jackson 2 is still part of the image where libraries need it (the parser of OpenAPI files).
+
 ## 2.3
 
 ### Added

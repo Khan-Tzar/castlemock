@@ -16,8 +16,9 @@
 package com.castlemock.web.core.fault;
 
 import com.castlemock.model.core.http.HttpHeader;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletRequestWrapper;
 import jakarta.servlet.http.HttpServletRequest;
@@ -113,7 +114,7 @@ public final class MockFaults {
     private final String header;
     private final Map<String, Fault> faults = new ConcurrentHashMap<>();
     private final AtomicInteger waiting = new AtomicInteger();
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
     private LongSupplier clock = System::currentTimeMillis;
     private Sleeper sleeper = Thread::sleep;
 

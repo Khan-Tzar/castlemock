@@ -15,8 +15,9 @@
 
 package com.castlemock.web.core.whatsnew;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -185,7 +186,7 @@ public class WhatsNewStore {
                 LOGGER.warn("The notes of the versions ({}) are missing, the \"What's new\" notice is empty", NOTES);
                 return List.of();
             }
-            return parse(new ObjectMapper().readTree(input));
+            return parse(JsonMapper.builderWithJackson2Defaults().build().readTree(input));
         } catch (IOException exception) {
             LOGGER.warn("Unable to read the notes of the versions ({}), the \"What's new\" notice is empty: {}", NOTES, exception.toString());
             return List.of();
@@ -197,10 +198,10 @@ public class WhatsNewStore {
         for (final JsonNode release : root.path("versions")) {
             final List<WhatsNew.Item> items = new ArrayList<>();
             for (final JsonNode item : release.path("items")) {
-                items.add(new WhatsNew.Item(item.path("title").asText(""), item.path("text").asText(""), item.path("link").asText("")));
+                items.add(new WhatsNew.Item(item.path("title").asString(""), item.path("text").asString(""), item.path("link").asString("")));
             }
             if (!items.isEmpty()) {
-                releases.add(new WhatsNew.Release(release.path("version").asText(""), List.copyOf(items)));
+                releases.add(new WhatsNew.Release(release.path("version").asString(""), List.copyOf(items)));
             }
         }
         return releases;
