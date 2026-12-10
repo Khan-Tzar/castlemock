@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 2.5.1
 
 ### Fixed
 - The "What's new" notice came again in every tab that its link *See an example* opened, on top of the Help page, and that tab's links opened the next one without end. The notice is now shown once per login (also not again after a reload or in other tabs) and never on the Help page; *Got it* still closes it until a newer version runs, the cross until the next login.
