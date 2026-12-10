@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 2.3
 
 ### Added
 - A "What's new" notice after login: every user sees once what the new versions bring, a few lines per feature with a link to an example in the README. *Got it* closes it until a newer version runs, a user who missed several versions sees all of them, newest first, and the menu entry *What's new* shows the notes again. The notes come with each version; an administrator can add a local note on the page *System*, for example who to ask to allow a host for callbacks. The REST API and the mocks are not affected. See the README, section "What's new after login".
