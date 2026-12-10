@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 2.5
 
 ### Added
 - A Help page inside Castle Mock, opened from the menu: a section for every feature (the kinds of projects, response strategies, expressions and advanced templates, callbacks, faults, scenarios, rules by test data, record and forward, history, export and import, backup, the copy in git, the REST API) with what it does, how to set it up and an example to copy, a table of contents and a search field. Every section has its own address. The help comes with the image, needs no internet and is read by every logged-in user. See the README, section "Help inside Castle Mock".
