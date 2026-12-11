@@ -1428,6 +1428,12 @@ curl -fsS http://localhost:8080/castlemock/actuator/health
 
 The health is `DOWN` when the data folder cannot be read and written, when the projects cannot be read, or when the disk of the data folder is full. With the LDAP login on, the answer also says for each LDAP server whether it can be reached; that part is information only.
 
+The container image checks this address by itself: every 30 seconds, after a start period of two minutes, it is healthy only with the HTTP status 200 and `"status":"UP"` in the answer, and three failures in a row make the container `unhealthy`. `docker ps` shows the state. If the health address is closed with `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE`, switch the check off:
+
+```
+docker run --no-healthcheck -p 8080:8080 <the Castle Mock image>
+```
+
 The metrics of Castle Mock itself:
 
 - `castlemock_mock_calls_seconds_count`, `_sum` and `_max`: the calls of the mocks and the time it took to answer them, with the labels `kind`, `project` (the id) and `result`.

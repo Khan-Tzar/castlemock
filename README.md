@@ -631,7 +631,9 @@ Two addresses for the monitoring answer without a sign-in:
 
 The health is `DOWN` when the data folder cannot be read and written (`dataFolder`), when the projects cannot be read (`mocks`), or when the disk of the data folder is full (`diskSpace`). With the LDAP login on, `ldapServers` says for each server whether it can be reached. That part is information only and is always `UP`: the mocks and the local users work without LDAP, and a restart of Castle Mock does not bring an LDAP server back.
 
-For docker compose:
+The image has this health check built in (`HEALTHCHECK` in the `Dockerfile`): every 30 seconds after a start period of two minutes it asks the health address and is healthy only with the HTTP status 200 and `"status":"UP"` in the answer; three failures in a row make the container `unhealthy`. `docker ps` shows `(healthy)` and `docker inspect` the last answers. When `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` leaves `health` out, the check fails: switch it off then with `--no-healthcheck` or `healthcheck: disable: true`.
+
+Docker compose can set other times:
 
     services:
       castlemock:

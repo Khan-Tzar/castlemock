@@ -19,3 +19,9 @@ COPY ${WAR_FILE} /usr/local/tomcat/webapps/castlemock.war
 EXPOSE 8080
 # The gRPC mocks (CASTLEMOCK_GRPC_PORT)
 EXPOSE 9090
+
+# Healthy while /castlemock/actuator/health answers 200 with "status":"UP". Spring answers 503 when
+# the status is DOWN, so curl -f fails then; the grep also refuses an answer without the status.
+# The start of Tomcat and Castle Mock takes about a minute, longer on a slow host.
+HEALTHCHECK --start-period=2m --interval=30s --timeout=10s --retries=3 \
+    CMD curl -fsS --max-time 8 http://localhost:8080/castlemock/actuator/health | grep -q '"status":"UP"' || exit 1
