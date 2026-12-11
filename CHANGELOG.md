@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 2.6
 
 ### Added
 - The container image has a health check (`HEALTHCHECK`): every 30 seconds, after a start period of two minutes, it asks `/castlemock/actuator/health` and is healthy only with the HTTP status 200 and `"status":"UP"` in the answer; three failures in a row make the container `unhealthy`. Docker, Swarm and the monitoring can now tell a container that answers from one that does not, and an upgrade can be rolled back by it. A deployment that closes the health address must switch the check off (`--no-healthcheck`). See the README, section "Health check and metrics".
