@@ -21,6 +21,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -189,6 +190,14 @@ public final class MockHistory implements RepositoryChangeListener {
             return thread;
         });
         this.cleaner.scheduleWithFixedDelay(this::clean, 6, 6, TimeUnit.HOURS);
+    }
+
+    /** Stops the thread of the cleaning, so that the server does not find it left behind at its stop */
+    @PreDestroy
+    public void stop() {
+        if (cleaner != null) {
+            cleaner.shutdownNow();
+        }
     }
 
     public int getDays() {
