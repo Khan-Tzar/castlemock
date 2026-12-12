@@ -248,4 +248,34 @@ class MockHistoryTest {
         }
         assertFalse(again.ofObject("soap", "mockresponse", "R1").isEmpty());
     }
+
+    @Test
+    void stopEndsTheThreadOfTheCleaning() throws Exception {
+        final MockHistory started = new MockHistory(folder.resolve("own").toString(), 90);
+        final Thread cleaner = cleaner();
+        org.junit.jupiter.api.Assertions.assertNotNull(cleaner, "the cleaning runs on a thread of its own");
+
+        started.stop();
+        cleaner.join(5000);
+
+        assertFalse(cleaner.isAlive());
+    }
+
+    @Test
+    void stopDoesNothingWhenTheHistoryIsOff() {
+        new MockHistory(folder.resolve("off").toString(), 0).stop();
+    }
+
+    private static Thread cleaner() throws InterruptedException {
+        // The thread is created with the first task, so it may show a moment later
+        for (int attempt = 0; attempt < 50; attempt++) {
+            for (final Thread thread : Thread.getAllStackTraces().keySet()) {
+                if ("mock-history-cleaner".equals(thread.getName()) && thread.isAlive()) {
+                    return thread;
+                }
+            }
+            Thread.sleep(20);
+        }
+        return null;
+    }
 }

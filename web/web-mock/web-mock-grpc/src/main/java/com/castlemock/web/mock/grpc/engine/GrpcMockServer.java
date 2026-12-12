@@ -54,6 +54,9 @@ public class GrpcMockServer {
     /** A message larger than this is refused by the server */
     private static final int MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
 
+    /** How long the stop waits for the shared threads of gRPC to end */
+    private static final long SHARED_THREADS_WAIT_MILLIS = 4000;
+
     private final int port;
     private final GrpcMockHandler handler;
     private Server server;
@@ -110,6 +113,27 @@ public class GrpcMockServer {
             server.shutdownNow();
         }
         server = null;
+        awaitSharedThreads();
+    }
+
+    /**
+     * gRPC gives its shared threads back about a second after the server has ended, on a thread
+     * of its own. Without this wait the web server stops first and reports them as left behind.
+     */
+    private static void awaitSharedThreads() {
+        final long end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(SHARED_THREADS_WAIT_MILLIS);
+        try {
+            while (sharedThreadAlive() && System.nanoTime() < end) {
+                Thread.sleep(100);
+            }
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    static boolean sharedThreadAlive() {
+        return Thread.getAllStackTraces().keySet().stream()
+                .anyMatch(thread -> thread.isAlive() && thread.getName().startsWith("grpc-"));
     }
 
     private final class Handler implements ServerCallHandler<byte[], byte[]> {
