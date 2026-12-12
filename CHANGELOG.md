@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## 2.6.1
+
+### Fixed
+- At every stop Tomcat warned about three threads that were "started but failed to stop": the cleaner of the history of changes and two threads of gRPC. The cleaner is now stopped, and the stop of the gRPC server waits, at most four seconds, until gRPC has given its shared threads back. Nothing changes while the application runs.
+
 ## 2.6
 
 ### Added
