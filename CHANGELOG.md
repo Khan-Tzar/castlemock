@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Fixed
+- The browser icons were missing: the web manifest named `/android-chrome-192x192.png` and `/android-chrome-512x512.png` and the page `apple-touch-icon.png`, but none of the files existed, and the manifest pointed at the root of the server, outside `/castlemock`. Every visit with Chrome or Android left 404 lines in the access log and the home screen and bookmarks showed the default icon. The three icons are now in the application, made from the Castle Mock logo, and the manifest names them relative to itself (`/castlemock/android-chrome-192x192.png`).
+
 ## 2.6.1
 
 ### Fixed
