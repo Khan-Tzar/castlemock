@@ -87,6 +87,22 @@ public class UrlUtilityTest {
     }
 
     @Test
+    public void isPatternMatchTrailingSlash(){
+        // CASTLEMOCK-0059: a trailing slash in the call matches the resource without it
+        Assertions.assertTrue(UrlUtility.isPatternMatch("/organizations", "/organizations/"));
+        Assertions.assertTrue(UrlUtility.isPatternMatch("/organizations/{duns}", "/organizations/123/"));
+        Assertions.assertTrue(UrlUtility.isPatternMatch("/organizations", "/organizations"));
+        Assertions.assertTrue(UrlUtility.isPatternMatch("/organizations/{duns}", "/organizations/123"));
+        Assertions.assertTrue(UrlUtility.isPatternMatch("/organizations/", "/organizations/"));
+        Assertions.assertTrue(UrlUtility.isPatternMatch("/organizations?country={c}", "/organizations/"));
+        Assertions.assertFalse(UrlUtility.isPatternMatch("/organizations", "/organizations//"));
+        Assertions.assertFalse(UrlUtility.isPatternMatch("/organizations/{duns}", "/organizations/"));
+        Assertions.assertEquals(Set.of("123"),
+                UrlUtility.getPathParameters("/organizations/{duns}", "/organizations/123/").get("duns"));
+        Assertions.assertEquals(1, UrlUtility.getPatternMatchScore("/organizations/{duns}", "/organizations/123/"));
+    }
+
+    @Test
     public void canGetPathParameters(){
         final Set<String> parts = UrlUtility.getPathParameters("/rest/api/user/{userId}/");
         Assertions.assertEquals(1, parts.size());
