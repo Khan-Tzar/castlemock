@@ -145,7 +145,7 @@ The file is kept with the project. An OpenAPI or Swagger file can then be used t
 3. Open the resource and press **Create method**. Fill in **Name** and choose the **HTTP method**: GET, POST, PUT, HEAD, DELETE, OPTIONS, TRACE or PATCH.
 4. Open the method and press **Create response**.
 
-A part of the URI in curly brackets is a path parameter: `/company/{id}` answers `/company/42` and `/company/77`. A query parameter is declared in the same way after a question mark. Declared parameters can be used by the response strategy *Parameter query match* and by expressions.
+A part of the URI in curly brackets is a path parameter: `/company/{id}` answers `/company/42` and `/company/77`. A call may end with one slash: `/company/42/` answers the resource `/company/{id}` as well. A query parameter is declared in the same way after a question mark. Declared parameters can be used by the response strategy *Parameter query match* and by expressions.
 
 ```
 /company/{id}
