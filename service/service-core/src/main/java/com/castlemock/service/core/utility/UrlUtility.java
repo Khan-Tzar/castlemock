@@ -124,8 +124,17 @@ public class UrlUtility {
         final String basePattern = getBaseUriPattern(pattern);
         final PathPatternParser parser = new PathPatternParser();
         final PathPattern pathPattern = parser.parse(basePattern);
-        final PathContainer pathContainer = PathContainer.parsePath(path);
-        return pathPattern.matchAndExtract(pathContainer);
+        final PathPattern.PathMatchInfo matchInfo = pathPattern.matchAndExtract(PathContainer.parsePath(path));
+        if(matchInfo != null || !hasTrailingSlash(path) || hasTrailingSlash(basePattern)){
+            return matchInfo;
+        }
+        // "/organizations/" matches "/organizations", as it did before Spring 6 turned the
+        // optional trailing separator off by default (CASTLEMOCK-0059)
+        return pathPattern.matchAndExtract(PathContainer.parsePath(path.substring(0, path.length() - 1)));
+    }
+
+    private static boolean hasTrailingSlash(final String path){
+        return path.length() > 1 && path.endsWith("/");
     }
 
     private static String getBaseUriPattern(final String pattern){
