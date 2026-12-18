@@ -29,6 +29,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 import javax.xml.parsers.DocumentBuilder;
+import com.castlemock.model.core.utility.SafeXml;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.File;
 import java.util.HashMap;
@@ -126,7 +127,7 @@ public class SoapPortConverter {
     private Map<String, WSDLDocument> getDocuments(final List<File> files,
                                                    final SoapResourceType resourceType){
         try {
-            final DocumentBuilderFactory documentBuilderFactory = DocumentBuilderFactory.newInstance();
+            final DocumentBuilderFactory documentBuilderFactory = SafeXml.documentBuilderFactory();
             documentBuilderFactory.setValidating(false);
             documentBuilderFactory.setNamespaceAware(true);
 

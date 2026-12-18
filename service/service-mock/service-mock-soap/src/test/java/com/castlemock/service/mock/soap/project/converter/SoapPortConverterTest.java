@@ -16,6 +16,9 @@
 
 package com.castlemock.service.mock.soap.project.converter;
 
+import java.nio.file.Path;
+import java.nio.file.Files;
+import org.junit.jupiter.api.io.TempDir;
 import com.castlemock.model.core.http.HttpMethod;
 import com.castlemock.model.mock.soap.domain.SoapOperation;
 import com.castlemock.model.mock.soap.domain.SoapOperationIdentifier;
@@ -356,5 +359,18 @@ public class SoapPortConverterTest {
         return Collections.emptyList();
     }
 
+
+    /** A WSDL with a document type is refused: an entity may not read a file of the server (CASTLEMOCK-0072) */
+    @Test
+    public void testGetSoapPortsRefusesDocumentType(@TempDir final Path directory) throws Exception {
+        final Path secret = Files.writeString(directory.resolve("secret.txt"), "top-secret");
+        final String wsdl = Files.readString(this.loadFile("ServiceExample1.wsdl").getFirst().toPath());
+        final int root = wsdl.startsWith("<?xml") ? wsdl.indexOf("?>") + 2 : 0;
+        final Path file = Files.writeString(directory.resolve("Entity.wsdl"), wsdl.substring(0, root)
+                + "<!DOCTYPE definitions [<!ENTITY file SYSTEM \"" + secret.toUri() + "\">]>" + wsdl.substring(root));
+
+        Assertions.assertThrows(Exception.class,
+                () -> soapPortConverter.getSoapPorts(List.of(file.toFile()), UUID.randomUUID().toString(), true));
+    }
 
 }

@@ -158,4 +158,28 @@ public class FileRepositorySupportTest {
                 .build();
     }
 
+
+    /** A stored state with an entity does not read a file of the server (CASTLEMOCK-0072) */
+    @Test
+    public void testParseDoesNotReadExternalEntity() throws IOException {
+        final Path secret = Files.writeString(directory.resolve("secret.txt"), "top-secret");
+        fileRepositorySupport.save(user("one"), directory.resolve("one.user").toString());
+        final String stored = Files.readString(directory.resolve("one.user"));
+        final int root = stored.startsWith("<?xml") ? stored.indexOf("?>") + 2 : 0;
+        final String content = (stored.substring(0, root) + "<!DOCTYPE user [<!ENTITY file SYSTEM \"" + secret.toUri()
+                + "\">]>" + stored.substring(root)).replace(">one<", ">&file;<");
+        Assertions.assertTrue(content.contains("&file;"), content);
+
+        for (boolean strict : new boolean[]{false, true}) {
+            try {
+                final UserFile user = strict ? fileRepositorySupport.parseStrict(UserFile.class, content)
+                        : fileRepositorySupport.parse(UserFile.class, content);
+                Assertions.assertNotEquals("top-secret", user.getId());
+                Assertions.assertNotEquals("top-secret", user.getUsername());
+            } catch (IllegalStateException | IllegalArgumentException refused) {
+                // Refused is as good as not read
+            }
+        }
+    }
+
 }

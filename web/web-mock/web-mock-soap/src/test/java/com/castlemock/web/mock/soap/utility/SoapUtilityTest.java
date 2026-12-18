@@ -16,6 +16,10 @@
 
 package com.castlemock.web.mock.soap.utility;
 
+import java.nio.file.Path;
+import java.nio.file.Files;
+import java.io.IOException;
+import org.junit.jupiter.api.io.TempDir;
 import com.castlemock.model.mock.soap.domain.SoapOperationIdentifier;
 import com.castlemock.service.mock.soap.utility.SoapUtility;
 import org.junit.jupiter.api.Assertions;
@@ -183,6 +187,21 @@ public class SoapUtilityTest {
     @Test
     public void testExtractSoapRequestNameInvalidRequestBody(){
         Assertions.assertThrows(IllegalStateException.class, () -> SoapUtility.extractSoapRequestName(""));
+    }
+
+
+    /** A call with a document type is refused: an entity may not read a file of the server (CASTLEMOCK-0072) */
+    @Test
+    public void testExtractSoapRequestNameRefusesDocumentType(@TempDir final Path directory) throws IOException {
+        final Path secret = Files.writeString(directory.resolve("secret.txt"), "top-secret");
+        final String request = "<?xml version=\"1.0\"?><!DOCTYPE Envelope [<!ENTITY file SYSTEM \"" + secret.toUri() + "\">]>"
+                + "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body>"
+                + "<GetWhoIS xmlns=\"http://www.webservicex.net\"><HostName>&file;</HostName></GetWhoIS>"
+                + "</soap:Body></soap:Envelope>";
+
+        final SoapUtility.InvalidSoapRequestException exception = Assertions.assertThrows(
+                SoapUtility.InvalidSoapRequestException.class, () -> SoapUtility.extractSoapRequestName(request));
+        Assertions.assertTrue(exception.getMessage().contains("DOCTYPE"), exception.getMessage());
     }
 
 }

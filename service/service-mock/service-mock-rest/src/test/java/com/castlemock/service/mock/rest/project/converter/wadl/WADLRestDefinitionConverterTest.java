@@ -1,5 +1,8 @@
 package com.castlemock.service.mock.rest.project.converter.wadl;
 
+import java.nio.file.Path;
+import java.nio.file.Files;
+import org.junit.jupiter.api.io.TempDir;
 import com.castlemock.model.core.http.HttpMethod;
 import com.castlemock.model.mock.rest.domain.RestApplication;
 import com.castlemock.model.mock.rest.domain.RestMethod;
@@ -325,6 +328,24 @@ public class WADLRestDefinitionConverterTest {
         }
 
         return converter.convert(path, "1", generatedResponse);
+    }
+
+
+    /** A WADL with a document type is refused: an entity may not read a file of the server (CASTLEMOCK-0072) */
+    @Test
+    public void testConvertRefusesDocumentType(@TempDir final Path directory) throws Exception {
+        final Path secret = Files.writeString(directory.resolve("secret.txt"), "top-secret");
+        final String wadl = Files.readString(Path.of(Objects.requireNonNull(
+                WADLRestDefinitionConverter.class.getResource("get.wadl")).toURI()));
+        final int root = wadl.startsWith("<?xml") ? wadl.indexOf("?>") + 2 : 0;
+        final Path file = Files.writeString(directory.resolve("entity.wadl"), wadl.substring(0, root)
+                + "<!DOCTYPE application [<!ENTITY file SYSTEM \"" + secret.toUri() + "\">]>" + wadl.substring(root));
+
+        final WADLRestDefinitionConverter converter = new WADLRestDefinitionConverter(this.fileManager);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> converter.convert(file.toFile(), "project", false));
+        // The same file without the document type is still read
+        final Path plain = Files.writeString(directory.resolve("plain.wadl"), wadl);
+        Assertions.assertFalse(converter.convert(plain.toFile(), "project", false).isEmpty());
     }
 
 }
