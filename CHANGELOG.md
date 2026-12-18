@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 2.6.4
 
 ### Security
 - XML with a document type could make the server open a local file or an internal address (XXE). The body of a SOAP call to a mock and the body checked by an XPath expression were read with an unprotected parser, and a mock address needs no login. Imported WSDL and WADL files were read the same way. All four are now read without a document type: a SOAP call that has one answers 400, an XPath on such a body does not match, and such a WSDL or WADL file is refused.
