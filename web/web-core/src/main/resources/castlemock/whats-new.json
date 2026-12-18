@@ -2,6 +2,20 @@
   "comment": "The notes of the \"What's new\" notice, one entry per version with a few lines per feature. Add the entry of a version in its release. A link is the id of a section of help.md.",
   "versions": [
     {
+      "version": "2.6.4",
+      "items": [
+        {
+          "title": "XML with a DOCTYPE is refused",
+          "text": "A SOAP call whose body has a document type (DOCTYPE) now answers 400, an XPath rule does not match such a body, and a WSDL or WADL file with one is not imported. Before, an entity in it could make the server open a local file or an internal address.",
+          "link": "soap-projects"
+        },
+        {
+          "title": "Newer Tomcat and libraries",
+          "text": "The image is built on Tomcat 11.0.30, with commons-beanutils 1.11.0, Spring Framework 7.0.12 and Spring Security 7.1.4, because of known vulnerabilities in the earlier releases."
+        }
+      ]
+    },
+    {
       "version": "2.6.3",
       "items": [
         {

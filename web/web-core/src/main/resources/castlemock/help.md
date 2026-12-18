@@ -104,6 +104,8 @@ A SOAP project is made from the WSDL of the service. Each port of the WSDL becom
 
 When the WSDL uses schema files, upload them together with the WSDL as one zip archive. The folders inside the archive are kept. A zip archive can have up to 300 files and 30 MB.
 
+A WSDL file, a schema file or a SOAP call with a document type (`<!DOCTYPE ...>`) is refused: a call answers 400 and the file is not imported. Remove the document type from the file.
+
 The page of the project then lists the **Ports** and the **Resources** (the uploaded files). The page of a port shows its **Address** and the address of its **WSDL**, see [The address of a mock](help:address-of-a-mock).
 
 ### The operation
