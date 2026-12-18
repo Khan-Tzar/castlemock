@@ -6,7 +6,8 @@
 #
 # The application is served on http://localhost:8080/castlemock and keeps its
 # data in /root/.castlemock (mount a volume there to keep it).
-ARG TOMCAT_IMAGE=tomcat:11.0.29-jdk21-temurin-noble
+# Pinned by digest: the tag can be moved, the digest cannot. Take both from Docker Hub together.
+ARG TOMCAT_IMAGE=tomcat:11.0.30-jdk21-temurin-noble@sha256:3a1baca1cc67573781586cd16dd1b5343d55f9c6faca35c115f8a37b71ea6149
 FROM ${TOMCAT_IMAGE}
 
 ARG WAR_FILE=deploy/deploy-tomcat/deploy-tomcat-war/target/castlemock.war

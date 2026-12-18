@@ -71,13 +71,13 @@
         <swagger.parser.version>2.1.25</swagger.parser.version>
         <jakarta.servlet.version>6.1.0</jakarta.servlet.version>
         <maven.war.plugin.version>3.2.3</maven.war.plugin.version>
-        <common.beanutils.version>1.9.4</common.beanutils.version>
+        <common.beanutils.version>1.11.0</common.beanutils.version>
         <jakarta.xml.bind.version>4.0.2</jakarta.xml.bind.version>
         <maven.build.helper.version>1.7</maven.build.helper.version>
         <common.collections.version>3.2.2</common.collections.version>
         <jakarta.validation.version>3.1.1</jakarta.validation.version>
-        <spring.framework.version>7.0.11</spring.framework.version>
-        <spring.framework.security.version>7.1.3</spring.framework.security.version>
+        <spring.framework.version>7.0.12</spring.framework.version>
+        <spring.framework.security.version>7.1.4</spring.framework.security.version>
         <unboundid.ldapsdk.version>7.0.2</unboundid.ldapsdk.version>
         <hibernate.validator.version>9.1.6.Final</hibernate.validator.version>
     </properties>

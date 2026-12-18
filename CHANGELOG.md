@@ -7,6 +7,9 @@ Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of
 
 ### Security
 - XML with a document type could make the server open a local file or an internal address (XXE). The body of a SOAP call to a mock and the body checked by an XPath expression were read with an unprotected parser, and a mock address needs no login. Imported WSDL and WADL files were read the same way. All four are now read without a document type: a SOAP call that has one answers 400, an XPath on such a body does not match, and such a WSDL or WADL file is refused.
+- The container image is built on Tomcat 11.0.30 (it was 11.0.29), and the base image is pinned by its sha256 digest. Tomcat 11.0.30 closes 18 findings; the ones that reach a default Castle Mock container are the connection leak and the CPU use after `AsyncContext.dispatch()`, the request smuggling through a bare LF and the WebSocket compression fault. The rest need HTTP/2, AJP, clustering or WebDAV, which the image does not turn on.
+- commons-beanutils 1.11.0 (it was 1.9.4), because of CVE-2025-48734.
+- Spring Framework 7.0.12 and Spring Security 7.1.4 (they were 7.0.11 and 7.1.3). The findings closed by these two releases are in parts that Castle Mock does not use (PDF and FreeMarker views, versioned static resources, the authorization server); the move keeps the libraries on the supported release.
 
 ## 2.6.3
 
