@@ -3,6 +3,12 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Security
+- With the LDAP login, the groups of a user were read only at the first login, so a user taken out of the group of the administrators stayed ADMIN. The groups are now read at every login and give the role each time. A user that is in no group that gives a role any more gets the default role, or is refused when none is set; the stored role is lowered then, so a login that is still open loses it too. A role set by hand stays only as long as no group gives the user a role. The last administrator keeps the role. Without any group in `CASTLEMOCK_LDAP_ROLE_*` nothing changes: the roles are managed by hand. **After the update**: a user that already lost its group before the update keeps the role until an administrator lowers it, because the earlier versions did not store where a role came from. Look through the administrators on the page *Users* once.
+- A login and a token of the REST API stayed valid for 7 days. They now stay valid for 12 hours, and `CASTLEMOCK_LOGIN_HOURS` sets another time (1 to 720). A script that keeps a token for days has to log in again when it gets 401, or the setting is raised. A role or a status changed by an administrator already counted at the next request of the user, also in an open login; a test now holds that.
+
 ## 2.6.4
 
 ### Security

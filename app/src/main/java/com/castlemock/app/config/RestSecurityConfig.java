@@ -17,8 +17,11 @@
 package com.castlemock.app.config;
 
 import com.castlemock.web.core.config.JWTEncoderDecoder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -43,6 +46,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @Order(2)
 @EnableWebSecurity
 public class RestSecurityConfig {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(RestSecurityConfig.class);
 
     @Autowired
     @Qualifier("userDetailsService")
@@ -82,8 +87,27 @@ public class RestSecurityConfig {
     }
 
     @Bean
-    public JWTEncoderDecoder jwtEncoderDecoder() {
-        return new JWTEncoderDecoder();
+    public JWTEncoderDecoder jwtEncoderDecoder(@Value("${castlemock.login.hours:}") final String loginHours) {
+        final JWTEncoderDecoder jwtEncoderDecoder = new JWTEncoderDecoder(loginHours(loginHours));
+        LOGGER.info("A login stays valid for {} hours (CASTLEMOCK_LOGIN_HOURS)", jwtEncoderDecoder.getLoginSeconds() / 3600);
+        return jwtEncoderDecoder;
+    }
+
+    /**
+     * An empty value is the default. A value that is no number does not stop the start:
+     * the default is used and the log says so.
+     */
+    static int loginHours(final String value) {
+        if (value == null || value.isBlank()) {
+            return JWTEncoderDecoder.DEFAULT_LOGIN_HOURS;
+        }
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException exception) {
+            LOGGER.warn("CASTLEMOCK_LOGIN_HOURS is not a whole number of hours, {} hours are used",
+                    JWTEncoderDecoder.DEFAULT_LOGIN_HOURS);
+            return JWTEncoderDecoder.DEFAULT_LOGIN_HOURS;
+        }
     }
 
 }

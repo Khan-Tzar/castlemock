@@ -234,7 +234,7 @@ public class AuthenticationRestController extends AbstractRestController {
         final String token = jwtEncoderDecoder.createToken(claims);
 
         final Cookie tokenCookie = new Cookie("token",token);
-        tokenCookie.setMaxAge(7 * 24 * 60 * 60);
+        tokenCookie.setMaxAge(jwtEncoderDecoder.getLoginSeconds());
         tokenCookie.setHttpOnly(true);
         tokenCookie.setPath("/");
         httpServletResponse.addCookie(tokenCookie);

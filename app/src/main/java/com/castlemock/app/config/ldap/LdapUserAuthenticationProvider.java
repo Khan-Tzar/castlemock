@@ -152,19 +152,22 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
         }
 
         Role role = null;
+        Role groupRole = null;
         boolean defaultRole = false;
         final DirContextOperations entry;
         try {
             entry = authenticator.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(username, password));
+            // The groups are read at every login, so a user that left a group loses its role (CASTLEMOCK-0062).
+            // Without a group that gives a role there is nothing to read the groups for
+            final List<String> groups = !roleMapper.hasGroups() ? List.of()
+                    : authoritiesPopulator.getGrantedAuthorities(entry, username)
+                    .stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .toList();
+            groupRole = roleMapper.toRole(groups).orElse(null);
             if (existing == null) {
-                // Without a group that gives a role there is nothing to read the groups for
-                final List<String> groups = !roleMapper.hasGroups() ? List.of()
-                        : authoritiesPopulator.getGrantedAuthorities(entry, username)
-                        .stream()
-                        .map(GrantedAuthority::getAuthority)
-                        .toList();
-                role = roleMapper.toRole(groups).orElse(null);
+                role = groupRole;
                 if (role == null) {
                     // A group that gives a role wins, the default is for the user that has none
                     role = roleMapper.getDefaultRole().orElse(null);
@@ -197,12 +200,13 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
                         + "The user can connect with the local password, or an administrator sets the e-mail", username);
                 return null;
             }
-            user = connect(existing, entry);
-            if (user == null) {
+            final User connected = connect(existing, entry);
+            if (connected == null) {
                 return null;
             }
+            user = followGroups(connected, groupRole);
         } else if (existing != null) {
-            user = synchronize(existing, entry);
+            user = followGroups(synchronize(existing, entry), groupRole);
         } else if (role != null) {
             user = create(username, role, defaultRole, entry);
         } else {
@@ -244,6 +248,7 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
                 .status(Status.ACTIVE)
                 .role(role)
                 .ldapLinked(new Date())
+                .roleFromDirectory(!defaultRole)
                 .team(directoryDetails.team(entry).orElse(null))
                 .build());
         LOGGER.info("Created the user {} from LDAP with the role {}{}", username, role,
@@ -282,7 +287,7 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
     }
 
     /**
-     * Brings the name, the e-mail and the team of a connected user in line with LDAP. The role stays as it is.
+     * Brings the name, the e-mail and the team of a connected user in line with LDAP. The role follows in followGroups.
      */
     private User synchronize(final User existing, final DirContextOperations entry) {
         final String fullName = fullName(entry, existing.getUsername());
@@ -313,6 +318,79 @@ public class LdapUserAuthenticationProvider implements AuthenticationProvider {
         } catch (IllegalArgumentException exception) {
             LOGGER.warn("Unable to bring the user {} in line with LDAP: {}", existing.getUsername(), exception.getMessage());
             return existing;
+        }
+    }
+
+    /**
+     * Brings the role of a connected user in line with its LDAP groups, at every login:
+     * a group that gives a role decides. When no group gives one, a role that an earlier login took
+     * from a group is taken away, and a role that somebody set by hand stays.
+     *
+     * @param groupRole The role that the groups of the user give now, null when they give none
+     * @throws BadCredentialsException When the groups gave the role, give none now and no default role is set
+     */
+    private User followGroups(final User user, final Role groupRole) {
+        if (!roleMapper.hasGroups()) {
+            // No group gives a role: the roles are set by hand
+            return user;
+        }
+        if (groupRole != null) {
+            if (groupRole.equals(user.getRole()) && user.isRoleFromDirectory()) {
+                return user;
+            }
+            final User updated = setRole(user, groupRole, true);
+            if (updated != user && !groupRole.equals(user.getRole())) {
+                LOGGER.info("The role of the user {} is now {} (it was {}): the LDAP groups of the user give this role",
+                        user.getUsername(), groupRole, user.getRole());
+            }
+            return updated;
+        }
+        if (!user.isRoleFromDirectory()) {
+            return user;
+        }
+        final Role defaultRole = roleMapper.getDefaultRole().orElse(null);
+        if (defaultRole != null) {
+            final User updated = setRole(user, defaultRole, false);
+            if (updated != user) {
+                LOGGER.info("The role of the user {} is now {}, the default role (it was {}): no LDAP group gives the user a role any more",
+                        user.getUsername(), defaultRole, user.getRole());
+            }
+            return updated;
+        }
+        // The lowest role is stored, so a login that is still open loses the old role at once
+        final User updated = setRole(user, Role.READER, true);
+        if (updated == user && !Role.READER.equals(user.getRole())) {
+            // The role could not be taken away (the last administrator): the login goes on with it
+            return user;
+        }
+        LOGGER.warn("The LDAP user {} is in no group that gives a Castle Mock role any more (the role was {}), and no default role is set",
+                user.getUsername(), user.getRole());
+        throw new BadCredentialsException("The user has no role in Castle Mock");
+    }
+
+    /**
+     * @return The stored user with the role, or the given user when it could not be stored
+     */
+    private User setRole(final User user, final Role role, final boolean fromDirectory) {
+        if (role.equals(user.getRole()) && fromDirectory == user.isRoleFromDirectory()) {
+            return user;
+        }
+        try {
+            final UpdateUserOutput updateOutput = serviceProcessor.process(UpdateUserInput.builder()
+                    .id(user.getId())
+                    .username(user.getUsername())
+                    .fullName(user.getFullName().orElse(null))
+                    .email(user.getEmail().orElse(null))
+                    .status(user.getStatus())
+                    .role(role)
+                    .roleFromDirectory(fromDirectory)
+                    .build());
+            return updateOutput.getUpdatedUser().orElse(user);
+        } catch (IllegalArgumentException exception) {
+            // The last administrator keeps the role, otherwise nobody could set the roles any more
+            LOGGER.warn("The role of the user {} stays {} although the LDAP groups say {}: {}",
+                    user.getUsername(), user.getRole(), role, exception.getMessage());
+            return user;
         }
     }
 

@@ -79,7 +79,7 @@ By default the users are local: they are created in **Castle Mock** and log in w
 | `CASTLEMOCK_LDAP_ROLE_ADMIN` | Names (`cn`) of the groups that give the role ADMIN, separated by commas | empty |
 | `CASTLEMOCK_LDAP_ROLE_MODIFIER` | Groups that give the role MODIFIER | empty |
 | `CASTLEMOCK_LDAP_ROLE_READER` | Groups that give the role READER | empty |
-| `CASTLEMOCK_LDAP_DEFAULT_ROLE` | The role of a new user that is in no group that gives a role: `READER`, `MODIFIER` or `ADMIN`. Empty: such a user is refused. | empty |
+| `CASTLEMOCK_LDAP_DEFAULT_ROLE` | The role of a user that is in no group that gives a role: `READER`, `MODIFIER` or `ADMIN`. Empty: such a user is refused. | empty |
 | `CASTLEMOCK_LDAP_PHOTO_ATTRIBUTE` | Attribute with the photo of a user, for example `thumbnailPhoto` (Active Directory) or `jpegPhoto`. Empty: no photos. | empty |
 | `CASTLEMOCK_LDAP_TEAM_ATTRIBUTE` | Attribute with the team of a user, for example `department`. Empty: no teams. | empty |
 | `CASTLEMOCK_LDAP_LOCAL_USERS` | Local users that always log in with their local password, also when LDAP has an account with the same name or cannot be reached | `admin` |
@@ -87,7 +87,7 @@ By default the users are local: they are created in **Castle Mock** and log in w
 How it works:
 
 - The user is searched with the bind account and then bound with the name and password from the login page. The password is never stored.
-- A user that only exists in LDAP gets a local user on the first login. The groups give its role at that moment. A user in no group that gives a role gets the role of `CASTLEMOCK_LDAP_DEFAULT_ROLE`, and is refused when that setting is empty. Afterwards the role is managed in the user page of **Castle Mock**, the name and e-mail follow LDAP on every login. Locking the user in the user page keeps the user out.
+- A user that only exists in LDAP gets a local user on the first login. The groups give its role, at the first login and at every later one: a user that is moved to another group gets the role of that group at the next login, and a user that is taken out of the group of the administrators is no administrator any more. A user in no group that gives a role gets the role of `CASTLEMOCK_LDAP_DEFAULT_ROLE`, and is refused when that setting is empty. A role set by hand in the user page of **Castle Mock** stays only as long as no group gives the user a role; as soon as one does, the group decides. The last administrator keeps the role whatever the groups say. Without any group in `CASTLEMOCK_LDAP_ROLE_*` the roles are managed in the user page only. The name and e-mail follow LDAP on every login. Locking the user in the user page keeps the user out.
 - A local user keeps working: it signs in with its local password, on the login page and with HTTP Basic on the REST API, whether or not LDAP has an account with the same name. The local password is tried first and is not sent to the LDAP server when it is right. This ends when the user is connected to a domain account, see [below](#moving-the-existing-local-users-to-ldap).
 - The users in `CASTLEMOCK_LDAP_LOCAL_USERS` are never connected to a domain account and LDAP is never asked about them. Use them for scripts and as the way in when the LDAP server cannot be reached, and give them strong passwords.
 - The login of the REST API, `POST /api/rest/core/login`, takes the optional field `accountType` next to `username` and `password`. `LOCAL` means the local account: LDAP is never asked and the password is not sent to it, also when the name is not a local user. `DOMAIN` means the domain account. The value is read without regard to upper and lower case; any other value is refused with 400. Without the field the login works as described above. The login page sends the choice of the user in this field.
@@ -98,7 +98,7 @@ How it works:
 - With `CASTLEMOCK_LDAP_TEAM_ATTRIBUTE` set, the team of a user is read from LDAP at every login and shown on the profile page, on the page of the user and as a column of the user page. In the REST API it is the field `team` of a user.
 - A user without a photo or without a team gets the neutral picture and an empty team, never an error. When the photo or the team is removed in LDAP, it is removed here at the next login of the user. Local users have neither: there is no upload and no field to fill in.
 - When the LDAP server cannot be reached, the local users sign in as always; the connected ones cannot sign in until the server is back.
-- A session stays valid for up to seven days after the login. A user who is removed from LDAP is refused at the next login; to end a running session at once, lock or delete the user in the user page.
+- A login stays valid for 12 hours, or for the number of hours in `CASTLEMOCK_LOGIN_HOURS` (1 to 720). The same goes for a token of the REST API: a script that keeps a token logs in again when it gets 401. A user who is removed from LDAP is refused at the next login, so at the latest after that time. A role or status changed in the user page counts at the next request of the user, also in a login that is already open; to end a running login at once, lock or delete the user in the user page.
 
 Example for docker compose with Active Directory:
 
