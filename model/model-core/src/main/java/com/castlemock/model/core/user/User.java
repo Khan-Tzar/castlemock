@@ -82,6 +82,13 @@ public class User {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private final String team;
 
+    /**
+     * True when the role was given by an LDAP group at a login. Such a role follows the groups: it is
+     * taken away when no group gives it any more. A role set by hand is kept (CASTLEMOCK-0062).
+     */
+    @XmlElement
+    private final boolean roleFromDirectory;
+
     private User(final Builder builder){
         this.id = Objects.requireNonNull(builder.id, "id");
         this.username = Objects.requireNonNull(builder.username, "username");
@@ -94,6 +101,11 @@ public class User {
         this.role = Objects.requireNonNull(builder.role, "role");
         this.ldapLinked = builder.ldapLinked;
         this.team = builder.team;
+        this.roleFromDirectory = builder.roleFromDirectory;
+    }
+
+    public boolean isRoleFromDirectory() {
+        return roleFromDirectory;
     }
 
     /**
@@ -181,12 +193,13 @@ public class User {
                 && Objects.equals(password, user.password) && Objects.equals(email, user.email)
                 && Objects.equals(fullName, user.fullName) && Objects.equals(updated, user.updated)
                 && Objects.equals(created, user.created) && status == user.status && role == user.role
-                && Objects.equals(ldapLinked, user.ldapLinked) && Objects.equals(team, user.team);
+                && Objects.equals(ldapLinked, user.ldapLinked) && Objects.equals(team, user.team)
+                && roleFromDirectory == user.roleFromDirectory;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, username, password, email, fullName, updated, created, status, role, ldapLinked, team);
+        return Objects.hash(id, username, password, email, fullName, updated, created, status, role, ldapLinked, team, roleFromDirectory);
     }
 
     public static Builder builder() {
@@ -205,7 +218,8 @@ public class User {
                 .fullName(this.fullName)
                 .role(this.role)
                 .ldapLinked(this.ldapLinked)
-                .team(this.team);
+                .team(this.team)
+                .roleFromDirectory(this.roleFromDirectory);
     }
 
     @Override
@@ -236,6 +250,7 @@ public class User {
         private Role role;
         private Date ldapLinked;
         private String team;
+        private boolean roleFromDirectory;
 
         private Builder() {
         }
@@ -293,6 +308,11 @@ public class User {
 
         public Builder team(final String team) {
             this.team = team;
+            return this;
+        }
+
+        public Builder roleFromDirectory(final boolean roleFromDirectory) {
+            this.roleFromDirectory = roleFromDirectory;
             return this;
         }
 

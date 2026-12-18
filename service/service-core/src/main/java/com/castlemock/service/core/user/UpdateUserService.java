@@ -67,6 +67,10 @@ public class UpdateUserService extends AbstractUserService implements Service<Up
         input.getLdapLinked()
                 .ifPresent(builder::ldapLinked);
 
+        // A role that somebody changes by hand is not the role of an LDAP group any more
+        builder.roleFromDirectory(input.getRoleFromDirectory()
+                .orElseGet(() -> user.isRoleFromDirectory() && user.getRole().equals(input.getRole())));
+
         // An empty team takes the stored one away, no team in the input leaves it as it is
         input.getTeam()
                 .ifPresent(team -> builder.team(team.isBlank() ? null : team));

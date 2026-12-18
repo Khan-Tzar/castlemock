@@ -42,6 +42,7 @@ public final class UpdateUserInput implements Input {
     private final Role role;
     private final Date ldapLinked;
     private final String team;
+    private final Boolean roleFromDirectory;
 
     public UpdateUserInput(final Builder builder) {
         this.id = Objects.requireNonNull(builder.id, "id");
@@ -53,6 +54,15 @@ public final class UpdateUserInput implements Input {
         this.role = Objects.requireNonNull(builder.role, "role");
         this.ldapLinked = builder.ldapLinked;
         this.team = builder.team;
+        this.roleFromDirectory = builder.roleFromDirectory;
+    }
+
+    /**
+     * @return Whether an LDAP group gave the role. Empty when the caller does not say:
+     * a role that is changed is then a role set by hand
+     */
+    public Optional<Boolean> getRoleFromDirectory() {
+        return Optional.ofNullable(roleFromDirectory);
     }
 
     public String getId() {
@@ -109,6 +119,7 @@ public final class UpdateUserInput implements Input {
         private Role role;
         private Date ldapLinked;
         private String team;
+        private Boolean roleFromDirectory;
 
         private Builder() {
         }
@@ -155,6 +166,11 @@ public final class UpdateUserInput implements Input {
 
         public Builder team(final String team) {
             this.team = team;
+            return this;
+        }
+
+        public Builder roleFromDirectory(final Boolean roleFromDirectory) {
+            this.roleFromDirectory = roleFromDirectory;
             return this;
         }
 

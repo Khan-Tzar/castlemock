@@ -36,12 +36,24 @@ public class JWTEncoderDecoder {
     private static final String ALGORITHM_NAME = "RSA";
     private static final int KEY_SIZE = 2 * 1024;
     private static final String ISSUER = "castlemock";
-    private static final long TOKEN_MAX_AGE_MILLI_SECONDS = 7 * 24 * 60 * 60 * 1000;
+    /** How long a login stays valid when nothing is set (CASTLEMOCK-0063: it was 7 days) */
+    public static final int DEFAULT_LOGIN_HOURS = 12;
+    private static final int MAX_LOGIN_HOURS = 30 * 24;
 
     private final Algorithm algorithm;
     private final JWTVerifier verifier;
+    private final int loginHours;
 
     public JWTEncoderDecoder() {
+        this(DEFAULT_LOGIN_HOURS);
+    }
+
+    /**
+     * @param loginHours How long a login stays valid, from 1 hour to 30 days. A value outside
+     *                   of that is replaced by the nearest one that is allowed.
+     */
+    public JWTEncoderDecoder(final int loginHours) {
+        this.loginHours = Math.max(1, Math.min(MAX_LOGIN_HOURS, loginHours));
         this.algorithm = getAlgorithm();
         this.verifier = JWT.require(algorithm).build();
     }
@@ -61,6 +73,13 @@ public class JWTEncoderDecoder {
         }
     }
 
+    /**
+     * @return How long a login stays valid, in seconds: the life of the token and of its cookie
+     */
+    public int getLoginSeconds() {
+        return loginHours * 60 * 60;
+    }
+
     public String createToken(final Map<String, String> claims) {
         final Date expiresAt = getExpirationDate();
         final JWTCreator.Builder builder = JWT.create()
@@ -73,7 +92,7 @@ public class JWTEncoderDecoder {
 
     private Date getExpirationDate() {
         final Date expiresAt = new Date();
-        expiresAt.setTime(expiresAt.getTime() + TOKEN_MAX_AGE_MILLI_SECONDS);
+        expiresAt.setTime(expiresAt.getTime() + getLoginSeconds() * 1000L);
         return expiresAt;
     }
 

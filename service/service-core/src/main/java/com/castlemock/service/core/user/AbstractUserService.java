@@ -130,6 +130,7 @@ public abstract class AbstractUserService extends AbstractService<User, String, 
                         .orElse(null))
                 .team(updatedUser.getTeam()
                         .orElse(null))
+                .roleFromDirectory(updatedUser.isRoleFromDirectory())
                 .updated(updatedTimestamp);
 
         // The callers start from the stored user, so an unchanged password arrives here already encoded.

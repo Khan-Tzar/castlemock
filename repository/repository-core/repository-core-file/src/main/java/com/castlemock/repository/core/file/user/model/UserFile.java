@@ -54,6 +54,9 @@ public class UserFile implements Saveable<String> {
     private Date ldapLinked;
     @XmlElement
     private String team;
+    /** Only written when true, so the file of a user whose role was set by hand stays as it was */
+    @XmlElement
+    private Boolean roleFromDirectory;
 
     /**
      * Default constructor for the User class. The constructor will set the current time to both the created
@@ -74,6 +77,11 @@ public class UserFile implements Saveable<String> {
         this.role = Objects.requireNonNull(builder.role, "role");
         this.ldapLinked = builder.ldapLinked;
         this.team = builder.team;
+        this.roleFromDirectory = builder.roleFromDirectory ? Boolean.TRUE : null;
+    }
+
+    public boolean isRoleFromDirectory() {
+        return Boolean.TRUE.equals(roleFromDirectory);
     }
 
     /**
@@ -177,6 +185,7 @@ public class UserFile implements Saveable<String> {
         private Role role;
         private Date ldapLinked;
         private String team;
+        private boolean roleFromDirectory;
 
         private Builder() {
         }
@@ -233,6 +242,11 @@ public class UserFile implements Saveable<String> {
 
         public Builder team(final String team) {
             this.team = team;
+            return this;
+        }
+
+        public Builder roleFromDirectory(final boolean roleFromDirectory) {
+            this.roleFromDirectory = roleFromDirectory;
             return this;
         }
 

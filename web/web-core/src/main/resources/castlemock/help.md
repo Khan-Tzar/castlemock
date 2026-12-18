@@ -46,7 +46,7 @@ The icons in the header are the menu:
 - **Users** and **System** are shown to administrators only.
 - **Logout** ends your session.
 
-A session stays valid for up to seven days after the login.
+A login stays valid for 12 hours, unless the team that runs Castle Mock set another time, see [Settings of the installation](help:settings-of-the-installation).
 
 If you signed in with a local account and a domain account with the same name exists, the login page asks *Connect your domain account?*. *Continue with the local account* changes nothing. If you connect, you sign in with the domain account from then on and the local password stops working.
 
@@ -1145,7 +1145,7 @@ curl -s -X POST -H "Content-Type: application/json" -d '{"username": "tester", "
 curl -s -H "Authorization: Bearer eyJ..." "http://castlemock.example.com/castlemock/api/rest/core/project"
 ```
 
-A token is valid for seven days. On an installation with domain accounts, the login takes the optional field `accountType` with the value `LOCAL` or `DOMAIN`:
+A token is valid for 12 hours, or for the time set with `CASTLEMOCK_LOGIN_HOURS`; log in again when a call answers 401. On an installation with domain accounts, the login takes the optional field `accountType` with the value `LOCAL` or `DOMAIN`:
 
 ```json
 {"username": "tester", "password": "secret", "accountType": "LOCAL"}
@@ -1352,7 +1352,7 @@ CASTLEMOCK_LDAP_ROLE_READER=castlemock-readers
 - `CASTLEMOCK_LDAP_USER_BASE` and `CASTLEMOCK_LDAP_USER_FILTER`: where and how to find a user. `{0}` is the username; the default filter is `(uid={0})`.
 - `CASTLEMOCK_LDAP_GROUP_BASE` and `CASTLEMOCK_LDAP_GROUP_FILTER`: where and how to find the groups of a user. `{0}` is the DN of the user, `{1}` the username; the default filter is `(member={0})`.
 - `CASTLEMOCK_LDAP_ROLE_ADMIN`, `CASTLEMOCK_LDAP_ROLE_MODIFIER`, `CASTLEMOCK_LDAP_ROLE_READER`: the names of the groups that give each role, separated by commas.
-- `CASTLEMOCK_LDAP_DEFAULT_ROLE`: the role of a new user that is in no group that gives a role. Empty: such a user is refused.
+- `CASTLEMOCK_LDAP_DEFAULT_ROLE`: the role of a user that is in no group that gives a role. Empty: such a user is refused.
 - `CASTLEMOCK_LDAP_TEAM_ATTRIBUTE`: the attribute with the team of a user, for example `department`. It is needed for [Owner team of a project](help:owner-team).
 - `CASTLEMOCK_LDAP_PHOTO_ATTRIBUTE`: the attribute with the photo of a user, for example `thumbnailPhoto`.
 - `CASTLEMOCK_LDAP_LOCAL_USERS`: local users that always log in with their local password, `admin` by default. Use them for scripts and as the way in when the LDAP server cannot be reached, and give them strong passwords.
@@ -1360,14 +1360,15 @@ CASTLEMOCK_LDAP_ROLE_READER=castlemock-readers
 ### How it works
 
 - The password of a domain account is never stored.
-- A user that only exists in LDAP gets a Castle Mock user on the first login. The groups give its role at that moment; afterwards the role is managed on the page *Users*. The name, e-mail, team and photo follow LDAP at every login.
+- A user that only exists in LDAP gets a Castle Mock user on the first login. The name, e-mail, team and photo follow LDAP at every login.
+- The groups give the role at every login. A user that is moved to another group, or taken out of the group of the administrators, has the new role at the next login. A user that is in no group that gives a role any more gets the default role, or is refused when there is none. A role set by hand on the page *Users* stays only as long as no group gives the user a role. The last administrator keeps the role.
 - The local users that existed before keep signing in with their local password until they are connected to a domain account. A user with the same username is connected at the first login with the domain account, when the e-mail of the local user and of the domain account have the same name before the `@`. Otherwise the login page offers the connection after a login with the local account.
 - After a user is connected, it signs in with the domain account only.
 - When no LDAP server can be reached, the local users sign in as always; the connected ones cannot sign in until a server is back. The mocks do not depend on LDAP.
 - To switch LDAP off, remove `CASTLEMOCK_LDAP_URL` and start again. A connected user then needs a new password from an administrator.
 
 ## Settings of the installation {#settings-of-the-installation}
-keywords: environment variable, settings, configuration, CASTLEMOCK_CALLBACK_HOSTS, CASTLEMOCK_GRPC_PORT, CASTLEMOCK_MQ_ENABLED, CASTLEMOCK_HISTORY_DAYS, header name, hidden headers, docker
+keywords: environment variable, settings, configuration, CASTLEMOCK_CALLBACK_HOSTS, CASTLEMOCK_GRPC_PORT, CASTLEMOCK_MQ_ENABLED, CASTLEMOCK_HISTORY_DAYS, CASTLEMOCK_LOGIN_HOURS, login, session, token, header name, hidden headers, docker
 
 These settings are environment variables of the server or container. Only the team that runs Castle Mock can change them, and a change needs a restart.
 
@@ -1380,6 +1381,10 @@ CASTLEMOCK_CALLBACK_HOSTS=partner.example.com, test-system.example.com:8443, *.t
 ```
 
 A name or an address allows that host on every port, `host:port` only that port, `*.domain` everything under the domain, and `*` alone every host.
+
+### Login
+
+`CASTLEMOCK_LOGIN_HOURS` is the number of hours that a login and a token of the REST API stay valid, 12 by default, from 1 to 720. A role or a status that an administrator changes counts at the next request of the user, also in a login that is already open.
 
 ### gRPC
 

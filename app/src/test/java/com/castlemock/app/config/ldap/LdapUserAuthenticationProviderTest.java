@@ -73,6 +73,8 @@ public class LdapUserAuthenticationProviderTest {
     private final Map<String, User> users = new HashMap<>();
     /** The DN of an account and the reason that the directory gives for refusing it */
     private final Map<String, String> refusals = new HashMap<>();
+    /** The ids of the users that the user service does not let lose the role ADMIN */
+    private final java.util.Set<String> lastAdministrators = new java.util.HashSet<>();
 
     @BeforeEach
     public void setup() throws Exception {
@@ -137,6 +139,7 @@ public class LdapUserAuthenticationProviderTest {
                     .status(input.getStatus())
                     .role(input.getRole())
                     .ldapLinked(input.getLdapLinked().orElse(null))
+                    .roleFromDirectory(input.getRoleFromDirectory().orElse(false))
                     .team(input.getTeam().filter(team -> !team.isBlank()).orElse(null))
                     .created(new Date())
                     .updated(new Date())
@@ -150,7 +153,12 @@ public class LdapUserAuthenticationProviderTest {
                     .filter(candidate -> candidate.getId().equals(input.getId()))
                     .findFirst()
                     .orElseThrow();
+            if (lastAdministrators.contains(existing.getId()) && !Role.ADMIN.equals(input.getRole())) {
+                throw new IllegalArgumentException("Invalid user update. The last admin cannot be deleted");
+            }
             final User.Builder builder = existing.toBuilder()
+                    .roleFromDirectory(input.getRoleFromDirectory()
+                            .orElseGet(() -> existing.isRoleFromDirectory() && existing.getRole().equals(input.getRole())))
                     .username(input.getUsername())
                     .fullName(input.getFullName().orElse(null))
                     .email(input.getEmail().orElse(null))
@@ -340,12 +348,12 @@ public class LdapUserAuthenticationProviderTest {
     }
 
     @Test
-    public void testNextLoginKeepsTheRoleAndFollowsTheName() throws Exception {
+    public void testNextLoginFollowsTheGroupsAndTheName() throws Exception {
         login("carol", "carol-secret");
         Assertions.assertEquals(Role.READER, users.get("carol").getRole());
         final String localPassword = users.get("carol").getPassword();
 
-        // The role is given when the user is created. After that it is managed in Castle Mock
+        // The groups are read at every login: a new group gives its role at the next one
         server.modify("cn=mock-editors,ou=groups,dc=example,dc=com",
                 new com.unboundid.ldap.sdk.Modification(com.unboundid.ldap.sdk.ModificationType.ADD,
                         "member", "uid=carol,ou=people,dc=example,dc=com"));
@@ -353,9 +361,10 @@ public class LdapUserAuthenticationProviderTest {
                 new com.unboundid.ldap.sdk.Modification(com.unboundid.ldap.sdk.ModificationType.REPLACE,
                         "cn", "Carol Renamed"));
 
-        Assertions.assertEquals("[READER]", login("Carol", "carol-secret").getAuthorities().toString());
+        Assertions.assertEquals("[MODIFIER]", login("Carol", "carol-secret").getAuthorities().toString());
         Assertions.assertEquals(1, users.size());
-        Assertions.assertEquals(Role.READER, users.get("carol").getRole());
+        Assertions.assertEquals(Role.MODIFIER, users.get("carol").getRole());
+        Assertions.assertTrue(users.get("carol").isRoleFromDirectory());
         Assertions.assertEquals(Optional.of("Carol Renamed"), users.get("carol").getFullName());
         Assertions.assertEquals(localPassword, users.get("carol").getPassword());
         Mockito.verify(serviceProcessor, Mockito.times(1)).process(any(CreateUserInput.class));
@@ -405,7 +414,8 @@ public class LdapUserAuthenticationProviderTest {
 
         Assertions.assertEquals("bob", linked.getUsername());
         Assertions.assertEquals(Role.ADMIN, linked.getRole());
-        Assertions.assertEquals("[ADMIN]", login("bob", "bob-secret").getAuthorities().toString());
+        // bob is in the group of the editors: at the login the group decides, not the local record
+        Assertions.assertEquals("[MODIFIER]", login("bob", "bob-secret").getAuthorities().toString());
     }
 
     @Test
@@ -453,11 +463,12 @@ public class LdapUserAuthenticationProviderTest {
         // Another domain of the same mailbox, and other capitals
         final User local = addLocalUser("bob", "local-secret", Role.ADMIN, "Bob@example.org");
 
-        Assertions.assertEquals("[ADMIN]", login("bob", "bob-secret").getAuthorities().toString());
+        // The group of bob gives the role, the role of the local record does not count any more
+        Assertions.assertEquals("[MODIFIER]", login("bob", "bob-secret").getAuthorities().toString());
         final User connected = users.get("bob");
         Assertions.assertTrue(connected.getLdapLinked().isPresent());
         Assertions.assertEquals(local.getId(), connected.getId());
-        Assertions.assertEquals(Role.ADMIN, connected.getRole());
+        Assertions.assertEquals(Role.MODIFIER, connected.getRole());
         Assertions.assertEquals(Status.ACTIVE, connected.getStatus());
         Assertions.assertEquals(Optional.of("Bob Builder"), connected.getFullName());
         Assertions.assertEquals(Optional.of("bob@example.com"), connected.getEmail());
@@ -465,9 +476,10 @@ public class LdapUserAuthenticationProviderTest {
         Assertions.assertNotEquals(local.getPassword(), connected.getPassword());
         Mockito.verify(serviceProcessor, Mockito.never()).process(any(CreateUserInput.class));
 
-        // The next login is the login of a connected user
-        Assertions.assertEquals("[ADMIN]", login("bob", "bob-secret").getAuthorities().toString());
-        Mockito.verify(serviceProcessor, Mockito.times(1)).process(any(UpdateUserInput.class));
+        // The next login is the login of a connected user: nothing is stored again
+        Assertions.assertEquals("[MODIFIER]", login("bob", "bob-secret").getAuthorities().toString());
+        // One update connected the user, one gave it the role of its group
+        Mockito.verify(serviceProcessor, Mockito.times(2)).process(any(UpdateUserInput.class));
     }
 
     @Test
@@ -733,6 +745,89 @@ public class LdapUserAuthenticationProviderTest {
             lines.add("mail: " + mail);
         }
         server.add(lines.toArray(new String[0]));
+    }
+
+    private void leaveGroup(final String group, final String uid) throws Exception {
+        server.modify("cn=" + group + ",ou=groups,dc=example,dc=com",
+                new com.unboundid.ldap.sdk.Modification(com.unboundid.ldap.sdk.ModificationType.DELETE,
+                        "member", "uid=" + uid + ",ou=people,dc=example,dc=com"));
+    }
+
+    /** CASTLEMOCK-0062: a user removed from the group of the administrators does not stay ADMIN */
+    @Test
+    public void testUserRemovedFromTheAdminGroupLosesTheRole() throws Exception {
+        Assertions.assertEquals("[ADMIN]", login("alice", "alice-secret").getAuthorities().toString());
+        Assertions.assertTrue(users.get("alice").isRoleFromDirectory());
+
+        leaveGroup("mock-admins", "alice");
+
+        // alice is still an editor
+        Assertions.assertEquals("[MODIFIER]", login("alice", "alice-secret").getAuthorities().toString());
+        Assertions.assertEquals(Role.MODIFIER, users.get("alice").getRole());
+    }
+
+    @Test
+    public void testUserRemovedFromEveryGroupIsRefusedAndLosesTheRole() throws Exception {
+        login("alice", "alice-secret");
+        leaveGroup("mock-admins", "alice");
+        leaveGroup("mock-editors", "alice");
+
+        Assertions.assertThrows(BadCredentialsException.class, () -> login("alice", "alice-secret"));
+        // A login that is still open reads the stored role, so it is no administrator any more
+        Assertions.assertEquals(Role.READER, users.get("alice").getRole());
+        // Not let in at the next try either
+        Assertions.assertThrows(BadCredentialsException.class, () -> login("alice", "alice-secret"));
+    }
+
+    @Test
+    public void testUserRemovedFromEveryGroupGetsTheDefaultRole() throws Exception {
+        withDefaultRole("READER");
+        login("alice", "alice-secret");
+        leaveGroup("mock-admins", "alice");
+        leaveGroup("mock-editors", "alice");
+
+        Assertions.assertEquals("[READER]", login("alice", "alice-secret").getAuthorities().toString());
+        Assertions.assertEquals(Role.READER, users.get("alice").getRole());
+        Assertions.assertFalse(users.get("alice").isRoleFromDirectory());
+    }
+
+    @Test
+    public void testRoleSetByHandIsKeptWithoutAGroupAndReplacedByAGroup() throws Exception {
+        withDefaultRole("READER");
+        login("dave", "dave-secret");
+        // An administrator raises dave by hand: no group gives dave a role, so it stays
+        users.put("dave", users.get("dave").toBuilder().role(Role.ADMIN).build());
+        Assertions.assertEquals("[ADMIN]", login("dave", "dave-secret").getAuthorities().toString());
+
+        // Once a group gives dave a role, the group decides
+        addGroup("mock-readers-2", "dave");
+        properties.getRole().setReader(List.of("mock-readers", "mock-readers-2"));
+        final LdapSecurityConfig config = new LdapSecurityConfig();
+        provider = config.ldapLogin(contextSource, properties, serviceProcessor, lookup, details).provider();
+        Assertions.assertEquals("[READER]", login("dave", "dave-secret").getAuthorities().toString());
+        Assertions.assertTrue(users.get("dave").isRoleFromDirectory());
+    }
+
+    @Test
+    public void testTheLastAdministratorKeepsTheRole() throws Exception {
+        login("alice", "alice-secret");
+        lastAdministrators.add(users.get("alice").getId());
+        leaveGroup("mock-admins", "alice");
+
+        // Otherwise nobody could set a role any more
+        Assertions.assertEquals("[ADMIN]", login("alice", "alice-secret").getAuthorities().toString());
+        Assertions.assertEquals(Role.ADMIN, users.get("alice").getRole());
+    }
+
+    @Test
+    public void testRolesAreSetByHandWhenNoGroupGivesARole() throws Exception {
+        login("alice", "alice-secret");
+        properties.getRole().setAdmin(List.of());
+        properties.getRole().setModifier(List.of());
+        properties.getRole().setReader(List.of());
+        withDefaultRole("READER");
+
+        Assertions.assertEquals("[ADMIN]", login("alice", "alice-secret").getAuthorities().toString());
     }
 
     private void addGroup(final String name, final String... members) throws Exception {
