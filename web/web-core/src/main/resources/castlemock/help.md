@@ -173,7 +173,7 @@ Files that import each other must come together. The well-known types of Google 
 
 ### Calling a gRPC mock
 
-The gRPC mocks are served on a port of their own, in plain text (without TLS). The pages of a project, a service and a method show it under *Called on*, and the page of a method shows a ready `grpcurl` command. A method is called by its full name, `package.Service/Method`. Server reflection is not offered, so the client needs the `.proto` files.
+The gRPC mocks are served on a port of their own, in plain text, or with TLS when the team that runs Castle Mock set a certificate; the page says which. With TLS, leave `-plaintext` out of the commands below. The pages of a project, a service and a method show it under *Called on*, and the page of a method shows a ready `grpcurl` command. A method is called by its full name, `package.Service/Method`. Server reflection is not offered, so the client needs the `.proto` files.
 
 ```
 grpcurl -plaintext -proto shop/v1/order.proto -d '{"orderId": "A-7"}' castlemock.example.com:9090 shop.v1.OrderService/GetOrder
@@ -1388,7 +1388,7 @@ A name or an address allows that host on every port, `host:port` only that port,
 
 ### gRPC
 
-`CASTLEMOCK_GRPC_PORT` is the port of the gRPC mocks, 9090 by default. With `0` no gRPC call is answered. In a container the port must be published next to the port of the pages:
+`CASTLEMOCK_GRPC_PORT` is the port of the gRPC mocks, 9090 by default. With `0` no gRPC call is answered. `CASTLEMOCK_GRPC_TLS_CERTIFICATE` and `CASTLEMOCK_GRPC_TLS_KEY`, two PEM files, make the port take the calls with TLS; a client then calls without `-plaintext`. In a container the port must be published next to the port of the pages:
 
 ```
 docker run -d --name castlemock -p 8080:8080 -p 9090:9090 -v castlemock-data:/root/.castlemock <image>

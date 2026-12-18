@@ -32,6 +32,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -40,7 +41,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * The port the gRPC mocks are called on. gRPC needs HTTP/2, so they have a port of their own
  * next to the one of the web application; all gRPC projects share it. The calls are taken in
- * plain text: where TLS is needed, a proxy in front adds it.
+ * plain text, or with TLS when a certificate and its key are set (CASTLEMOCK-0065).
  * <p>
  * No method is registered here. Every name a client calls is handed to the
  * {@link GrpcMockHandler}, which looks it up in the projects.
@@ -59,12 +60,25 @@ public class GrpcMockServer {
 
     private final int port;
     private final GrpcMockHandler handler;
+    /** The certificate (with its chain) and the private key, both PEM files; null without TLS */
+    private final File certificate;
+    private final File key;
     private Server server;
+    private boolean tls;
+
+    public GrpcMockServer(final int port, final GrpcMockHandler handler) {
+        this(port, "", "", handler);
+    }
 
     @Autowired
-    public GrpcMockServer(@Value("${castlemock.grpc.port:9090}") final int port, final GrpcMockHandler handler) {
+    public GrpcMockServer(@Value("${castlemock.grpc.port:9090}") final int port,
+                          @Value("${castlemock.grpc.tls.certificate:}") final String certificate,
+                          @Value("${castlemock.grpc.tls.key:}") final String key,
+                          final GrpcMockHandler handler) {
         this.port = port;
         this.handler = handler;
+        this.certificate = certificate == null || certificate.isBlank() ? null : new File(certificate.trim());
+        this.key = key == null || key.isBlank() ? null : new File(key.trim());
     }
 
     @PostConstruct
@@ -73,8 +87,19 @@ public class GrpcMockServer {
             LOGGER.info("The gRPC mocks are off: no port is set (CASTLEMOCK_GRPC_PORT)");
             return;
         }
+        // Half a setting, or a file that cannot be read, does not fall back to plain text: somebody asked
+        // for TLS, and a port that answers without it would hide the mistake
+        final String refused = tlsMistake();
+        if (refused != null) {
+            LOGGER.error("The gRPC mocks are off: {}", refused);
+            return;
+        }
         try {
-            server = NettyServerBuilder.forPort(port)
+            final NettyServerBuilder builder = NettyServerBuilder.forPort(port);
+            if (certificate != null) {
+                builder.useTransportSecurity(certificate, key);
+            }
+            server = builder
                     .maxInboundMessageSize(MAX_MESSAGE_BYTES)
                     .fallbackHandlerRegistry(new HandlerRegistry() {
                         @Override
@@ -85,12 +110,36 @@ public class GrpcMockServer {
                     })
                     .build()
                     .start();
-            LOGGER.info("The gRPC mocks are called on the port {}", server.getPort());
+            tls = certificate != null;
+            LOGGER.info("The gRPC mocks are called on the port {}, {}", server.getPort(),
+                    tls ? "with TLS, the certificate is " + certificate : "in plain text");
         } catch (IOException | RuntimeException exception) {
             // The web application and the other mocks work without it
             server = null;
-            LOGGER.error("The gRPC mocks are off: the port {} cannot be opened: {}", port, exception.getMessage());
+            tls = false;
+            LOGGER.error("The gRPC mocks are off: the port {} cannot be opened{}: {}", port,
+                    certificate != null ? " with the certificate " + certificate + " and the key " + key : "", exception.getMessage());
         }
+    }
+
+    private String tlsMistake() {
+        if (certificate == null && key == null) {
+            return null;
+        }
+        if (certificate == null || key == null) {
+            return "TLS needs both CASTLEMOCK_GRPC_TLS_CERTIFICATE and CASTLEMOCK_GRPC_TLS_KEY, only one of them is set";
+        }
+        for (final File file : new File[]{certificate, key}) {
+            if (!file.isFile() || !file.canRead()) {
+                return "the file " + file + " of the TLS settings cannot be read";
+            }
+        }
+        return null;
+    }
+
+    /** True when the open port takes the calls with TLS */
+    public synchronized boolean isTls() {
+        return server != null && tls;
     }
 
     /** The port that is open; 0 when the gRPC mocks are off */
@@ -113,6 +162,7 @@ public class GrpcMockServer {
             server.shutdownNow();
         }
         server = null;
+        tls = false;
         awaitSharedThreads();
     }
 

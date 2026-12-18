@@ -48,10 +48,10 @@ public class GrpcServerRestController extends AbstractRestController {
     }
 
     @Operation(summary = "Get the port of the gRPC mocks",
-            description = "The port that the mocks of all gRPC projects are called on, in plain text. 0 when the gRPC mocks are off: no port is set, or the port could not be opened.")
+            description = "The port that the mocks of all gRPC projects are called on, and tls: true when it takes the calls with TLS, false for plain text. 0 when the gRPC mocks are off: no port is set, or the port could not be opened.")
     @RequestMapping(method = RequestMethod.GET, value = "/server")
     @PreAuthorize("hasAuthority('READER') or hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
     public @ResponseBody ResponseEntity<Map<String, Object>> getServer() {
-        return ResponseEntity.ok(Map.of("port", server.getPort()));
+        return ResponseEntity.ok(Map.of("port", server.getPort(), "tls", server.isTls()));
     }
 }
