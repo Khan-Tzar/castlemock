@@ -2,6 +2,16 @@
   "comment": "The notes of the \"What's new\" notice, one entry per version with a few lines per feature. Add the entry of a version in its release. A link is the id of a section of help.md.",
   "versions": [
     {
+      "version": "2.6.3",
+      "items": [
+        {
+          "title": "A slash at the end of a REST call works again",
+          "text": "A call such as /organizations/ or /organizations/123/ answers the resource /organizations or /organizations/{duns} again, as up to version 1.65. Since the move to Spring Boot 3 such calls got 404.",
+          "link": "rest-projects"
+        }
+      ]
+    },
+    {
       "version": "2.5",
       "items": [
         {

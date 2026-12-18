@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 2.6.3
 
 ### Fixed
 - A REST call that ends with a slash was not matched any more: `GET /organizations/` answered 404 ("Unable to identify REST method") although the mock had `/organizations`, and `/organizations/123/` did not reach `/organizations/{duns}`. Spring 6 turned the optional trailing slash off by default when Castle Mock moved to Spring Boot 3; up to 1.65 it matched. A call with one trailing slash now matches the resource without it, with the same path parameters. A resource that itself ends with a slash still needs the slash, and `//` stays a bad request.
