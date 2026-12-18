@@ -34,6 +34,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 import javax.xml.parsers.DocumentBuilder;
+import com.castlemock.model.core.utility.SafeXml;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.File;
 import java.io.IOException;
@@ -71,7 +72,7 @@ public class WADLRestDefinitionConverter extends AbstractRestDefinitionConverter
     public List<RestApplication> convert(final File file, final String projectId, final boolean generateResponse){
         final List<RestApplication> applications = new LinkedList<>();
         try {
-            final DocumentBuilderFactory documentBuilderFactory = DocumentBuilderFactory.newInstance();
+            final DocumentBuilderFactory documentBuilderFactory = SafeXml.documentBuilderFactory();
             final DocumentBuilder documentBuilder = documentBuilderFactory.newDocumentBuilder();
             final Document document = documentBuilder.parse(file);
             document.getDocumentElement().normalize();

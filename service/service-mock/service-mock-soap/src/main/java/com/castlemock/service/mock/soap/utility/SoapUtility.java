@@ -30,6 +30,7 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.DocumentBuilder;
+import com.castlemock.model.core.utility.SafeXml;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.IOException;
@@ -121,7 +122,7 @@ public class SoapUtility {
     }
 
     private static Document getDocument(final String body) throws IOException, SAXException, ParserConfigurationException {
-        final DocumentBuilderFactory documentBuilderFactory = DocumentBuilderFactory.newInstance();
+        final DocumentBuilderFactory documentBuilderFactory = SafeXml.documentBuilderFactory();
         final DocumentBuilder documentBuilder = documentBuilderFactory.newDocumentBuilder();
         final InputSource inputSource = new InputSource(new StringReader(body));
         return documentBuilder.parse(inputSource);

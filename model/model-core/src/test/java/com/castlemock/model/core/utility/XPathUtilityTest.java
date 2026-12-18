@@ -16,6 +16,11 @@
 
 package com.castlemock.model.core.utility;
 
+import java.util.Optional;
+import java.nio.file.Path;
+import java.nio.file.Files;
+import java.io.IOException;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -252,6 +257,20 @@ public class XPathUtilityTest {
 
         final String xpath = "sum(//value)";
         assertEquals("22", XPathUtility.getXPathValue(body, xpath).orElse(null));
+    }
+
+
+    /** A document type is refused: an entity may not read a file of the server (CASTLEMOCK-0072) */
+    @Test
+    public void testExternalEntityIsNotRead(@TempDir final Path directory) throws IOException {
+        final Path secret = Files.writeString(directory.resolve("secret.txt"), "top-secret");
+        final String body = "<?xml version=\"1.0\"?><!DOCTYPE entries [<!ENTITY file SYSTEM \"" + secret.toUri()
+                + "\">]><entries><value>&file;</value></entries>";
+
+        Assertions.assertEquals(Optional.empty(), XPathUtility.getXPathValue(body, "//value"));
+        Assertions.assertFalse(XPathUtility.isValidXPathExpr(body, "//value[text()='top-secret']"));
+        // A body without a document type is read as before
+        Assertions.assertEquals(Optional.of("1"), XPathUtility.getXPathValue("<entries><value>1</value></entries>", "//value"));
     }
 
 }

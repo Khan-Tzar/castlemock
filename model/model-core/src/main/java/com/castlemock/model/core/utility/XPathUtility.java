@@ -109,7 +109,7 @@ public final class XPathUtility {
     }
 
     private static Document createDocument(final String body) throws ParserConfigurationException, IOException, SAXException {
-        final DocumentBuilderFactory documentBuilderFactory = DocumentBuilderFactory.newInstance();
+        final DocumentBuilderFactory documentBuilderFactory = SafeXml.documentBuilderFactory();
         final DocumentBuilder documentBuilder = documentBuilderFactory.newDocumentBuilder();
         final InputSource inputSource = new InputSource(new StringReader(body));
         return documentBuilder.parse(inputSource);
