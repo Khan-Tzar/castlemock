@@ -18,6 +18,7 @@ package com.castlemock.web.core.controller.rest;
 
 import com.castlemock.web.core.backup.MockBackup;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -83,21 +84,24 @@ public class BackupRestController {
         return ResponseEntity.ok(mockBackup.writeScheduled(user()));
     }
 
-    @Operation(summary = "Make a backup and download it", description = "A zip archive with every project in the format of an exported project, the users with their passwords as the hashes they are kept as, the settings and backup.json that lists the content. A part that cannot be read (a resource whose file is missing) is left out and named in backup.json under leftOut; the header X-Castlemock-Left-Out has their number. Required authorization: Admin.")
+    @Operation(summary = "Make a backup and download it", description = "A zip archive with every project in the format of an exported project, the users with their passwords as the hashes they are kept as (left out with users=false), the settings and backup.json that lists the content. A part that cannot be read (a resource whose file is missing) is left out and named in backup.json under leftOut; the header X-Castlemock-Left-Out has their number. Required authorization: Admin.")
     @RequestMapping(method = RequestMethod.POST, value = "/download")
     @PreAuthorize("hasAuthority('ADMIN')")
-    public ResponseEntity<InputStreamResource> download() throws IOException {
+    public ResponseEntity<InputStreamResource> download(
+            @Parameter(description = "false leaves the users, and so their password hashes, out of the file")
+            @RequestParam(value = "users", defaultValue = "true") final boolean users) throws IOException {
         final Path file = Files.createTempFile("castlemock-backup-", ".zip");
         final MockBackup.Manifest manifest;
         try (OutputStream output = Files.newOutputStream(file)) {
-            manifest = mockBackup.write(output, user());
+            manifest = mockBackup.write(output, user(), users);
         } catch (IOException | RuntimeException exception) {
             Files.deleteIfExists(file);
             throw exception;
         }
         final long size = Files.size(file);
-        LOGGER.info("The user {} downloaded a backup: {} projects, {} users, {} bytes, {} left out", user(),
-                manifest.projects().size(), manifest.users().size(), size, manifest.leftOut().size());
+        LOGGER.info("The user {} downloaded a backup: {} projects, {}, {} bytes, {} left out", user(),
+                manifest.projects().size(), users ? manifest.users().size() + " users" : "without the users", size,
+                manifest.leftOut().size());
         // The temporary file is deleted when it has been sent
         final InputStream input = new FilterInputStream(Files.newInputStream(file)) {
             @Override

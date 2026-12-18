@@ -11,6 +11,7 @@ Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of
 - netty 4.1.142 (it was 4.1.131, through the Artemis client), lz4-java 1.11.4 and snappy-java 1.1.10.12 (through the Kafka client), because of known vulnerabilities in the earlier releases, one of them critical (CVE-2026-75595 in netty-handler). They were found by the new scan of the image.
 - Every build of the container image is scanned with Trivy, for the packages of the base image and the libraries inside the war file. The findings that are HIGH or CRITICAL are in the summary of the run; a CRITICAL one with a fixed version stops the build. A list of everything in the image (SBOM, CycloneDX) is kept with the run, and a release has `castlemock-sbom.json`, the SBOM of the application, next to the war file.
 - `SECURITY.md` says how to report a vulnerability in private and which versions get fixes. Dependabot opens pull requests for newer Maven libraries, npm packages, GitHub Actions and the base image.
+- A backup file holds the password hashes of the users, and nothing said so where the file is made. The page *Backup and restore* now says it, and the box *Include the users* leaves them out of a downloaded file (`users=false` in the REST API). `CASTLEMOCK_BACKUP_USERS=false` leaves them out of the scheduled backups. The default is as before, with the users. A restore from a file without the users leaves the users as they are.
 
 ## 2.6.4
 

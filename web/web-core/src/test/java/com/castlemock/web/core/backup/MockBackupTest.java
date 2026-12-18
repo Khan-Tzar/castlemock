@@ -59,7 +59,7 @@ class MockBackupTest {
 
     @BeforeEach
     void setup() {
-        backup = new MockBackup(data.toString(), "", 2, 24, "test", new Facade(), null);
+        backup = new MockBackup(data.toString(), "", 2, 24, "true", "test", new Facade(), null);
         backup.register("UserFile", new RepositoryStores.Store() {
             @Override
             public Map<String, String> all() {
@@ -123,6 +123,47 @@ class MockBackupTest {
         assertEquals(0, restored.projectsAdded() + restored.projectsReplaced() + restored.users() + restored.settings());
         assertNull(restored.before());
         assertTrue(calls.isEmpty());
+    }
+
+    @Test
+    @DisplayName("A backup without the users holds no password hash, and its restore leaves the users as they are (CASTLEMOCK-0064)")
+    void testBackupWithoutUsers() throws IOException {
+        final ByteArrayOutputStream output = new ByteArrayOutputStream();
+        final MockBackup.Manifest manifest = backup.write(output, "admin", false);
+        assertEquals(2, manifest.projects().size());
+        assertTrue(manifest.users().isEmpty());
+        // Not one byte of the file is a hash or the name of a user
+        final StringBuilder content = new StringBuilder();
+        try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(new ByteArrayInputStream(output.toByteArray()))) {
+            for (java.util.zip.ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                assertFalse(entry.getName().startsWith("users/"), entry.getName());
+                content.append(new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            }
+        }
+        assertFalse(content.toString().contains("$2a$10$hash"));
+        assertFalse(content.toString().contains("tina"));
+
+        // The same call with the users has them, as before
+        final ByteArrayOutputStream whole = new ByteArrayOutputStream();
+        assertEquals(List.of("tina"), backup.write(whole, "admin", true).users());
+
+        // The users of the server are not touched by a restore of the file without them
+        users.put("u2", "<user><id>u2</id><username>new</username><password>$2a$10$other</password></user>");
+        final MockBackup.Plan plan = backup.plan(new ByteArrayInputStream(output.toByteArray()));
+        assertTrue(plan.users().isEmpty());
+        final MockBackup.Restored restored = backup.restore(plan.token(), true, null, "admin");
+        assertEquals(0, restored.users());
+        assertEquals(2, users.size());
+    }
+
+    @Test
+    @DisplayName("Only CASTLEMOCK_BACKUP_USERS=false leaves the users out of the scheduled backups")
+    void testScheduledUsersSetting() {
+        assertTrue(backup.info().users());
+        for (final String value : new String[]{"", "yes", "flase", null}) {
+            assertTrue(new MockBackup(data.toString(), "", 2, 24, value, "test", new Facade(), null).info().users(), value);
+        }
+        assertFalse(new MockBackup(data.toString(), "", 2, 24, " False ", "test", new Facade(), null).info().users());
     }
 
     @Test
