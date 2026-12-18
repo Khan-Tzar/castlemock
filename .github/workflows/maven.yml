@@ -1,6 +1,7 @@
 name: Build & Release
 
-# A tag v* builds the war file and publishes a GitHub release with it. The notes of
+# A tag v* builds the war file and publishes a GitHub release with it and with the SBOM of the
+# application (castlemock-sbom.json, CycloneDX). The notes of
 # the release are the section of that version in CHANGELOG.md.
 # The container image is published by container-image.yml.
 
@@ -18,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -29,6 +30,13 @@ jobs:
 
       - name: Build project
         run: mvn -B -ntp clean install
+
+      # The list of every library of the application, in the CycloneDX format, to go with the war file
+      - name: SBOM of the application
+        run: |
+          mvn -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom \
+            -DoutputFormat=json -DoutputName=castlemock-sbom -DskipNotDeployed=false
+          ls -l target/castlemock-sbom.json
 
       - name: Release notes
         run: |
@@ -53,8 +61,8 @@ jobs:
         run: |
           war=deploy/deploy-tomcat/deploy-tomcat-war/target/castlemock.war
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$war" --clobber
+            gh release upload "$GITHUB_REF_NAME" "$war" target/castlemock-sbom.json --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$war" --verify-tag \
+            gh release create "$GITHUB_REF_NAME" "$war" target/castlemock-sbom.json --verify-tag \
               --title "Castle Mock ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
           fi

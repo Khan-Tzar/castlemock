@@ -1,0 +1,45 @@
+# Dependabot opens pull requests for newer versions. Every pull request is built and started by
+# "Container image", so a version that does not fit is seen before a merge.
+#
+# The minor and patch versions of one kind come together in one pull request a week, so the list
+# stays short; a new major version comes alone, because it usually needs changes in the code.
+version: 2
+updates:
+  # The libraries of the application and the Maven plugins
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      maven-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The pages (React)
+  - package-ecosystem: npm
+    directory: /web/web-frontend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The base image of the Dockerfile. It is pinned by digest, Dependabot moves the tag and the digest together
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+
+  # The actions of the workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
