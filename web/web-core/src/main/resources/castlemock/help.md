@@ -1272,9 +1272,11 @@ An administrator makes a backup of everything and restores from it on the page *
 
 A part that cannot be read does not stop a backup. It is left out, and the page lists what the last backup left out.
 
+A backup with the users holds their password hashes. Keep such a file where only the administrators can read it. Untick **Include the users** before the download to leave them out of a file that is passed on; a restore from such a file leaves the users as they are.
+
 ### Scheduled backup
 
-A scheduled backup is switched on with the environment variable `CASTLEMOCK_BACKUP_FOLDER`, a folder that Castle Mock can write to. The page shows the last one with its time and size, and says when the last one failed. **Write one to the folder now** writes one at once.
+A scheduled backup is switched on with the environment variable `CASTLEMOCK_BACKUP_FOLDER`, a folder that Castle Mock can write to. `CASTLEMOCK_BACKUP_USERS=false` leaves the users out of these files. The page shows the last one with its time and size, and says when the last one failed. **Write one to the folder now** writes one at once.
 
 ```
 CASTLEMOCK_BACKUP_FOLDER=/backup
