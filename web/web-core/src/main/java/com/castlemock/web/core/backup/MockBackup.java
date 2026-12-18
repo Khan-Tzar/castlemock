@@ -116,7 +116,7 @@ public final class MockBackup implements RepositoryStores {
 
     /** leftOut: what the last backup written by this Castle Mock left out, as in its backup.json */
     public record Info(boolean scheduled, String folder, int keep, int hours, Stored last, int stored, String lastError,
-                       List<String> leftOut) {
+                       List<String> leftOut, boolean users) {
     }
 
     public record PlanLine(String type, String id, String name, Action action) {
@@ -156,11 +156,13 @@ public final class MockBackup implements RepositoryStores {
     private volatile List<String> lastLeftOut = List.of();
     private final ScheduledExecutorService scheduler;
     private volatile String lastError;
+    private final boolean scheduledUsers;
 
     public MockBackup(@Value("${base.file.directory}") final String baseFileDirectory,
                       @Value("${castlemock.backup.folder:}") final String folder,
                       @Value("${castlemock.backup.keep:7}") final int keep,
                       @Value("${castlemock.backup.hours:24}") final int hours,
+                      @Value("${castlemock.backup.users:true}") final String users,
                       @Value("${app.version:Undefined}") final String version,
                       final ProjectServiceFacade projectServiceFacade,
                       final EventRetention eventRetention) {
@@ -168,6 +170,8 @@ public final class MockBackup implements RepositoryStores {
         this.folder = folder == null || folder.isBlank() ? null : Path.of(folder.trim());
         this.keep = Math.max(1, keep);
         this.hours = Math.max(1, hours);
+        // Only "false" leaves the users out, so a value with a typing mistake does not make the backups smaller
+        this.scheduledUsers = users == null || !"false".equalsIgnoreCase(users.trim());
         this.version = version;
         this.projectServiceFacade = Objects.requireNonNull(projectServiceFacade, "projectServiceFacade");
         this.eventRetention = eventRetention;
@@ -180,7 +184,8 @@ public final class MockBackup implements RepositoryStores {
                 return thread;
             });
             this.scheduler.scheduleWithFixedDelay(this::scheduled, firstDelayMinutes(), this.hours * 60L, TimeUnit.MINUTES);
-            LOGGER.info("A backup is written to {} every {} hours, the latest {} are kept", this.folder, this.hours, this.keep);
+            LOGGER.info("A backup is written to {} every {} hours, the latest {} are kept, {}", this.folder, this.hours, this.keep,
+                    this.scheduledUsers ? "with the users and their password hashes" : "without the users (CASTLEMOCK_BACKUP_USERS=false)");
         }
     }
 
@@ -207,7 +212,7 @@ public final class MockBackup implements RepositoryStores {
     public Info info() {
         final List<Stored> files = scheduledFiles();
         return new Info(folder != null, folder == null ? null : folder.toString(), keep, hours,
-                files.isEmpty() ? null : files.get(0), files.size(), lastError, lastLeftOut);
+                files.isEmpty() ? null : files.get(0), files.size(), lastError, lastLeftOut, scheduledUsers);
     }
 
     /**
@@ -218,7 +223,7 @@ public final class MockBackup implements RepositoryStores {
             throw new BackupException("There is no folder for the backups: it is the setting CASTLEMOCK_BACKUP_FOLDER");
         }
         try {
-            final Path file = writeInto(folder, SCHEDULED, user);
+            final Path file = writeInto(folder, SCHEDULED, user, scheduledUsers);
             prune(folder, SCHEDULED);
             lastError = null;
             LOGGER.info("The user {} wrote the backup {}, {} bytes", user, file, Files.size(file));
@@ -252,7 +257,7 @@ public final class MockBackup implements RepositoryStores {
 
     private void scheduled() {
         try {
-            final Path file = writeInto(folder, SCHEDULED, "the schedule");
+            final Path file = writeInto(folder, SCHEDULED, "the schedule", scheduledUsers);
             prune(folder, SCHEDULED);
             lastError = null;
             LOGGER.info("The scheduled backup {} was written, {} bytes", file, Files.size(file));
@@ -287,11 +292,16 @@ public final class MockBackup implements RepositoryStores {
     }
 
     private Path writeInto(final Path directory, final String prefix, final String user) throws IOException {
+        // The state before a restore is written whole, the users too: it is what the restore is undone with
+        return writeInto(directory, prefix, user, true);
+    }
+
+    private Path writeInto(final Path directory, final String prefix, final String user, final boolean withUsers) throws IOException {
         Files.createDirectories(directory);
         final String name = prefix + new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()) + ".zip";
         final Path temporary = directory.resolve(name + ".tmp");
         try (OutputStream output = Files.newOutputStream(temporary)) {
-            write(output, user);
+            write(output, user, withUsers);
         }
         return Files.move(temporary, directory.resolve(name), StandardCopyOption.REPLACE_EXISTING);
     }
@@ -302,7 +312,16 @@ public final class MockBackup implements RepositoryStores {
      * it is left out, named in backup.json and logged as one WARN line. The stored objects of
      * projects that no longer exist are not in a backup, since only the projects are exported.
      */
-    public synchronized Manifest write(final OutputStream output, final String user) throws IOException {
+    public Manifest write(final OutputStream output, final String user) throws IOException {
+        return write(output, user, true);
+    }
+
+    /**
+     * @param withUsers False leaves the users out: their files hold the password hashes, and a file
+     *                  that is passed on should not carry them (CASTLEMOCK-0064). A restore of such
+     *                  a file leaves the users as they are.
+     */
+    public synchronized Manifest write(final OutputStream output, final String user, final boolean withUsers) throws IOException {
         final List<ProjectLine> projects = new ArrayList<>();
         final List<String> leftOut = new ArrayList<>();
         final Map<String, String> entries = new LinkedHashMap<>();
@@ -326,7 +345,7 @@ public final class MockBackup implements RepositoryStores {
             }
         }
         final List<String> users = new ArrayList<>();
-        stored(USERS).forEach((id, content) -> {
+        (withUsers ? stored(USERS) : Map.<String, String>of()).forEach((id, content) -> {
             entries.put("users/" + id + ".xml", content);
             users.add(first(USERNAME, content, id));
         });
