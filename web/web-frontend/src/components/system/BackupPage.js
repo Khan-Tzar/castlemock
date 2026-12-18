@@ -43,7 +43,7 @@ class BackupPage extends PureComponent {
 
     constructor(props) {
         super(props);
-        this.state = {info: null, working: false, error: null, done: null, plan: null, chosen: {}, confirm: null};
+        this.state = {info: null, working: false, error: null, done: null, plan: null, chosen: {}, confirm: null, withUsers: true};
         this.onDownload = this.onDownload.bind(this);
         this.onFile = this.onFile.bind(this);
         this.onRestore = this.onRestore.bind(this);
@@ -61,7 +61,7 @@ class BackupPage extends PureComponent {
     onDownload() {
         this.setState({working: true, error: null, done: null});
         axios
-            .post(API + "/download", null, {responseType: "blob"})
+            .post(API + "/download", null, {responseType: "blob", params: {users: this.state.withUsers}})
             .then(response => {
                 const disposition = response.headers["content-disposition"] || "";
                 const match = /filename="([^"]+)"/.exec(disposition);
@@ -198,11 +198,20 @@ class BackupPage extends PureComponent {
                         {this.state.error && <div className="alert alert-danger" role="alert" id="backupError">{this.state.error}</div>}
                         {this.state.done && <div className="alert alert-success" role="alert" id="backupDone">{this.state.done}</div>}
                         <h2>Backup</h2>
-                        <p>One file with every project, the users (their passwords as the hashes they are kept as) and the settings. The projects in it are in the format of an exported project.</p>
+                        <p>One file with every project, the users and the settings. The projects in it are in the format of an exported project.</p>
+                        <div className="alert alert-warning" role="alert" id="backupHashes">
+                            A backup with the users holds their password hashes. Keep such a file where only the administrators can read it, and leave the users out of a file that is passed on.
+                        </div>
+                        <div className="form-check mb-2">
+                            <input className="form-check-input" type="checkbox" id="backupWithUsers" checked={this.state.withUsers}
+                                   onChange={event => this.setState({withUsers: event.target.checked})}/>
+                            <label className="form-check-label" htmlFor="backupWithUsers">Include the users (with their password hashes)</label>
+                        </div>
                         <button className="btn btn-success menu-button" id="backupDownload" onClick={this.onDownload} disabled={this.state.working}>Download a backup</button>
                         {info && <p id="backupSchedule" className="backup-schedule">
                             {info.scheduled
                                 ? "A backup is written to " + info.folder + " every " + info.hours + " hours, the latest " + info.keep + " are kept. "
+                                + (info.users === false ? "The users are left out (CASTLEMOCK_BACKUP_USERS=false). " : "They hold the users with their password hashes. ")
                                 + (info.last ? "The last one: " + info.last.name + ", " + new Date(info.last.at).toLocaleString() + ", " + size(info.last.size) + " (" + info.stored + " kept)." : "None was written yet.")
                                 : "No scheduled backup: it is switched on with the setting CASTLEMOCK_BACKUP_FOLDER."}
                             {info.lastError && <span className="text-danger"> The last one failed: {info.lastError}</span>}
