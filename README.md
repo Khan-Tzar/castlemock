@@ -560,11 +560,13 @@ Besides SOAP and REST projects there are **gRPC projects**. The mocks are made f
 
 Each `service` of the files becomes a service of the project, each `rpc` a method, and each method can have several mock responses, as an operation of a SOAP project has.
 
-The gRPC mocks are served on a port of their own, without TLS. The page of a project, a service and a method shows the address, and the page of a method a ready `grpcurl` command:
+The gRPC mocks are served on a port of their own, in plain text or, with a certificate, with TLS. The page of a project, a service and a method shows the address and whether it is TLS, and the page of a method a ready `grpcurl` command:
 
 | Setting | Meaning |
 |---|---|
 | `CASTLEMOCK_GRPC_PORT` | The port of the gRPC mocks, default 9090. With `0` no gRPC call is answered |
+| `CASTLEMOCK_GRPC_TLS_CERTIFICATE` | A PEM file with the certificate of the server, followed by its chain. Together with the key it makes the gRPC port take the calls with TLS. Empty: plain text |
+| `CASTLEMOCK_GRPC_TLS_KEY` | A PEM file with the private key of the certificate, in the PKCS#8 form (`-----BEGIN PRIVATE KEY-----`), without a password |
 
     docker run -d --name castlemock -p 8080:8080 -p 9090:9090 -v castlemock-data:/root/.castlemock ghcr.io/khan-tzar/castlemock:2.6.4
 
@@ -584,7 +586,9 @@ A method is *Mocked*, *Disabled*, *Forwarded* to a real server, *Recording* (for
 
 What works for the other kinds of project works for a gRPC project in the same way: the events with the request and the answer as JSON, the response named by the metadata entry `X-Mock-Scenario`, a response only for your test (the mark of the caller is the metadata entry `mockCaller`), a response for one request, the rules by test data (by a JSON path), simulated faults (`X-Mock-Fault` as metadata; a dropped connection is seen by the client as `UNAVAILABLE`), callbacks, the history of the changes, the owner team, backup and restore, the copy in git, the usage, export and import.
 
-Not there yet: a method that takes a stream of requests is answered `UNIMPLEMENTED`; the mocks are served without TLS; server reflection is not offered, so a client needs the `.proto` files.
+With the two TLS settings the port takes only TLS calls; a client then calls without `-plaintext`. Mount the two files into the container read-only. When only one of the two is set, or a file cannot be read, the gRPC mocks stay off and the log says why: the port does not fall back to plain text. The clients are not asked for a certificate (no mutual TLS).
+
+Not there yet: a method that takes a stream of requests is answered `UNIMPLEMENTED`; server reflection is not offered, so a client needs the `.proto` files.
 
 REST API: `/api/rest/grpc/project/...`, with `service`, `method` and `mockresponse` below a project. `POST /api/rest/grpc/project/{id}/proto/file` (multipart, `file` once or several times, `generateResponse`) uploads the files, `GET .../definition` lists them, `POST .../definition/compare` compares a newer set, and `GET /api/rest/grpc/server` gives the port.
 

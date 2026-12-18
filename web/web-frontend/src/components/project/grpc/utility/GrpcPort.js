@@ -23,13 +23,13 @@ class GrpcPort extends PureComponent {
 
     constructor(props) {
         super(props);
-        this.state = {port: undefined};
+        this.state = {port: undefined, tls: false};
     }
 
     componentDidMount() {
         axios
             .get(process.env.PUBLIC_URL + "/api/rest/grpc/server")
-            .then(response => this.setState({port: response.data.port}))
+            .then(response => this.setState({port: response.data.port, tls: response.data.tls === true}))
             .catch(() => this.setState({port: undefined}));
     }
 
@@ -43,10 +43,10 @@ class GrpcPort extends PureComponent {
         }
         return (
             <span>
-                <span id="grpcPort">The gRPC port of the server{port === undefined ? "" : ": " + port}, plain text. </span>
+                <span id="grpcPort">The gRPC port of the server{port === undefined ? "" : ": " + port}, {this.state.tls ? "with TLS" : "plain text"}. </span>
                 {this.props.children}
                 {this.props.fullName !== undefined && port !== undefined &&
-                    <div><code id="grpcMethodExample" style={{userSelect: "all"}}>{"grpcurl -plaintext -d '{}' " + window.location.hostname + ":" + port + " " + this.props.fullName}</code></div>
+                    <div><code id="grpcMethodExample" style={{userSelect: "all"}}>{"grpcurl " + (this.state.tls ? "" : "-plaintext ") + "-d '{}' " + window.location.hostname + ":" + port + " " + this.props.fullName}</code></div>
                 }
             </span>
         );
