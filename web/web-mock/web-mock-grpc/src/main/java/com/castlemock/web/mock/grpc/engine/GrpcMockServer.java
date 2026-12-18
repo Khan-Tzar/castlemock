@@ -24,6 +24,7 @@ import io.grpc.ServerCallHandler;
 import io.grpc.ServerMethodDefinition;
 import io.grpc.Status;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
+import io.grpc.netty.shaded.io.netty.util.concurrent.FastThreadLocal;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -36,6 +37,8 @@ import java.io.File;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -65,6 +68,8 @@ public class GrpcMockServer {
     private final File key;
     private Server server;
     private boolean tls;
+    /** Only with TLS: the threads that the calls and the TLS handshakes run on */
+    private ExecutorService executor;
 
     public GrpcMockServer(final int port, final GrpcMockHandler handler) {
         this(port, "", "", handler);
@@ -97,7 +102,14 @@ public class GrpcMockServer {
         try {
             final NettyServerBuilder builder = NettyServerBuilder.forPort(port);
             if (certificate != null) {
-                builder.useTransportSecurity(certificate, key);
+                // With TLS gRPC takes its shared executor for the handshakes and gives it back late, which
+                // leaves its threads behind at a stop. An executor of our own is ended by us
+                executor = Executors.newCachedThreadPool(runnable -> {
+                    final Thread thread = new Thread(runnable, "castlemock-grpc-tls");
+                    thread.setDaemon(true);
+                    return thread;
+                });
+                builder.useTransportSecurity(certificate, key).executor(executor);
             }
             server = builder
                     .maxInboundMessageSize(MAX_MESSAGE_BYTES)
@@ -111,14 +123,28 @@ public class GrpcMockServer {
                     .build()
                     .start();
             tls = certificate != null;
+            if (tls) {
+                // Reading the certificate leaves a value of netty on this thread, the one that starts the
+                // web application; Tomcat reports it as a leak when it stops
+                FastThreadLocal.removeAll();
+            }
             LOGGER.info("The gRPC mocks are called on the port {}, {}", server.getPort(),
                     tls ? "with TLS, the certificate is " + certificate : "in plain text");
         } catch (IOException | RuntimeException exception) {
             // The web application and the other mocks work without it
             server = null;
             tls = false;
+            stopExecutor();
+            FastThreadLocal.removeAll();
             LOGGER.error("The gRPC mocks are off: the port {} cannot be opened{}: {}", port,
                     certificate != null ? " with the certificate " + certificate + " and the key " + key : "", exception.getMessage());
+        }
+    }
+
+    private void stopExecutor() {
+        if (executor != null) {
+            executor.shutdownNow();
+            executor = null;
         }
     }
 
@@ -163,6 +189,8 @@ public class GrpcMockServer {
         }
         server = null;
         tls = false;
+        stopExecutor();
+        FastThreadLocal.removeAll();
         awaitSharedThreads();
     }
 

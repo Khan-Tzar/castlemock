@@ -47,7 +47,7 @@ class GrpcMockServerTest {
         server.stop();
 
         Assertions.assertEquals(0, server.getPort());
-        Assertions.assertFalse(GrpcMockServer.sharedThreadAlive());
+        Assertions.assertFalse(GrpcMockServer.sharedThreadAlive(), GrpcMockServerTest::grpcThreads);
     }
 
     @Test
@@ -103,6 +103,10 @@ class GrpcMockServerTest {
             server.stop();
         }
         Assertions.assertFalse(server.isTls());
+        // A stop with TLS leaves no thread behind either (CASTLEMOCK-0007)
+        Assertions.assertFalse(GrpcMockServer.sharedThreadAlive(), GrpcMockServerTest::grpcThreads);
+        Assertions.assertTrue(Thread.getAllStackTraces().keySet().stream()
+                .noneMatch(thread -> thread.isAlive() && thread.getName().equals("castlemock-grpc-tls")));
     }
 
     @Test
@@ -123,6 +127,14 @@ class GrpcMockServerTest {
         Assertions.assertTrue(plain.getPort() > 0);
         Assertions.assertFalse(plain.isTls());
         plain.stop();
+    }
+
+    private static String grpcThreads() {
+        return "threads of gRPC that are still alive: " + Thread.getAllStackTraces().entrySet().stream()
+                .filter(entry -> entry.getKey().isAlive() && entry.getKey().getName().startsWith("grpc-"))
+                .map(entry -> entry.getKey().getName() + " at "
+                        + java.util.Arrays.stream(entry.getValue()).limit(6).map(String::valueOf).toList())
+                .toList();
     }
 
     private static int freePort() throws Exception {
