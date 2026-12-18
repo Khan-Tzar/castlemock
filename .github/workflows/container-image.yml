@@ -3,6 +3,9 @@ name: Container image
 # Builds the war file, puts it on Tomcat (see Dockerfile), checks that the
 # application starts and publishes the image to the GitHub Container Registry.
 #
+# The image is scanned with Trivy before it is published, and a list of everything in it (SBOM,
+# CycloneDX) is kept with the run. A CRITICAL finding with a fixed version stops the build.
+#
 # - a tag v* publishes <version> and latest
 # - a manual run builds any tag, branch or commit and publishes it under the given image tag
 # - a pull request only builds and checks it (the tests do not start the whole
@@ -32,22 +35,26 @@ permissions:
   contents: read
   packages: write
 
+env:
+  # Trivy, pinned by digest. Take the tag and the digest together from https://hub.docker.com/r/aquasec/trivy/tags
+  TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
 jobs:
   image:
     name: Build, check and publish
     runs-on: ubuntu-latest
     steps:
       - name: Check out the Dockerfile
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check out the source to build
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.source_ref || github.ref }}
           path: source
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -120,9 +127,50 @@ jobs:
           fi
           echo "The OpenAPI description is served on /castlemock/v3/api-docs"
 
+      # Trivy reads the packages of the base image and the libraries inside the war file. It is run from
+      # its own image, pinned by digest, and not through an action.
+      - name: List what is in the image (CycloneDX SBOM)
+        run: |
+          mkdir -p reports trivy-cache
+          docker run --rm \
+            --volume /var/run/docker.sock:/var/run/docker.sock \
+            --volume "$PWD/trivy-cache:/root/.cache" \
+            --volume "$PWD/reports:/reports" \
+            "$TRIVY_IMAGE" image --quiet --timeout 20m --format cyclonedx --output /reports/castlemock-image.cdx.json castlemock:build
+          echo "The SBOM lists $(grep -c '"bom-ref"' reports/castlemock-image.cdx.json) parts"
+
+      - name: Scan the image for known vulnerabilities
+        run: |
+          trivy() {
+            docker run --rm \
+              --volume /var/run/docker.sock:/var/run/docker.sock \
+              --volume "$PWD/trivy-cache:/root/.cache" \
+              --volume "$PWD/reports:/reports" \
+              "$TRIVY_IMAGE" image --quiet --timeout 20m --scanners vuln "$@" castlemock:build
+          }
+          # Everything that is HIGH or CRITICAL, for the summary of the run and as a file. It does not stop the build
+          trivy --severity HIGH,CRITICAL --format table --output /reports/castlemock-image-vulnerabilities.txt
+          {
+            echo '### Known vulnerabilities in the image (HIGH and CRITICAL)'
+            echo
+            echo '```'
+            head -c 60000 reports/castlemock-image-vulnerabilities.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # What stops the build: a CRITICAL finding that has a fixed version to move to
+          trivy --severity CRITICAL --ignore-unfixed --exit-code 1 --format table
+
+      - name: Keep the SBOM and the scan with the run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: castlemock-image-reports
+          path: reports/
+          if-no-files-found: warn
+
       - name: Log in to the GitHub Container Registry
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
