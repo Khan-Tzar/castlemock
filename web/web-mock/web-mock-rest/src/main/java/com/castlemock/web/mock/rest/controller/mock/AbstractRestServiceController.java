@@ -187,6 +187,12 @@ public abstract class AbstractRestServiceController extends AbstractController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .contentType(MediaType.TEXT_PLAIN)
                     .body(exception.getMessage());
+        } catch (com.castlemock.web.core.forward.ForwardHosts.RefusedException exception) {
+            // The method is forwarded to a host that mocks may not call (CASTLEMOCK_FORWARD_HOSTS).
+            // The line is in the log already; the caller reads why and what to do
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .contentType(MediaType.TEXT_PLAIN)
+                    .body(exception.getMessage());
         } catch (Exception exception) {
             LOGGER.error("REST service exception: " + exception.getMessage(), exception);
             throw new RestException(exception);

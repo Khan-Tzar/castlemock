@@ -91,6 +91,7 @@ By default the users are local: they are created in **Castle Mock** and log in w
 | `CASTLEMOCK_LDAP_PHOTO_ATTRIBUTE` | Attribute with the photo of a user, for example `thumbnailPhoto` (Active Directory) or `jpegPhoto`. Empty: no photos. | empty |
 | `CASTLEMOCK_LDAP_TEAM_ATTRIBUTE` | Attribute with the team of a user, for example `department`. Empty: no teams. | empty |
 | `CASTLEMOCK_ADMIN_PASSWORD` | The password of the user `admin` that a new installation creates. Read only at the first start, while there are no users. Without it the password is `admin` and the first login has to choose a new one | not set |
+| `CASTLEMOCK_FORWARD_HOSTS` | The hosts that a forwarded method or operation may call, with commas between them. See "Hosts that a mock may forward to" | not set: every host |
 | `CASTLEMOCK_LDAP_LOCAL_USERS` | Local users that always log in with their local password, also when LDAP has an account with the same name or cannot be reached | `admin` |
 
 How it works:
@@ -633,6 +634,39 @@ Castle Mock reads text messages; a JMS bytes message is read as UTF-8 text, and 
 | `CASTLEMOCK_MQ_ENABLED` | `false`: Castle Mock connects to no broker; the projects stay and can be edited |
 
 REST API: `/api/rest/mq/project/...`, with `channel` and `mockresponse` below a project. `PUT /api/rest/mq/project/{id}/broker` sets the broker (`brokerType` `ARTEMIS`, `ACTIVEMQ` or `KAFKA`, `brokerUrl`, `brokerUser`, `brokerPassword`; without `brokerPassword` the kept password stays, an empty one takes it away), `GET .../broker/status` tells the state of the connection, `POST .../channel/{channelId}/mockresponse/{responseId}/publish` sends a mock response now, and `GET /api/rest/mq/project/{id}/event` searches the messages.
+
+### Hosts that a mock may forward to
+
+A method or operation with the status *Forwarded*, *Recording* or *Record once*, or with *Automatic forward with no match*, sends the calls it gets on to the **Forwarded endpoint**. Whoever may change a project names that address, so a mock can be made to call anything that the server reaches, an internal system included. `CASTLEMOCK_FORWARD_HOSTS` limits it to a list of hosts, with commas between them:
+
+```
+CASTLEMOCK_FORWARD_HOSTS=real-service.example.com, test-system:8443, *.test.example.org
+```
+
+| In the list | What it allows |
+|---|---|
+| `real-service.example.com` | that host on every port |
+| `test-system:8443` | that host on the port 8443 only |
+| `*.test.example.org` | every host under `test.example.org` (not `test.example.org` itself) |
+| `10.20.30.40` | that address |
+| `*` | every host; the pages then say so |
+
+- **Empty or not set, which is the default: every host is allowed, as before.** Nothing changes for an installation until somebody sets the list.
+- It counts for REST, SOAP and gRPC projects alike. For gRPC the address is `host:port`.
+- The list is asked at the moment of the call, not when the address is saved. An address is always saved as it was written, also by an import or a restore, and a change of the list counts at once for every project.
+- A call to a host that is not in the list is not sent. The caller of the mock gets an error with the reason (HTTP 502 with the reason as text for REST, a SOAP fault with the reason for SOAP, `FAILED_PRECONDITION` with the reason for gRPC), and the same line is in the log:
+
+  ```
+  Castle Mock does not forward to the host internal.local: it is not in the list of the hosts that mocks may forward to. Allowed: real-service.example.com, test-system:8443, *.test.example.org. The team that runs Castle Mock adds a host to the setting CASTLEMOCK_FORWARD_HOSTS.
+  ```
+
+  *Mock on failure* does not answer in its place: the address has to be put right or the host allowed.
+- While the list is set, a redirect of the real service is given back to the caller as it is and not followed, because it could lead to a host that is not allowed.
+- The pages help: below every *Forwarded endpoint* field stands the list of the allowed hosts, and a warning appears while you type an address that is not allowed. The page of a method or operation shows the same warning next to an address that is already saved.
+- `GET /api/rest/core/mock/forward/check?endpoint=http://host/path` answers `{"allowed": false, "limited": true, "hosts": [...], "message": "..."}` for a script that wants to ask before it saves.
+- The log says at every start which hosts are allowed.
+
+The list is for forwarding only. Callbacks have their own list, `CASTLEMOCK_CALLBACK_HOSTS`, which is empty until it is set.
 
 ### Health check and metrics
 

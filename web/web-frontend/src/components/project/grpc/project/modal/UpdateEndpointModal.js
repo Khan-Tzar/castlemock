@@ -23,6 +23,7 @@ import validateErrorResponse from "../../../../../utility/HttpResponseValidator"
 import preventEnterEvent from "../../../../../utility/KeyboardUtility";
 import {faCheckCircle} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import ForwardHostHint from "../../../utility/ForwardHostHint";
 
 
 class UpdateEndpointModal extends PureComponent {
@@ -108,6 +109,7 @@ class UpdateEndpointModal extends PureComponent {
                                 <div className="col-sm-10">
                                     <input className="form-control" type="text" id="updateEndpointForwarded" placeholder="host:port" onChange={event => this.setUpdateForwardedEndpoint(event.target.value)} onKeyDown={preventEnterEvent} />
                                     <small className="form-text text-muted">The address of a real gRPC server as <code>host:port</code> (plain text), or <code>grpcs://host:port</code> for TLS.</small>
+                                    <ForwardHostHint endpoint={this.state.forwardedEndpoint}/>
                                 </div>
                             </div>
                         </div>

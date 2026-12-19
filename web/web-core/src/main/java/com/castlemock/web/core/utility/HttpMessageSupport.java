@@ -223,10 +223,25 @@ public final class HttpMessageSupport {
                                                         final HttpMethod httpMethod,
                                                         final String body,
                                                         final Set<HttpHeader> headers) {
+        return establishConnection(endpoint, httpMethod, body, headers, true);
+    }
+
+    /**
+     * @param followRedirects false gives a redirect of the other side back as the answer, without
+     *                        going after it: it could lead to a host that is not allowed
+     */
+    public static HttpURLConnection establishConnection(final String endpoint,
+                                                        final HttpMethod httpMethod,
+                                                        final String body,
+                                                        final Set<HttpHeader> headers,
+                                                        final boolean followRedirects) {
         OutputStream outputStream = null;
         try {
             final URL url = new URI(endpoint).toURL();
             final HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            if (!followRedirects) {
+                connection.setInstanceFollowRedirects(false);
+            }
             connection.setDoOutput(true);
             connection.setRequestMethod(httpMethod.name());
             for (HttpHeader httpHeader : headers) {

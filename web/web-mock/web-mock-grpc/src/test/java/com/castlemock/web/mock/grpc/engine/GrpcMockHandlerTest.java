@@ -285,4 +285,24 @@ class GrpcMockHandlerTest {
         project(method("Get").status(GrpcMethodStatus.FORWARDED).build());
         Assertions.assertEquals(GrpcAnswer.FAILED_PRECONDITION, call(GET, "{}").statusCode());
     }
+
+    /** With CASTLEMOCK_FORWARD_HOSTS set, a gRPC method is forwarded only to an allowed host (CASTLEMOCK-0073) */
+    @Test
+    void aHostThatIsNotAllowedIsNotCalled() {
+        handler.setForwardHosts(new com.castlemock.web.core.forward.ForwardHosts("other.example.com"));
+        // The answer of the mock is not given in its place: the address has to be put right
+        project(method("Get", response("r1", "A", "{\"note\":\"mock\"}")).status(GrpcMethodStatus.FORWARDED)
+                .forwardedEndpoint("real:9090").mockOnFailure(true).build());
+
+        final GrpcAnswer answer = call(GET, "{}");
+
+        Assertions.assertEquals(GrpcAnswer.FAILED_PRECONDITION, answer.statusCode());
+        Assertions.assertTrue(answer.statusMessage().contains("CASTLEMOCK_FORWARD_HOSTS"), answer.statusMessage());
+        Mockito.verifyNoInteractions(forwarder);
+
+        handler.setForwardHosts(new com.castlemock.web.core.forward.ForwardHosts("real:9090"));
+        Mockito.when(forwarder.call(Mockito.eq("real:9090"), Mockito.eq(GET), Mockito.any(), Mockito.anyList(), Mockito.eq(false)))
+                .thenReturn(new GrpcAnswer(List.of(schema.responseToMessage(GET, "{\"orderId\":\"REAL\"}")), GrpcAnswer.OK, null, List.of()));
+        Assertions.assertEquals(GrpcAnswer.OK, call(GET, "{}").statusCode());
+    }
 }

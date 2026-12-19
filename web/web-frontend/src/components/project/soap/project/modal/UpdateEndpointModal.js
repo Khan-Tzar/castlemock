@@ -23,6 +23,7 @@ import validateErrorResponse from "../../../../../utility/HttpResponseValidator"
 import preventEnterEvent from "../../../../../utility/KeyboardUtility";
 import {faCheckCircle} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import ForwardHostHint from "../../../utility/ForwardHostHint";
 
 
 class UpdateEndpointModal extends PureComponent {
@@ -107,6 +108,7 @@ class UpdateEndpointModal extends PureComponent {
                                 <label className="col-sm-2 col-form-label">Endpoint</label>
                                 <div className="col-sm-10">
                                     <input className="form-control" type="text" onChange={event => this.setUpdateForwardedEndpoint(event.target.value)} onKeyDown={preventEnterEvent} />
+                                    <ForwardHostHint endpoint={this.state.forwardedEndpoint}/>
                                 </div>
                             </div>
                         </div>

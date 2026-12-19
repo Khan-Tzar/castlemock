@@ -98,6 +98,7 @@ public class GrpcMockHandler {
     private MockChoice mockChoice = new MockChoice();
     private MockFaults mockFaults = new MockFaults();
     private MockCallbacks mockCallbacks = new MockCallbacks();
+    private com.castlemock.web.core.forward.ForwardHosts forwardHosts = new com.castlemock.web.core.forward.ForwardHosts();
     private MockUsage mockUsage = new MockUsage();
     private EventSecrets eventSecrets = new EventSecrets();
     private MockMetrics mockMetrics;
@@ -108,6 +109,11 @@ public class GrpcMockHandler {
         this.serviceProcessor = serviceProcessor;
         this.definitions = definitions;
         this.forwarder = forwarder;
+    }
+
+    @Autowired(required = false)
+    public void setForwardHosts(final com.castlemock.web.core.forward.ForwardHosts forwardHosts) {
+        this.forwardHosts = forwardHosts;
     }
 
     @Autowired(required = false)
@@ -355,6 +361,11 @@ public class GrpcMockHandler {
         final String endpoint = method.getForwardedEndpoint().map(String::strip).filter(text -> !text.isEmpty())
                 .orElseThrow(() -> new Refusal(GrpcAnswer.FAILED_PRECONDITION,
                         "The method " + method.getName() + " is forwarded, and no address of a server is set"));
+        final String refused = forwardHosts.refused(endpoint);
+        if (refused != null) {
+            LOGGER.warn("The gRPC method {} was not forwarded: {}", call.fullName, refused);
+            throw new Refusal(GrpcAnswer.FAILED_PRECONDITION, refused);
+        }
         final GrpcAnswer answer;
         try {
             answer = forwarder.call(endpoint, call.fullName, schema.requestToMessage(call.fullName, call.requestJson),

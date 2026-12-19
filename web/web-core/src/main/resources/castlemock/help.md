@@ -330,7 +330,7 @@ castlemock.example.com:9090   shop.v1.OrderService/GetOrder
 A message queue mock has no address of its own. Castle Mock connects to your broker, and the calling system keeps using its queues and topics. See [Message queue projects](help:message-queue-projects).
 
 ## Status: mocked, forwarded, recording, echo {#status-of-an-operation}
-keywords: status, mocked, disabled, forwarded, forward, proxy, recording, record, record once, echo, forwarded endpoint, original endpoint, mock on failure, automatic forward, update status, update endpoint
+keywords: status, mocked, disabled, forwarded, forward, allowed hosts, will not be called, CASTLEMOCK_FORWARD_HOSTS, proxy, recording, record, record once, echo, forwarded endpoint, original endpoint, mock on failure, automatic forward, update status, update endpoint
 
 The status of an operation (SOAP) or a method (REST, gRPC) decides what happens with a request.
 
@@ -354,6 +354,8 @@ To set several at once, select them in the table of the port, resource, applicat
 Status:              Record once
 Forwarded endpoint:  https://real-service.example.com/customer/v2
 ```
+
+If the page shows *This address will not be called* below the field, the team that runs Castle Mock has limited the hosts that mocks may forward to, and this one is not among them. The line below the field lists the allowed hosts. You can still save the address; until the host is allowed, a call to the mock gets an error that says the same. See [Settings of the installation](help:settings-of-the-installation).
 
 ### Other settings of an operation or method
 
@@ -1378,7 +1380,7 @@ CASTLEMOCK_LDAP_ROLE_READER=castlemock-readers
 - To switch LDAP off, remove `CASTLEMOCK_LDAP_URL` and start again. A connected user then needs a new password from an administrator.
 
 ## Settings of the installation {#settings-of-the-installation}
-keywords: environment variable, settings, configuration, CASTLEMOCK_CALLBACK_HOSTS, CASTLEMOCK_GRPC_PORT, CASTLEMOCK_MQ_ENABLED, CASTLEMOCK_HISTORY_DAYS, CASTLEMOCK_LOGIN_HOURS, CASTLEMOCK_ACTUATOR_LOGIN, CASTLEMOCK_ADMIN_PASSWORD, first password, login, session, token, header name, hidden headers, docker
+keywords: environment variable, settings, configuration, CASTLEMOCK_CALLBACK_HOSTS, CASTLEMOCK_FORWARD_HOSTS, forward hosts, allowed hosts, CASTLEMOCK_GRPC_PORT, CASTLEMOCK_MQ_ENABLED, CASTLEMOCK_HISTORY_DAYS, CASTLEMOCK_LOGIN_HOURS, CASTLEMOCK_ACTUATOR_LOGIN, CASTLEMOCK_ADMIN_PASSWORD, first password, login, session, token, header name, hidden headers, docker
 
 These settings are environment variables of the server or container. Only the team that runs Castle Mock can change them, and a change needs a restart.
 
@@ -1392,11 +1394,24 @@ CASTLEMOCK_CALLBACK_HOSTS=partner.example.com, test-system.example.com:8443, *.t
 
 A name or an address allows that host on every port, `host:port` only that port, `*.domain` everything under the domain, and `*` alone every host.
 
+### Forwarding
+
+`CASTLEMOCK_FORWARD_HOSTS` is the list of hosts that a method or operation may [forward](help:status-of-an-operation) to, written like the list for callbacks. **It is empty by default, and then every host is allowed.**
+
+```
+CASTLEMOCK_FORWARD_HOSTS=real-service.example.com, test-system.example.com:8443, *.test.example.org
+```
+
+- It counts for REST, SOAP and gRPC, and for the statuses *Forwarded*, *Recording* and *Record once* and for *Automatic forward with no match*.
+- An address is always saved; the list is asked when the mock is called. A call to a host that is not in the list is not sent, and the caller gets an error that names the host, the allowed hosts and this setting: HTTP 502 for REST, a SOAP fault for SOAP, `FAILED_PRECONDITION` for gRPC. *Mock on failure* does not answer in its place.
+- Below every *Forwarded endpoint* field the page lists the allowed hosts and warns while an address that is not allowed is typed.
+- While the list is set, a redirect of the real service is returned to the caller and not followed.
+
 ### Login
 
 `CASTLEMOCK_LOGIN_HOURS` is the number of hours that a login and a token of the REST API stay valid, 12 by default, from 1 to 720. A role or a status that an administrator changes counts at the next request of the user, also in a login that is already open.
 
-`CASTLEMOCK_ACTUATOR_LOGIN=true` makes the metrics for the monitoring ask for a login and hides the details of the health answer from callers who are not logged in. It is off by default. See [Health check and metrics](#health-and-metrics).
+`CASTLEMOCK_ACTUATOR_LOGIN=true` makes the metrics for the monitoring ask for a login and hides the details of the health answer from callers who are not logged in. It is off by default. See [Health check and metrics](help:health-and-metrics).
 
 `CASTLEMOCK_ADMIN_PASSWORD` is the password of the user `admin` that a new installation creates. It is read only at the first start, while there are no users yet. Without it the password is `admin`, and the first login has to choose a new one before anything else is open.
 
