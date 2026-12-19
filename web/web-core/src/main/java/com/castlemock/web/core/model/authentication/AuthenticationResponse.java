@@ -35,12 +35,24 @@ public class AuthenticationResponse {
     private final String username;
     private final Role role;
     private final Boolean ldapLinkOffered;
+    private final Boolean passwordChangeRequired;
 
     private AuthenticationResponse(final Builder builder) {
         this.token = Objects.requireNonNull(builder.token, "token");
         this.username = Objects.requireNonNull(builder.username, "username");
         this.role = Objects.requireNonNull(builder.role, "role");
         this.ldapLinkOffered = builder.ldapLinkOffered;
+        this.passwordChangeRequired = builder.passwordChangeRequired;
+    }
+
+    /**
+     * Only there, and true, while the user still has the password that the installation gave.
+     * The token then opens nothing but the profile and the change of the password:
+     * PUT /api/rest/core/profile/password.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Boolean getPasswordChangeRequired() {
+        return passwordChangeRequired;
     }
 
     /**
@@ -95,6 +107,7 @@ public class AuthenticationResponse {
         private String username;
         private Role role;
         private Boolean ldapLinkOffered;
+        private Boolean passwordChangeRequired;
 
         private Builder() {
         }
@@ -117,6 +130,11 @@ public class AuthenticationResponse {
 
         public Builder ldapLinkOffered(final Boolean ldapLinkOffered) {
             this.ldapLinkOffered = ldapLinkOffered;
+            return this;
+        }
+
+        public Builder passwordChangeRequired(final Boolean passwordChangeRequired) {
+            this.passwordChangeRequired = passwordChangeRequired;
             return this;
         }
 

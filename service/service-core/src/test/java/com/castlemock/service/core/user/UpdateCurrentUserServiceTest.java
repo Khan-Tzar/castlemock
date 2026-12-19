@@ -140,4 +140,40 @@ public class UpdateCurrentUserServiceTest {
         Assertions.assertEquals("New name", saved.getValue().getFullName().orElse(null));
     }
 
+
+    /** The password that the installation gave is replaced by an own one (CASTLEMOCK-0067) */
+    @Test
+    public void testANewPasswordTakesTheMarkAway(){
+        final User user = UserTestBuilder.builder()
+                .id("123")
+                .username("admin")
+                .password(PASSWORD_ENCODER.encode("admin"))
+                .status(Status.ACTIVE)
+                .role(Role.ADMIN)
+                .build()
+                .toBuilder()
+                .passwordChangeRequired(true)
+                .build();
+        Mockito.when(repository.findOne(Mockito.anyString())).thenReturn(Optional.of(user));
+        Mockito.when(repository.findAll()).thenReturn(List.of(user));
+        Mockito.when(repository.save(Mockito.any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // The present password is not a new one
+        final UpdateCurrentUserInput same = UpdateCurrentUserInput.builder().username("admin").password("admin").build();
+        final IllegalArgumentException refused = Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.process(ServiceTask.of(same, "admin")));
+        Assertions.assertEquals(AbstractUserService.SAME_PASSWORD_MESSAGE, refused.getMessage());
+        Mockito.verify(repository, Mockito.never()).save(Mockito.any(User.class));
+
+        // A change of the name alone leaves the mark
+        service.process(ServiceTask.of(UpdateCurrentUserInput.builder().username("admin").fullName("The admin").build(), "admin"));
+        final ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        Mockito.verify(repository, Mockito.times(1)).save(saved.capture());
+        Assertions.assertTrue(saved.getValue().isPasswordChangeRequired());
+
+        service.process(ServiceTask.of(UpdateCurrentUserInput.builder().username("admin").password("a new password").build(), "admin"));
+        Mockito.verify(repository, Mockito.times(2)).save(saved.capture());
+        Assertions.assertFalse(saved.getValue().isPasswordChangeRequired());
+        Assertions.assertTrue(PASSWORD_ENCODER.matches("a new password", saved.getValue().getPassword()));
+    }
 }

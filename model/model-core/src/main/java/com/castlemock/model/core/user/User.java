@@ -89,6 +89,11 @@ public class User {
     @XmlElement
     private final boolean roleFromDirectory;
 
+    // The password was given by the installation and not chosen by the user: until the user
+    // has chosen an own one, the login opens nothing else (CASTLEMOCK-0067)
+    @XmlElement
+    private final boolean passwordChangeRequired;
+
     private User(final Builder builder){
         this.id = Objects.requireNonNull(builder.id, "id");
         this.username = Objects.requireNonNull(builder.username, "username");
@@ -102,6 +107,11 @@ public class User {
         this.ldapLinked = builder.ldapLinked;
         this.team = builder.team;
         this.roleFromDirectory = builder.roleFromDirectory;
+        this.passwordChangeRequired = builder.passwordChangeRequired;
+    }
+
+    public boolean isPasswordChangeRequired() {
+        return passwordChangeRequired;
     }
 
     public boolean isRoleFromDirectory() {
@@ -194,12 +204,13 @@ public class User {
                 && Objects.equals(fullName, user.fullName) && Objects.equals(updated, user.updated)
                 && Objects.equals(created, user.created) && status == user.status && role == user.role
                 && Objects.equals(ldapLinked, user.ldapLinked) && Objects.equals(team, user.team)
-                && roleFromDirectory == user.roleFromDirectory;
+                && roleFromDirectory == user.roleFromDirectory
+                && passwordChangeRequired == user.passwordChangeRequired;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, username, password, email, fullName, updated, created, status, role, ldapLinked, team, roleFromDirectory);
+        return Objects.hash(id, username, password, email, fullName, updated, created, status, role, ldapLinked, team, roleFromDirectory, passwordChangeRequired);
     }
 
     public static Builder builder() {
@@ -219,7 +230,8 @@ public class User {
                 .role(this.role)
                 .ldapLinked(this.ldapLinked)
                 .team(this.team)
-                .roleFromDirectory(this.roleFromDirectory);
+                .roleFromDirectory(this.roleFromDirectory)
+                .passwordChangeRequired(this.passwordChangeRequired);
     }
 
     @Override
@@ -251,6 +263,7 @@ public class User {
         private Date ldapLinked;
         private String team;
         private boolean roleFromDirectory;
+        private boolean passwordChangeRequired;
 
         private Builder() {
         }
@@ -313,6 +326,11 @@ public class User {
 
         public Builder roleFromDirectory(final boolean roleFromDirectory) {
             this.roleFromDirectory = roleFromDirectory;
+            return this;
+        }
+
+        public Builder passwordChangeRequired(final boolean passwordChangeRequired) {
+            this.passwordChangeRequired = passwordChangeRequired;
             return this;
         }
 

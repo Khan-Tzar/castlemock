@@ -58,6 +58,10 @@ public class UserFile implements Saveable<String> {
     @XmlElement
     private Boolean roleFromDirectory;
 
+    // Written only while it is true: the file of every other user stays as it was
+    @XmlElement
+    private Boolean passwordChangeRequired;
+
     /**
      * Default constructor for the User class. The constructor will set the current time to both the created
      * and updated variables.
@@ -78,6 +82,11 @@ public class UserFile implements Saveable<String> {
         this.ldapLinked = builder.ldapLinked;
         this.team = builder.team;
         this.roleFromDirectory = builder.roleFromDirectory ? Boolean.TRUE : null;
+        this.passwordChangeRequired = builder.passwordChangeRequired ? Boolean.TRUE : null;
+    }
+
+    public boolean isPasswordChangeRequired() {
+        return Boolean.TRUE.equals(passwordChangeRequired);
     }
 
     public boolean isRoleFromDirectory() {
@@ -186,6 +195,7 @@ public class UserFile implements Saveable<String> {
         private Date ldapLinked;
         private String team;
         private boolean roleFromDirectory;
+        private boolean passwordChangeRequired;
 
         private Builder() {
         }
@@ -247,6 +257,11 @@ public class UserFile implements Saveable<String> {
 
         public Builder roleFromDirectory(final boolean roleFromDirectory) {
             this.roleFromDirectory = roleFromDirectory;
+            return this;
+        }
+
+        public Builder passwordChangeRequired(final boolean passwordChangeRequired) {
+            this.passwordChangeRequired = passwordChangeRequired;
             return this;
         }
 

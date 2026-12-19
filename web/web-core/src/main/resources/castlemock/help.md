@@ -1145,6 +1145,12 @@ curl -s -X POST -H "Content-Type: application/json" -d '{"username": "tester", "
 curl -s -H "Authorization: Bearer eyJ..." "http://castlemock.example.com/castlemock/api/rest/core/project"
 ```
 
+When the answer of the login has `"passwordChangeRequired": true`, the user still has the password that came with the installation, and every other call answers 403 until a new one is set:
+
+```
+curl -s -X PUT -H "Authorization: Bearer eyJ..." -H "Content-Type: application/json" -d '{"password":"a password of your own"}' "http://castlemock.example.com/castlemock/api/rest/core/profile/password"
+```
+
 A token is valid for 12 hours, or for the time set with `CASTLEMOCK_LOGIN_HOURS`; log in again when a call answers 401. On an installation with domain accounts, the login takes the optional field `accountType` with the value `LOCAL` or `DOMAIN`:
 
 ```json
@@ -1225,12 +1231,14 @@ The page **Users** of the menu is for administrators. It lists the users with th
 
 Open a user to change it with **Update user** or remove it with **Delete user**. A user that is not active cannot sign in; this also ends a running session.
 
-A new installation has the user `admin` with the password `admin`. Change that password at once, on the profile page of the user.
+A new installation has the user `admin` with the password `admin`:
 
 ```
 Username: admin
 Password: admin
 ```
+
+The first login asks for a new password, at least 8 characters. Until it is chosen, the login opens nothing else: the REST API answers 403 with `"passwordChangeRequired": true`. The mocks answer as always. The team that runs Castle Mock can give the first administrator a password of its own with `CASTLEMOCK_ADMIN_PASSWORD`; then no change is asked for.
 
 ### With domain accounts (LDAP)
 
@@ -1370,7 +1378,7 @@ CASTLEMOCK_LDAP_ROLE_READER=castlemock-readers
 - To switch LDAP off, remove `CASTLEMOCK_LDAP_URL` and start again. A connected user then needs a new password from an administrator.
 
 ## Settings of the installation {#settings-of-the-installation}
-keywords: environment variable, settings, configuration, CASTLEMOCK_CALLBACK_HOSTS, CASTLEMOCK_GRPC_PORT, CASTLEMOCK_MQ_ENABLED, CASTLEMOCK_HISTORY_DAYS, CASTLEMOCK_LOGIN_HOURS, CASTLEMOCK_ACTUATOR_LOGIN, login, session, token, header name, hidden headers, docker
+keywords: environment variable, settings, configuration, CASTLEMOCK_CALLBACK_HOSTS, CASTLEMOCK_GRPC_PORT, CASTLEMOCK_MQ_ENABLED, CASTLEMOCK_HISTORY_DAYS, CASTLEMOCK_LOGIN_HOURS, CASTLEMOCK_ACTUATOR_LOGIN, CASTLEMOCK_ADMIN_PASSWORD, first password, login, session, token, header name, hidden headers, docker
 
 These settings are environment variables of the server or container. Only the team that runs Castle Mock can change them, and a change needs a restart.
 
@@ -1389,6 +1397,8 @@ A name or an address allows that host on every port, `host:port` only that port,
 `CASTLEMOCK_LOGIN_HOURS` is the number of hours that a login and a token of the REST API stay valid, 12 by default, from 1 to 720. A role or a status that an administrator changes counts at the next request of the user, also in a login that is already open.
 
 `CASTLEMOCK_ACTUATOR_LOGIN=true` makes the metrics for the monitoring ask for a login and hides the details of the health answer from callers who are not logged in. It is off by default. See [Health check and metrics](#health-and-metrics).
+
+`CASTLEMOCK_ADMIN_PASSWORD` is the password of the user `admin` that a new installation creates. It is read only at the first start, while there are no users yet. Without it the password is `admin`, and the first login has to choose a new one before anything else is open.
 
 ### gRPC
 

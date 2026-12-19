@@ -39,6 +39,7 @@ public final class UserConverter {
                 .team(user.getTeam()
                         .orElse(null))
                 .roleFromDirectory(user.isRoleFromDirectory())
+                .passwordChangeRequired(user.isPasswordChangeRequired())
                 .email(user.getEmail()
                         .orElse(null))
                 .fullName(user.getFullName()

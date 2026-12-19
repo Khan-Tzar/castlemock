@@ -138,8 +138,10 @@ public class ProfileCoreRestController extends AbstractRestController {
         }
 
         // With the LDAP login on nobody changes the own password: a domain account has its password in
-        // the domain, and the password of a local account is set by an administrator
-        if (ldapAccountLinker.getIfAvailable() != null && request.getPassword().filter(password -> !password.isEmpty()).isPresent()) {
+        // the domain, and the password of a local account is set by an administrator. The one
+        // exception is the password that the installation gave: it has to be replaced
+        if (ldapAccountLinker.getIfAvailable() != null && request.getPassword().filter(password -> !password.isEmpty()).isPresent()
+                && !isPasswordChangeRequired(authentication)) {
             LOGGER.warn("The profile of the user {} was not updated: the request carries a password and the LDAP login is switched on",
                     authentication.getName().replaceAll("[\\p{Cntrl}]", "?"));
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
@@ -160,6 +162,65 @@ public class ProfileCoreRestController extends AbstractRestController {
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
         return response;
+    }
+
+
+    /** The shortest password that is accepted where a user chooses the own one */
+    static final int PASSWORD_MIN_LENGTH = 8;
+
+    @Operation(summary = "Change the own password",
+            description = "Sets a new password for the current user: {\"password\": \"...\"}, at least 8 characters. "
+                    + "While the user still has the password that the installation gave (the login answers "
+                    + "passwordChangeRequired), this is the only call that the login opens besides the profile, and the "
+                    + "new password must not be the present one. Refused with 403 while the LDAP login is switched on, "
+                    + "except for that first change. Required authorization: Reader, Modifier or Admin.")
+    @RequestMapping(method = RequestMethod.PUT, value = "/profile/password")
+    @PreAuthorize("hasAuthority('READER') or hasAuthority('MODIFIER') or hasAuthority('ADMIN')")
+    public @ResponseBody
+    ResponseEntity<?> updatePassword(@RequestBody final java.util.Map<String, String> request) {
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        final User user = serviceProcessor.<ReadUserByUsernameInput, ReadUserByUsernameOutput>process(ReadUserByUsernameInput.builder()
+                .username(authentication.getName())
+                .build()).getUser().orElse(null);
+        if (user == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (ldapAccountLinker.getIfAvailable() != null && !user.isPasswordChangeRequired()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new PasswordRefusedResponse(true, PasswordRefusedResponse.PROFILE_MESSAGE));
+        }
+        final String password = request == null ? null : request.get("password");
+        if (password == null || password.length() < PASSWORD_MIN_LENGTH) {
+            return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("message", "The password needs at least " + PASSWORD_MIN_LENGTH + " characters"));
+        }
+        try {
+            final UpdateCurrentUserOutput output = serviceProcessor.process(UpdateCurrentUserInput.builder()
+                    .username(user.getUsername())
+                    .fullName(user.getFullName().orElse(null))
+                    .email(user.getEmail().orElse(null))
+                    .password(password)
+                    .build());
+            LOGGER.info("The user {} changed the own password", user.getUsername().replaceAll("[\\p{Cntrl}]", "?"));
+            return output.getUpdatedUser()
+                    .map(updated -> updated.toBuilder()
+                            .password(EMPTY)
+                            .build())
+                    .map(ResponseEntity::ok)
+                    .orElseGet(() -> ResponseEntity.notFound().build());
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", String.valueOf(exception.getMessage())));
+        }
+    }
+
+    private boolean isPasswordChangeRequired(final Authentication authentication) {
+        final ReadUserByUsernameOutput output = serviceProcessor.process(ReadUserByUsernameInput.builder()
+                .username(authentication.getName())
+                .build());
+        return output != null && output.getUser().map(User::isPasswordChangeRequired).orElse(false);
     }
 
 }

@@ -113,4 +113,51 @@ public class UserRepositoryTest {
         return user;
     }
 
+    /** A new installation: admin/admin, and the first login has to choose a password (CASTLEMOCK-0067) */
+    @Test
+    public void testTheFirstAdministratorHasToChangeThePassword(){
+        repository.initialize();
+        final List<User> users = repository.findAll();
+        Assertions.assertEquals(1, users.size());
+        Assertions.assertEquals("admin", users.getFirst().getUsername());
+        Assertions.assertTrue(users.getFirst().isPasswordChangeRequired());
+        Assertions.assertTrue(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
+                .matches("admin", users.getFirst().getPassword()));
+        // The mark is in the file of the user, so it is still there after a restart
+        final org.mockito.ArgumentCaptor<UserFile> saved = org.mockito.ArgumentCaptor.forClass(UserFile.class);
+        Mockito.verify(fileRepositorySupport).save(saved.capture(), Mockito.anyString());
+        Assertions.assertTrue(saved.getValue().isPasswordChangeRequired());
+    }
+
+    /** CASTLEMOCK_ADMIN_PASSWORD gives the first administrator a password of the installation's own */
+    @Test
+    public void testTheFirstAdministratorWithAGivenPassword(){
+        ReflectionTestUtils.setField(repository, "firstAdminPassword", "set by the installation");
+        repository.initialize();
+        final User user = repository.findAll().getFirst();
+        Assertions.assertFalse(user.isPasswordChangeRequired());
+        Assertions.assertTrue(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
+                .matches("set by the installation", user.getPassword()));
+    }
+
+    /** An empty variable is no password */
+    @Test
+    public void testAnEmptyGivenPasswordIsNone(){
+        ReflectionTestUtils.setField(repository, "firstAdminPassword", "  ");
+        repository.initialize();
+        Assertions.assertTrue(repository.findAll().getFirst().isPasswordChangeRequired());
+    }
+
+    /** An installation that has users already is left as it is */
+    @Test
+    public void testExistingUsersAreNotMarked(){
+        final UserFile existing = com.castlemock.repository.core.file.user.converter.UserConverter.toUserFile(
+                UserTestBuilder.builder().build());
+        Mockito.when(fileRepositorySupport.load(UserFile.class, DIRECTORY, EXTENSION)).thenReturn(List.of(existing));
+        repository.initialize();
+        Assertions.assertEquals(1, repository.findAll().size());
+        Assertions.assertFalse(repository.findAll().getFirst().isPasswordChangeRequired());
+        Mockito.verify(fileRepositorySupport, Mockito.never()).save(Mockito.any(UserFile.class), Mockito.anyString());
+    }
+
 }

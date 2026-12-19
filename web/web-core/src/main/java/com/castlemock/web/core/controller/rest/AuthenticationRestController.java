@@ -244,6 +244,7 @@ public class AuthenticationRestController extends AbstractRestController {
                 .username(user.getUsername())
                 .role(user.getRole())
                 .ldapLinkOffered(linkOffered ? Boolean.TRUE : null)
+                .passwordChangeRequired(user.isPasswordChangeRequired() ? Boolean.TRUE : null)
                 .build();
     }
 

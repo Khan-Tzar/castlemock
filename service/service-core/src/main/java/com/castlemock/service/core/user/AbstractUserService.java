@@ -45,6 +45,7 @@ public abstract class AbstractUserService extends AbstractService<User, String, 
 
     protected static final PasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
     private static final Logger LOGGER = LoggerFactory.getLogger(AbstractUserService.class);
+    public static final String SAME_PASSWORD_MESSAGE = "The new password must not be the present one";
 
     /**
      * Get a list of users that has the same role as the provided role
@@ -131,12 +132,19 @@ public abstract class AbstractUserService extends AbstractService<User, String, 
                 .team(updatedUser.getTeam()
                         .orElse(null))
                 .roleFromDirectory(updatedUser.isRoleFromDirectory())
+                .passwordChangeRequired(updatedUser.isPasswordChangeRequired())
                 .updated(updatedTimestamp);
 
         // The callers start from the stored user, so an unchanged password arrives here already encoded.
         // Only a new password is encoded; encoding the stored value again would lock the user out.
         final String newPassword = updatedUser.getPassword();
         if(newPassword != null && !newPassword.isEmpty() && !newPassword.equals(user.getPassword())){
+            if(user.isPasswordChangeRequired()){
+                // The password that has to be replaced is not accepted as the new one
+                Preconditions.checkArgument(!PASSWORD_ENCODER.matches(newPassword, user.getPassword()),
+                        SAME_PASSWORD_MESSAGE);
+                userBuilder.passwordChangeRequired(false);
+            }
             userBuilder.password(PASSWORD_ENCODER.encode(newPassword));
         }
         final User savedUser = super.save(userBuilder.build());

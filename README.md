@@ -52,7 +52,15 @@ This will prompt you the login screen. When logging for the first time use the f
     Username: admin 
     Password: admin 
 
-It is recommended that the administrator profile gets updated with a more secure password. This is accomplish by going to the user page and choosing to update the profile.
+The first login asks for a new password, at least 8 characters, and nothing else is open until it is chosen: the REST API answers 403 with `"passwordChangeRequired": true` to a login that still has the password `admin`. The mocks themselves answer as always. An installation that already has users is not touched.
+
+An installation that is set up by a script has two ways. `CASTLEMOCK_ADMIN_PASSWORD` gives the first administrator its password at the first start, and no change is asked for; it is read only while there are no users yet. Or the script changes the password itself:
+
+```
+B=http://localhost:8080/castlemock
+T=$(curl -s -H "Content-Type: application/json" -d '{"username":"admin","password":"admin"}' $B/api/rest/core/login | sed 's/.*"token":"\([^"]*\)".*/\1/')
+curl -s -X PUT -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d '{"password":"a password of your own"}' $B/api/rest/core/profile/password
+```
 
 Upon successful login, you will be able to create SOAP, REST, gRPC and message queue projects. SOAP and REST resources can either be created manually or created by importing resource descriptions, such as WSDL and WADL. All created resources can be mocked multiple times. Each resource can also be configured to have different response strategies, such as random and sequence
 
@@ -82,6 +90,7 @@ By default the users are local: they are created in **Castle Mock** and log in w
 | `CASTLEMOCK_LDAP_DEFAULT_ROLE` | The role of a user that is in no group that gives a role: `READER`, `MODIFIER` or `ADMIN`. Empty: such a user is refused. | empty |
 | `CASTLEMOCK_LDAP_PHOTO_ATTRIBUTE` | Attribute with the photo of a user, for example `thumbnailPhoto` (Active Directory) or `jpegPhoto`. Empty: no photos. | empty |
 | `CASTLEMOCK_LDAP_TEAM_ATTRIBUTE` | Attribute with the team of a user, for example `department`. Empty: no teams. | empty |
+| `CASTLEMOCK_ADMIN_PASSWORD` | The password of the user `admin` that a new installation creates. Read only at the first start, while there are no users. Without it the password is `admin` and the first login has to choose a new one | not set |
 | `CASTLEMOCK_LDAP_LOCAL_USERS` | Local users that always log in with their local password, also when LDAP has an account with the same name or cannot be reached | `admin` |
 
 How it works:
