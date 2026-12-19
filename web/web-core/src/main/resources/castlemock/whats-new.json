@@ -2,6 +2,50 @@
   "comment": "The notes of the \"What's new\" notice, one entry per version with a few lines per feature. Add the entry of a version in its release. A link is the id of a section of help.md.",
   "versions": [
     {
+      "version": "2.7",
+      "items": [
+        {
+          "title": "The first login chooses a new password",
+          "text": "A new installation still starts with admin/admin, but the first login has to choose a new password of at least 8 characters before anything else is open. CASTLEMOCK_ADMIN_PASSWORD gives the first administrator a password at the first start instead. An installation that already has users is not touched.",
+          "link": "users"
+        },
+        {
+          "title": "A list of the hosts that a mock may forward to",
+          "text": "CASTLEMOCK_FORWARD_HOSTS limits where a forwarded method or operation may send its calls, for REST, SOAP and gRPC. It is empty by default, and then every host is allowed as before. With the list set, the pages show the allowed hosts below every Forwarded endpoint field and warn while an address that is not allowed is typed.",
+          "link": "status-of-an-operation"
+        },
+        {
+          "title": "A login is valid for 12 hours",
+          "text": "A login and a token of the REST API were valid for 7 days and are now valid for 12 hours; CASTLEMOCK_LOGIN_HOURS sets another time. A script that keeps a token logs in again when a call answers 401. A role or a status that an administrator changes counts at the next request of the user.",
+          "link": "settings-of-the-installation"
+        },
+        {
+          "title": "The LDAP role follows the groups",
+          "text": "With the LDAP login, the groups of a user are read at every login, so a user who leaves the group of the administrators loses the role at the next login. A role that an administrator set by hand is kept. After the update, look through the list of the administrators once.",
+          "link": "ldap-login"
+        },
+        {
+          "title": "A backup without the users",
+          "text": "A backup file holds the password hashes of the users. The page Backup and restore now says so, and the box \"Include the users\" leaves them out of a download; CASTLEMOCK_BACKUP_USERS=false does the same for the scheduled backups.",
+          "link": "backup-and-restore"
+        },
+        {
+          "title": "gRPC with TLS",
+          "text": "CASTLEMOCK_GRPC_TLS_CERTIFICATE and CASTLEMOCK_GRPC_TLS_KEY name a certificate and its key, and the gRPC mocks are then served with TLS. Without them the port answers in plain text as before.",
+          "link": "grpc-projects"
+        },
+        {
+          "title": "The metrics can ask for a login",
+          "text": "CASTLEMOCK_ACTUATOR_LOGIN=true makes /actuator/prometheus ask for a login and shows the details of /actuator/health only to a user who is logged in. The health address itself stays open, so the health check of the image keeps working. It is off by default.",
+          "link": "health-and-metrics"
+        },
+        {
+          "title": "Scanned images and newer libraries",
+          "text": "Every build of the image is scanned for known vulnerabilities and comes with a list of its components (SBOM). netty, lz4-java and snappy-java were raised because of findings in the earlier releases."
+        }
+      ]
+    },
+    {
       "version": "2.6.4",
       "items": [
         {
