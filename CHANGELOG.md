@@ -3,7 +3,7 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
-## Unreleased
+## 2.7
 
 ### Added
 - The gRPC mocks can be served with TLS. `CASTLEMOCK_GRPC_TLS_CERTIFICATE` and `CASTLEMOCK_GRPC_TLS_KEY` name two PEM files, the certificate with its chain and its private key (PKCS#8, no password); with both set the gRPC port takes only TLS calls. Without them it is plain text, as before. When only one is set or a file cannot be read, the gRPC mocks stay off and the log says why. The pages and `GET /api/rest/grpc/server` say whether the port is TLS, and the ready `grpcurl` command leaves `-plaintext` out then.
