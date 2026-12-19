@@ -6,6 +6,9 @@
 #
 # The application is served on http://localhost:8080/castlemock and keeps its
 # data in /root/.castlemock (mount a volume there to keep it).
+#
+# Tomcat runs as the user "castlemock" (uid 10001), not as root: see docker/entrypoint.sh.
+# The build context needs the war file and docker/entrypoint.sh of the same commit as this file.
 # Pinned by digest: the tag can be moved, the digest cannot. Take both from Docker Hub together.
 # The image is named in the FROM line itself, so that Dependabot can move the tag and the digest.
 FROM tomcat:11.0.30-jdk21-temurin-noble@sha256:3a1baca1cc67573781586cd16dd1b5343d55f9c6faca35c115f8a37b71ea6149
@@ -16,6 +19,27 @@ ARG WAR_FILE=deploy/deploy-tomcat/deploy-tomcat-war/target/castlemock.war
 RUN rm -rf /usr/local/tomcat/webapps/*
 
 COPY ${WAR_FILE} /usr/local/tomcat/webapps/castlemock.war
+
+# The user that Tomcat runs as. Its home folder is /root, so that the data stays in
+# /root/.castlemock, where every installation has its volume. The user may pass through
+# /root (711) and owns the data folder and what Tomcat writes: the unpacked application and
+# its own settings folder. Everything else of the image stays root's and cannot be changed
+# by Castle Mock. The two Tomcat folders are open like logs, temp and work of the base image
+# (1777), so that a container started with another user (docker run --user, runAsUser)
+# works too.
+RUN groupadd --gid 10001 castlemock \
+    && useradd --uid 10001 --gid 10001 --home-dir /root --no-create-home --shell /usr/sbin/nologin castlemock \
+    && chmod 711 /root \
+    && mkdir -p /root/.castlemock /usr/local/tomcat/conf/Catalina \
+    && chown -R castlemock:castlemock /root/.castlemock /usr/local/tomcat/webapps /usr/local/tomcat/conf/Catalina \
+    && chmod 1777 /usr/local/tomcat/webapps /usr/local/tomcat/conf/Catalina
+
+COPY docker/entrypoint.sh /usr/local/bin/castlemock-entrypoint
+RUN chmod 755 /usr/local/bin/castlemock-entrypoint
+
+# Starts as root only to hand the data folder over, then runs the command as "castlemock"
+ENTRYPOINT ["/usr/local/bin/castlemock-entrypoint"]
+CMD ["catalina.sh", "run"]
 
 EXPOSE 8080
 # The gRPC mocks (CASTLEMOCK_GRPC_PORT)

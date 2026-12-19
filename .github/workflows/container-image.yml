@@ -84,7 +84,8 @@ jobs:
 
       - name: Build the image
         run: |
-          mkdir context
+          mkdir -p context/docker
+          cp docker/entrypoint.sh context/docker/
           cp source/deploy/deploy-tomcat/deploy-tomcat-war/target/castlemock.war context/
           docker build \
             --file Dockerfile \

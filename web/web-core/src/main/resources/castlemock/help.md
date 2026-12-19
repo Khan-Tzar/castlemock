@@ -1380,7 +1380,7 @@ CASTLEMOCK_LDAP_ROLE_READER=castlemock-readers
 - To switch LDAP off, remove `CASTLEMOCK_LDAP_URL` and start again. A connected user then needs a new password from an administrator.
 
 ## Settings of the installation {#settings-of-the-installation}
-keywords: environment variable, settings, configuration, CASTLEMOCK_CALLBACK_HOSTS, CASTLEMOCK_FORWARD_HOSTS, forward hosts, allowed hosts, CASTLEMOCK_GRPC_PORT, CASTLEMOCK_MQ_ENABLED, CASTLEMOCK_HISTORY_DAYS, CASTLEMOCK_LOGIN_HOURS, CASTLEMOCK_ACTUATOR_LOGIN, CASTLEMOCK_ADMIN_PASSWORD, first password, login, session, token, header name, hidden headers, docker
+keywords: environment variable, settings, configuration, CASTLEMOCK_RUN_AS_ROOT, root, user of the container, uid 10001, CASTLEMOCK_CALLBACK_HOSTS, CASTLEMOCK_FORWARD_HOSTS, forward hosts, allowed hosts, CASTLEMOCK_GRPC_PORT, CASTLEMOCK_MQ_ENABLED, CASTLEMOCK_HISTORY_DAYS, CASTLEMOCK_LOGIN_HOURS, CASTLEMOCK_ACTUATOR_LOGIN, CASTLEMOCK_ADMIN_PASSWORD, first password, login, session, token, header name, hidden headers, docker
 
 These settings are environment variables of the server or container. Only the team that runs Castle Mock can change them, and a change needs a restart.
 
@@ -1393,6 +1393,10 @@ CASTLEMOCK_CALLBACK_HOSTS=partner.example.com, test-system.example.com:8443, *.t
 ```
 
 A name or an address allows that host on every port, `host:port` only that port, `*.domain` everything under the domain, and `*` alone every host.
+
+### The user of the container
+
+In the container image Castle Mock runs as the user `castlemock` (uid 10001), not as root. At the first start after an update the data folder is handed over to this user by itself; the volume and its path stay as they are. Files that are mounted next to it, such as the key for gRPC with TLS, have to be readable for the uid 10001. `CASTLEMOCK_RUN_AS_ROOT=true` runs Castle Mock as root again, as up to version 2.7. When the data folder cannot be handed over, Castle Mock starts as root and the log says so in lines that start with `WARNING`.
 
 ### Forwarding
 
