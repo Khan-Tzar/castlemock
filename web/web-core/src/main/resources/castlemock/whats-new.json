@@ -2,6 +2,16 @@
   "comment": "The notes of the \"What's new\" notice, one entry per version with a few lines per feature. Add the entry of a version in its release. A link is the id of a section of help.md.",
   "versions": [
     {
+      "version": "2.8",
+      "items": [
+        {
+          "title": "The container does not run as root",
+          "text": "In the container image Castle Mock now runs as the user castlemock (uid 10001). At the first start after the update the data folder is handed over to this user by itself; the volume and its path stay as they are. Files that are mounted next to it, such as the key for gRPC with TLS, have to be readable for the uid 10001. CASTLEMOCK_RUN_AS_ROOT=true runs it as root again.",
+          "link": "settings-of-the-installation"
+        }
+      ]
+    },
+    {
       "version": "2.7",
       "items": [
         {
