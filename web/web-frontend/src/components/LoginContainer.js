@@ -53,6 +53,7 @@ class LoginContainer extends PureComponent {
         this.onConnectEnterClick = this.onConnectEnterClick.bind(this);
         this.onButtonContinueClick = this.onButtonContinueClick.bind(this);
         this.setAccountType = this.setAccountType.bind(this);
+        this.onButtonNewPasswordClick = this.onButtonNewPasswordClick.bind(this);
 
         this.state = {
             username: "",
@@ -66,6 +67,10 @@ class LoginContainer extends PureComponent {
             ldapUsername: "",
             ldapPassword: "",
             ldapLinkError: "",
+            passwordChangeRequired: false,
+            newPassword: "",
+            newPasswordRepeat: "",
+            newPasswordError: "",
             authentication: {}
         };
     }
@@ -113,6 +118,19 @@ class LoginContainer extends PureComponent {
                     username: response.data.username,
                     role: response.data.role
                 };
+                if (response.data.passwordChangeRequired === true) {
+                    // The password is the one that the installation gave. The login opens nothing
+                    // until the user has chosen an own one, so the page asks for it here
+                    this.setState({
+                        loginFailed: false,
+                        passwordChangeRequired: true,
+                        newPassword: "",
+                        newPasswordRepeat: "",
+                        newPasswordError: "",
+                        authentication: authentication
+                    });
+                    return;
+                }
                 if (response.data.ldapLinkOffered === true) {
                     // The user is signed in with the local account. A domain account has the same
                     // name: the page offers to connect the two, and the user can pass it by
@@ -182,6 +200,34 @@ class LoginContainer extends PureComponent {
             });
     }
 
+    onButtonNewPasswordClick(context) {
+        if (this.state.newPassword.length < 8) {
+            this.setState({ newPasswordError: "The password needs at least 8 characters." });
+            return;
+        }
+        if (this.state.newPassword !== this.state.newPasswordRepeat) {
+            this.setState({ newPasswordError: "The two passwords are not the same." });
+            return;
+        }
+        axios
+            .put(process.env.PUBLIC_URL + "/api/rest/core/profile/password", { password: this.state.newPassword })
+            .then(() => {
+                context.updateAuthentication(this.state.authentication);
+                this.setState({
+                    authenticated: true,
+                    passwordChangeRequired: false,
+                    newPassword: "",
+                    newPasswordRepeat: ""
+                });
+            })
+            .catch(error => {
+                const data = (error.response && error.response.data) || {};
+                this.setState({
+                    newPasswordError: data.message ? data.message + "." : "The password was not saved. Please try again."
+                });
+            });
+    }
+
     onConnectEnterClick(event, context) {
         if (event.key === 'Enter') {
             this.onButtonConnectClick(context);
@@ -222,7 +268,7 @@ class LoginContainer extends PureComponent {
                                 <div className="logoImage">
                                     <img src={Logo} id="logo" alt="Castle Mock Logo"/>
                                 </div>
-                                {this.state.ldapLinkOffered &&
+                                {this.state.ldapLinkOffered && !this.state.passwordChangeRequired &&
                                 <div className="credentialsBox">
                                     <div className="login-title">Castle Mock</div>
                                     <div className="login-sub-title">Connect your domain account?</div>
@@ -248,7 +294,30 @@ class LoginContainer extends PureComponent {
                                     <button id="buttonConnectDomain" className="btn btn-outline-light btn-block" onClick={event => this.onButtonConnectClick(context)}>Connect the domain account and sign in</button>
                                 </div>
                                 }
-                                {!this.state.ldapLinkOffered &&
+                                {this.state.passwordChangeRequired &&
+                                <div className="credentialsBox">
+                                    <div className="login-title">Castle Mock</div>
+                                    <div className="login-sub-title">Choose a new password</div>
+
+                                    <div className="alert alert-info" role="alert" id="passwordChangeNote">
+                                        The user <strong>{this.state.username}</strong> still has the password that came with the installation,
+                                        and everybody knows it. Choose your own password, at least 8 characters. Nothing else is open until then.
+                                    </div>
+
+                                    <div className="alert alert-danger" role="alert" id="passwordChangeError" hidden={this.state.newPasswordError ? '' : 'hidden'}>
+                                        {this.state.newPasswordError}
+                                    </div>
+
+                                    <div className="form-label-group">
+                                        <input type="password" id="inputNewPassword" className="form-control" placeholder="New password" autoComplete="new-password" value={this.state.newPassword} onChange={event => this.setState({newPassword: event.target.value})} onKeyDown={event => { if (event.key === 'Enter') { this.onButtonNewPasswordClick(context); } }} required autoFocus/>
+                                    </div>
+                                    <div className="form-label-group">
+                                        <input type="password" id="inputNewPasswordRepeat" className="form-control" placeholder="New password again" autoComplete="new-password" value={this.state.newPasswordRepeat} onChange={event => this.setState({newPasswordRepeat: event.target.value})} onKeyDown={event => { if (event.key === 'Enter') { this.onButtonNewPasswordClick(context); } }} required />
+                                    </div>
+                                    <button id="buttonNewPassword" className="btn btn-lg btn-success btn-block text-uppercase" onClick={event => this.onButtonNewPasswordClick(context)}>Save the password and sign in <FontAwesomeIcon icon={faSignInAlt} className="button-icon"/></button>
+                                </div>
+                                }
+                                {!this.state.ldapLinkOffered && !this.state.passwordChangeRequired &&
                                 <div className="credentialsBox">
                                     <div className="login-title">Castle Mock</div>
                                     {!this.state.ldapLogin &&

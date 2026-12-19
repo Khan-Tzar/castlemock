@@ -54,6 +54,12 @@ public class UserFileRepository extends FileRepository<UserFile, User, String> i
     private String userFileDirectory;
     @Value(value = "${user.file.extension}")
     private String userFileExtension;
+    // CASTLEMOCK_ADMIN_PASSWORD: the password of the first administrator, for an installation
+    // that is set up by a script. Without it the administrator starts as admin/admin and has
+    // to choose a password at the first login (CASTLEMOCK-0067)
+    @Value(value = "${castlemock.admin.password:}")
+    private String firstAdminPassword;
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(UserFileRepository.class);
     private static final PasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
 
     public UserFileRepository() {
@@ -71,11 +77,19 @@ public class UserFileRepository extends FileRepository<UserFile, User, String> i
     @Override
     protected void postInitiate() {
         if(collection.isEmpty()){
+            final boolean passwordGiven = firstAdminPassword != null && !firstAdminPassword.isBlank();
+            if (passwordGiven) {
+                LOGGER.info("No users yet: the administrator \"admin\" is created with the password of CASTLEMOCK_ADMIN_PASSWORD");
+            } else {
+                LOGGER.warn("No users yet: the administrator \"admin\" is created with the password \"admin\". "
+                        + "The first login has to choose a new password, nothing else is open until then");
+            }
             final User user = User.builder()
                     .id(IdUtility.generateId())
                     .username("admin")
                     .fullName("Admin Admin")
-                    .password(PASSWORD_ENCODER.encode("admin"))
+                    .password(PASSWORD_ENCODER.encode(passwordGiven ? firstAdminPassword : "admin"))
+                    .passwordChangeRequired(!passwordGiven)
                     .status(Status.ACTIVE)
                     .role(Role.ADMIN)
                     .created(new Date())

@@ -116,7 +116,8 @@ class ProfileCoreRestControllerTest {
         assertEquals(HttpStatus.FORBIDDEN, responseEntity.getStatusCode());
         final PasswordRefusedResponse body = assertInstanceOf(PasswordRefusedResponse.class, responseEntity.getBody());
         assertEquals(PasswordRefusedResponse.PROFILE_MESSAGE, body.getMessage());
-        verify(serviceProcessor, never()).process(any());
+        // The user is read, to see whether the password is the one of the installation; nothing is saved
+        verify(serviceProcessor, never()).process(any(com.castlemock.service.core.user.input.UpdateCurrentUserInput.class));
     }
 
     @Test
@@ -175,4 +176,67 @@ class ProfileCoreRestControllerTest {
                 UsernamePasswordAuthenticationToken.authenticated("username", null, List.of()));
     }
 
+
+    private User loggedIn(final boolean passwordChangeRequired) {
+        final User user = UserTestBuilder.builder().build().toBuilder()
+                .passwordChangeRequired(passwordChangeRequired)
+                .build();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(user.getUsername(), "x", List.of()));
+        when(serviceProcessor.process(any(com.castlemock.service.core.user.input.ReadUserByUsernameInput.class)))
+                .thenReturn(ReadUserByUsernameOutput.builder().user(user).build());
+        when(serviceProcessor.process(any(com.castlemock.service.core.user.input.UpdateCurrentUserInput.class)))
+                .thenReturn(UpdateCurrentUserOutput.builder().updatedUser(user).build());
+        return user;
+    }
+
+    @Test
+    @DisplayName("Change the own password - the profile stays as it is, only the password is sent on")
+    void testUpdatePassword(){
+        final User user = loggedIn(true);
+        final ResponseEntity<?> response = profileCoreRestController.updatePassword(java.util.Map.of("password", "a new password"));
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("", ((User) response.getBody()).getPassword());
+        final org.mockito.ArgumentCaptor<com.castlemock.service.core.user.input.UpdateCurrentUserInput> input =
+                org.mockito.ArgumentCaptor.forClass(com.castlemock.service.core.user.input.UpdateCurrentUserInput.class);
+        verify(serviceProcessor, times(2)).process(input.capture());
+        assertEquals(user.getUsername(), input.getValue().getUsername());
+        assertEquals(user.getEmail(), input.getValue().getEmail());
+        assertEquals(Optional.of("a new password"), input.getValue().getPassword());
+    }
+
+    @Test
+    @DisplayName("Change the own password - a short one, none and the present one are refused")
+    void testUpdatePasswordRefused(){
+        loggedIn(true);
+        assertEquals(HttpStatus.BAD_REQUEST, profileCoreRestController.updatePassword(java.util.Map.of("password", "short")).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, profileCoreRestController.updatePassword(java.util.Map.of()).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, profileCoreRestController.updatePassword(null).getStatusCode());
+        verify(serviceProcessor, never()).process(any(com.castlemock.service.core.user.input.UpdateCurrentUserInput.class));
+
+        when(serviceProcessor.process(any(com.castlemock.service.core.user.input.UpdateCurrentUserInput.class)))
+                .thenThrow(new IllegalArgumentException("The new password must not be the present one"));
+        final ResponseEntity<?> same = profileCoreRestController.updatePassword(java.util.Map.of("password", "the present one"));
+        assertEquals(HttpStatus.BAD_REQUEST, same.getStatusCode());
+        assertEquals(java.util.Map.of("message", "The new password must not be the present one"), same.getBody());
+    }
+
+    @Test
+    @DisplayName("Change the own password - with the LDAP login only the password of the installation is changed")
+    void testUpdatePasswordWithLdap(){
+        when(ldapAccountLinkerProvider.getIfAvailable()).thenReturn(mock(LdapAccountLinker.class));
+        loggedIn(false);
+        final ResponseEntity<?> refused = profileCoreRestController.updatePassword(java.util.Map.of("password", "a new password"));
+        assertEquals(HttpStatus.FORBIDDEN, refused.getStatusCode());
+        assertInstanceOf(PasswordRefusedResponse.class, refused.getBody());
+
+        loggedIn(true);
+        assertEquals(HttpStatus.OK, profileCoreRestController.updatePassword(java.util.Map.of("password", "a new password")).getStatusCode());
+    }
+
+    @Test
+    @DisplayName("Change the own password - Unauthorized")
+    void testUpdatePasswordUnauthorized(){
+        assertEquals(HttpStatus.UNAUTHORIZED, profileCoreRestController.updatePassword(java.util.Map.of("password", "a new password")).getStatusCode());
+    }
 }

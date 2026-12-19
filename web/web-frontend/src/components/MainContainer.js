@@ -74,6 +74,13 @@ class MainContainer extends PureComponent {
         axios
             .get(process.env.PUBLIC_URL + "/api/rest/core/profile")
             .then(response => {
+                if (response.data.passwordChangeRequired === true) {
+                    // A login that was left before the new password was chosen: back to the
+                    // login page, which asks for it
+                    context.updateAuthentication({});
+                    this.props.history.push("/web/login");
+                    return;
+                }
                 context.updateAuthentication({
                     username: response.data.username,
                     role: response.data.role

@@ -59,6 +59,9 @@ public class RestSecurityConfig {
     @Autowired
     private SecurityInterceptor securityInterceptor;
 
+    @Autowired
+    private com.castlemock.model.core.ServiceProcessor serviceProcessor;
+
 
     @Bean
     public SecurityFilterChain restSecurityFilterChain(final HttpSecurity http,
@@ -92,7 +95,9 @@ public class RestSecurityConfig {
                 .httpBasic((authz) -> authz.authenticationEntryPoint(new NoPopupBasicAuthenticationEntryPoint()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .headers((config) -> config.cacheControl(HeadersConfigurer.CacheControlConfig::disable))
-                .addFilterBefore(securityInterceptor, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(securityInterceptor, UsernamePasswordAuthenticationFilter.class)
+                // After the token, the cookie and HTTP Basic have said who is calling
+                .addFilterAfter(new PasswordChangeFilter(serviceProcessor), org.springframework.security.web.authentication.www.BasicAuthenticationFilter.class);
         return http.build();
 
     }
