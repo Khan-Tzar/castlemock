@@ -3,6 +3,11 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## Unreleased
+
+### Security
+- In the container image Castle Mock ran as root. It now runs as the user `castlemock` (uid 10001): the container starts as root only to hand the data folder `/root/.castlemock` over to this user, once, and gives root up before Tomcat starts. The volume, its path and the `docker run` command stay as they are, and an update needs no step by hand. A folder of the host that is mounted as the data folder gets the owner 10001 on the host; other mounted files (the key for gRPC with TLS) have to be readable for the uid 10001. When the folder cannot be handed over, Castle Mock starts as root as before and the log says so; `CASTLEMOCK_RUN_AS_ROOT=true` asks for root on purpose, and a container started with `--user` is left alone. Going back to an older image works. See the README, section "The user of the container".
+
 ## 2.7
 
 ### Added

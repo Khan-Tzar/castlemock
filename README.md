@@ -64,6 +64,30 @@ curl -s -X PUT -H "Authorization: Bearer $T" -H "Content-Type: application/json"
 
 Upon successful login, you will be able to create SOAP, REST, gRPC and message queue projects. SOAP and REST resources can either be created manually or created by importing resource descriptions, such as WSDL and WADL. All created resources can be mocked multiple times. Each resource can also be configured to have different response strategies, such as random and sequence
 
+### The user of the container
+
+In the container Castle Mock runs as the user `castlemock` (uid 10001), not as root. Whoever gets into Castle Mock gets the rights of this user: the data folder and the unpacked application, and nothing else of the image.
+
+**An update needs nothing from you.** The container still starts as root for one step: the data folder `/root/.castlemock` of an installation that ran as root belongs to root, and only root can hand it over. At the first start after the update the log says:
+
+```
+castlemock-entrypoint: the data folder /root/.castlemock is handed over to the user castlemock (uid 10001). This is done once and can take a while for a large folder.
+castlemock-entrypoint: done.
+castlemock-entrypoint: Castle Mock runs as the user castlemock (uid 10001), not as root.
+```
+
+After that root is given up for good, before Tomcat starts. The volume, its path and the `docker run` command stay as they are. The later starts print only the last line.
+
+What to know:
+
+- **A folder of the host** that is mounted as the data folder gets the owner 10001 on the host too. Root on the host reads it as before; a backup script that runs as another user needs the right to read it.
+- **Other files that you mount** (the certificate and the key for gRPC with TLS, a truststore) have to be readable for the uid 10001. A key that only root can read is not read any more; the log names the file.
+- **Going back** to an older image works: root reads the files of the user. Going forward again hands the new files over once more.
+- **If the folder cannot be handed over** (a read-only volume, a network share that does not let root change owners), Castle Mock starts as root as before and the log says so in lines that start with `WARNING`. An update never stops Castle Mock for this.
+- **`CASTLEMOCK_RUN_AS_ROOT=true`** runs Castle Mock as root, as the images up to 2.7 did. It is the way back when something cannot be read otherwise; the folder is then not changed.
+- **`docker run --user 12345`** (or `runAsUser` in Kubernetes) starts the container without root from the first moment. Nothing is handed over then: the data folder has to be writable for that user already.
+- `docker exec` still opens a shell as root, for the administrator of the host. `docker exec -u castlemock` opens one as the user.
+
 ## Log
 
 **Castle Mock** writes its log to the standard output, so in a container it is read with `docker logs`. The messages of the application itself (`com.castlemock`) are written from the level INFO: errors, warnings, logins and refused logins, users created from LDAP or connected to an LDAP account. A request to a mock is not logged, it is stored as an event.
@@ -92,6 +116,7 @@ By default the users are local: they are created in **Castle Mock** and log in w
 | `CASTLEMOCK_LDAP_TEAM_ATTRIBUTE` | Attribute with the team of a user, for example `department`. Empty: no teams. | empty |
 | `CASTLEMOCK_ADMIN_PASSWORD` | The password of the user `admin` that a new installation creates. Read only at the first start, while there are no users. Without it the password is `admin` and the first login has to choose a new one | not set |
 | `CASTLEMOCK_FORWARD_HOSTS` | The hosts that a forwarded method or operation may call, with commas between them. See "Hosts that a mock may forward to" | not set: every host |
+| `CASTLEMOCK_RUN_AS_ROOT` | `true` runs Castle Mock in the container as root, as up to version 2.7. See "The user of the container" | not set: the user `castlemock` |
 | `CASTLEMOCK_LDAP_LOCAL_USERS` | Local users that always log in with their local password, also when LDAP has an account with the same name or cannot be reached | `admin` |
 
 How it works:
