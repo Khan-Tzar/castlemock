@@ -667,7 +667,13 @@ A scrape job for Prometheus:
         static_configs:
           - targets: ["castlemock.example.com:8080"]
 
-Nothing else of the actuator is opened. `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` sets which addresses are (`health,prometheus` by default; `health` alone closes the metrics), and `MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS=never` reduces the health answer to its status. Both addresses are open to everybody who can reach Castle Mock: the health answer names the data folder and the LDAP servers, the metrics name the ids of the projects. Close them in the proxy in front of Castle Mock when that is too much.
+Nothing else of the actuator is opened. `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` sets which addresses are (`health,prometheus` by default; `health` alone closes the metrics), and `MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS=never` reduces the health answer to its status. Both addresses are open to everybody who can reach Castle Mock: the health answer names the data folder and the LDAP servers, the metrics name the ids of the projects. Close them in the proxy in front of Castle Mock when that is too much. `CASTLEMOCK_ACTUATOR_LOGIN=true` closes them without a proxy: the metrics then ask for a login (HTTP Basic with a user of Castle Mock, or a token of the REST API; a user with the role READER is enough), and the health address still answers everybody with its status but shows the details only to a user who is logged in. The health check of the image keeps working. For Prometheus:
+
+```
+    basic_auth:
+      username: monitoring
+      password_file: /etc/prometheus/castlemock.password
+```
 
 ### Contact of the team that runs Castle Mock
 
