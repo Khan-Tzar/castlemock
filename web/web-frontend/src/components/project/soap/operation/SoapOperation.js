@@ -39,6 +39,7 @@ import {operationStatusFormatter, operationSoapVersionFormatter,
 import ContextContext from "../../../../context/ContextContext";
 import {faTrash, faFile, faEdit, faCopy} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import ForwardHostHint from "../../utility/ForwardHostHint";
 
 const { SearchBar } = Search;
 const SELECT = true;
@@ -290,7 +291,10 @@ class SoapOperation extends PureComponent {
                         </dl>
                         <dl className="row">
                             <dt className="col-sm-3 content-title">Forwarded endpoint</dt>
-                            <dd className="col-sm-9">{this.state.operation.forwardedEndpoint}</dd>
+                            <dd className="col-sm-9">{this.state.operation.forwardedEndpoint}
+                                {this.state.operation.forwardedEndpoint &&
+                                    <ForwardHostHint endpoint={this.state.operation.forwardedEndpoint} saved={true} short={true}/>}
+                            </dd>
                         </dl>
                         <dl className="row">
                             <dt className="col-sm-3 content-title">Automatic forward with no match</dt>

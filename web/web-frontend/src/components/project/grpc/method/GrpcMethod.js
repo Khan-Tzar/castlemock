@@ -38,6 +38,7 @@ import {methodStatusFormatter, methodKindFormatter, methodResponseStrategy, mock
 import GrpcPort from "../utility/GrpcPort";
 import {faTrash, faFile, faEdit, faCopy} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import ForwardHostHint from "../../utility/ForwardHostHint";
 
 const { SearchBar } = Search;
 const SELECT = true;
@@ -300,7 +301,10 @@ class GrpcMethod extends PureComponent {
                         </dl>
                         <dl className="row">
                             <dt className="col-sm-3 content-title">Forwarded endpoint</dt>
-                            <dd className="col-sm-9">{this.state.method.forwardedEndpoint}</dd>
+                            <dd className="col-sm-9">{this.state.method.forwardedEndpoint}
+                                {this.state.method.forwardedEndpoint &&
+                                    <ForwardHostHint endpoint={this.state.method.forwardedEndpoint} saved={true} short={true}/>}
+                            </dd>
                         </dl>
                         <dl className="row">
                             <dt className="col-sm-3 content-title">Automatic forward with no match</dt>

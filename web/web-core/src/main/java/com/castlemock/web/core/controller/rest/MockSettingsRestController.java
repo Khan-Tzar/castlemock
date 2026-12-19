@@ -67,6 +67,12 @@ public class MockSettingsRestController {
 
     private MockFaults mockFaults = new MockFaults();
     private MockCallbacks mockCallbacks = new MockCallbacks();
+    private com.castlemock.web.core.forward.ForwardHosts forwardHosts = new com.castlemock.web.core.forward.ForwardHosts();
+
+    @Autowired(required = false)
+    public void setForwardHosts(final com.castlemock.web.core.forward.ForwardHosts forwardHosts) {
+        this.forwardHosts = forwardHosts;
+    }
 
     @Autowired(required = false)
     public void setMockCallbacks(final MockCallbacks mockCallbacks) {
@@ -161,12 +167,31 @@ public class MockSettingsRestController {
     public @ResponseBody ResponseEntity<Map<String, Object>> getMockSettings() {
         return ResponseEntity.ok(Map.of(
                 "callbackHosts", mockCallbacks.getHosts(),
+                "forwardHosts", forwardHosts.getHosts(),
                 "faultHeader", mockFaults.getHeader(),
                 "maxFaultSeconds", MockFaults.MAX_SECONDS,
                 "scenarioHeader", mockScenario.getHeader(),
                 "callerParameter", mockCaller.getParameter(),
                 "defaultMinutes", TemporaryResponses.DEFAULT_MINUTES,
                 "maxMinutes", TemporaryResponses.MAX_MINUTES));
+    }
+
+    @Operation(summary = "Check a forwarded endpoint",
+            description = "Tells whether Castle Mock forwards to this address. \"hosts\" are the allowed hosts of the setting "
+                    + "CASTLEMOCK_FORWARD_HOSTS; while it is empty every host is allowed. \"message\" says why an address is "
+                    + "not allowed. The address is saved either way, the list is asked when the mock is called.")
+    @RequestMapping(method = RequestMethod.GET, value = "/forward/check")
+    public @ResponseBody ResponseEntity<Map<String, Object>> checkForwardedEndpoint(
+            @RequestParam(value = "endpoint", required = false) final String endpoint) {
+        final String refused = forwardHosts.refused(endpoint);
+        final Map<String, Object> answer = new java.util.LinkedHashMap<>();
+        answer.put("allowed", refused == null);
+        answer.put("limited", forwardHosts.isLimited());
+        answer.put("hosts", forwardHosts.getHosts());
+        if (refused != null) {
+            answer.put("message", refused);
+        }
+        return ResponseEntity.ok(answer);
     }
 
     @Operation(summary = "Get temporary responses", description = "The active temporary responses of one operation or method, or all of them without targetId.")

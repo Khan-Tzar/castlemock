@@ -37,16 +37,30 @@ public class SoapClient {
     private static final Logger LOGGER = LoggerFactory.getLogger(SoapClient.class);
     private static final String FORWARDED_RESPONSE_NAME = "Forwarded response";
 
+    private com.castlemock.web.core.forward.ForwardHosts forwardHosts = new com.castlemock.web.core.forward.ForwardHosts();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setForwardHosts(final com.castlemock.web.core.forward.ForwardHosts forwardHosts) {
+        this.forwardHosts = forwardHosts;
+    }
+
     public Optional<SoapResponse> getResponse(final SoapRequest request,
                                               final SoapOperation soapOperation) {
         HttpURLConnection connection = null;
         try {
+            final String endpoint = soapOperation.getForwardedEndpoint()
+                    .orElseThrow(() -> new IllegalStateException("Unable to extract forwarded endpoint"));
+            final String refused = forwardHosts.refused(endpoint);
+            if (refused != null) {
+                LOGGER.warn("The SOAP operation {} was not forwarded: {}", soapOperation.getId(), refused);
+                throw new com.castlemock.web.core.forward.ForwardHosts.RefusedException(refused);
+            }
             connection = HttpMessageSupport.establishConnection(
-                soapOperation.getForwardedEndpoint()
-                        .orElseThrow(() -> new IllegalStateException("Unable to extract forwarded endpoint")),
+                endpoint,
                 request.getHttpMethod(),
                 request.getBody(),
-                request.getHttpHeaders());
+                request.getHttpHeaders(),
+                !forwardHosts.isLimited());
 
             final Integer responseCode = connection.getResponseCode();
             final List<HttpContentEncoding> encodings = HttpMessageSupport.extractContentEncoding(connection);

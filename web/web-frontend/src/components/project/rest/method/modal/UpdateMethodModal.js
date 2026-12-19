@@ -24,6 +24,7 @@ import {
 } from "../../utility/RestFormatter";
 import {faCheckCircle} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import ForwardHostHint from "../../../utility/ForwardHostHint";
 
 class UpdateMethodModal extends PureComponent {
 
@@ -238,6 +239,7 @@ class UpdateMethodModal extends PureComponent {
                                     <input className="form-control" type="text"
                                            value={this.state.updateMethod.forwardedEndpoint}
                                            onChange={event => this.onForwardedEndpointChange(event.target.value)} onKeyDown={preventEnterEvent}/>
+                                    <ForwardHostHint endpoint={this.state.updateMethod.forwardedEndpoint}/>
                                 </div>
                             </div>
                             <div className="form-group row">

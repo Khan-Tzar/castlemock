@@ -38,6 +38,13 @@ public class RestClient {
     private static final Logger LOGGER = LoggerFactory.getLogger(RestClient.class);
     private static final String FORWARDED_RESPONSE_NAME = "Forwarded response";
 
+    private com.castlemock.web.core.forward.ForwardHosts forwardHosts = new com.castlemock.web.core.forward.ForwardHosts();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setForwardHosts(final com.castlemock.web.core.forward.ForwardHosts forwardHosts) {
+        this.forwardHosts = forwardHosts;
+    }
+
     public Optional<RestResponse> getResponse(final RestRequest request, final RestMethod restMethod) {
         HttpURLConnection connection = null;
         try {
@@ -54,11 +61,19 @@ public class RestClient {
             final String endpoint = restMethod.getForwardedEndpoint()
                     .orElseThrow(() -> new IllegalStateException("Missing forwarded endpoint for the following REST method: " + restMethod.getId())) + request.getUri() + parameterUri;
 
+            // The whole address is asked, as it is called, not only the part that the method holds
+            final String refused = forwardHosts.refused(endpoint);
+            if (refused != null) {
+                LOGGER.warn("The REST method {} was not forwarded: {}", restMethod.getId(), refused);
+                throw new com.castlemock.web.core.forward.ForwardHosts.RefusedException(refused);
+            }
+
             connection = HttpMessageSupport.establishConnection(
                 endpoint,
                 request.getHttpMethod(),
                 requestBody,
-                request.getHttpHeaders());
+                request.getHttpHeaders(),
+                !forwardHosts.isLimited());
 
             final List<HttpContentEncoding> encodings = HttpMessageSupport.extractContentEncoding(connection);
             final List<HttpHeader> responseHttpHeaders = HttpMessageSupport.extractHttpHeaders(connection);

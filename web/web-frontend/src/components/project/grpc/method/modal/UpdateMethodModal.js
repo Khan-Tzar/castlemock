@@ -21,6 +21,7 @@ import {methodStatusFormatter, methodResponseStrategy} from "../../utility/GrpcF
 import preventEnterEvent from "../../../../../utility/KeyboardUtility";
 import {faCheckCircle} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import ForwardHostHint from "../../../utility/ForwardHostHint";
 
 class UpdateMethodModal extends PureComponent {
 
@@ -211,6 +212,7 @@ class UpdateMethodModal extends PureComponent {
                                            value={this.state.updateMethod.forwardedEndpoint || ""}
                                            onChange={event => this.onForwardedEndpointChange(event.target.value)} onKeyDown={preventEnterEvent}/>
                                     <small className="form-text text-muted">The address of a real gRPC server as <code>host:port</code> (plain text), or <code>grpcs://host:port</code> for TLS.</small>
+                                    <ForwardHostHint endpoint={this.state.updateMethod.forwardedEndpoint}/>
                                 </div>
                             </div>
                             <div className="form-group row">

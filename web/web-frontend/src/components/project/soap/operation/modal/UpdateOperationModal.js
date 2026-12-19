@@ -21,6 +21,7 @@ import {operationStatusFormatter, operationResponseStrategy, operationIdentifySt
 import preventEnterEvent from "../../../../../utility/KeyboardUtility";
 import {faCheckCircle} from "@fortawesome/free-solid-svg-icons";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import ForwardHostHint from "../../../utility/ForwardHostHint";
 
 class UpdateOperationModal extends PureComponent {
 
@@ -217,6 +218,7 @@ class UpdateOperationModal extends PureComponent {
                                     <input className="form-control" type="text"
                                            value={this.state.updateOperation.forwardedEndpoint}
                                            onChange={event => this.onForwardedEndpointChange(event.target.value)} onKeyDown={preventEnterEvent}/>
+                                    <ForwardHostHint endpoint={this.state.updateOperation.forwardedEndpoint}/>
                                 </div>
                             </div>
                             <div className="form-group row">

@@ -158,6 +158,10 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                 LOGGER.warn("{} (project: {}, port: {}, operation: {})", exception.getMessage(),
                         projectId, output.getPortId(), operation.getId());
                 return fault(request.getSoapVersion(), exception.getMessage());
+            } catch (com.castlemock.web.core.forward.ForwardHosts.RefusedException exception) {
+                // The operation is forwarded to a host that mocks may not call (CASTLEMOCK_FORWARD_HOSTS).
+                // The line is in the log already; the fault tells the client why and what to do
+                return fault(request.getSoapVersion(), exception.getMessage());
             }
         } catch (Exception exception) {
             LOGGER.debug("SOAP service exception: " + exception.getMessage(), exception);
