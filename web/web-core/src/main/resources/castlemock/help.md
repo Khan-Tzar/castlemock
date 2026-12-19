@@ -1370,7 +1370,7 @@ CASTLEMOCK_LDAP_ROLE_READER=castlemock-readers
 - To switch LDAP off, remove `CASTLEMOCK_LDAP_URL` and start again. A connected user then needs a new password from an administrator.
 
 ## Settings of the installation {#settings-of-the-installation}
-keywords: environment variable, settings, configuration, CASTLEMOCK_CALLBACK_HOSTS, CASTLEMOCK_GRPC_PORT, CASTLEMOCK_MQ_ENABLED, CASTLEMOCK_HISTORY_DAYS, CASTLEMOCK_LOGIN_HOURS, login, session, token, header name, hidden headers, docker
+keywords: environment variable, settings, configuration, CASTLEMOCK_CALLBACK_HOSTS, CASTLEMOCK_GRPC_PORT, CASTLEMOCK_MQ_ENABLED, CASTLEMOCK_HISTORY_DAYS, CASTLEMOCK_LOGIN_HOURS, CASTLEMOCK_ACTUATOR_LOGIN, login, session, token, header name, hidden headers, docker
 
 These settings are environment variables of the server or container. Only the team that runs Castle Mock can change them, and a change needs a restart.
 
@@ -1387,6 +1387,8 @@ A name or an address allows that host on every port, `host:port` only that port,
 ### Login
 
 `CASTLEMOCK_LOGIN_HOURS` is the number of hours that a login and a token of the REST API stay valid, 12 by default, from 1 to 720. A role or a status that an administrator changes counts at the next request of the user, also in a login that is already open.
+
+`CASTLEMOCK_ACTUATOR_LOGIN=true` makes the metrics for the monitoring ask for a login and hides the details of the health answer from callers who are not logged in. It is off by default. See [Health check and metrics](#health-and-metrics).
 
 ### gRPC
 
@@ -1424,7 +1426,7 @@ LOGGING_LEVEL_COM_CASTLEMOCK=DEBUG
 ```
 
 ## Health check and metrics {#health-and-metrics}
-keywords: health, monitoring, prometheus, metrics, actuator, liveness, readiness, up, down
+keywords: health, monitoring, prometheus, metrics, actuator, liveness, readiness, up, down, CASTLEMOCK_ACTUATOR_LOGIN
 
 Two addresses for the monitoring answer without a sign-in (shown here as in the container image; an installation that is run as a jar has no `/castlemock` in front):
 
@@ -1458,4 +1460,10 @@ scrape_configs:
       - targets: ["castlemock.example.com:8080"]
 ```
 
-`MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` sets which addresses are open (`health,prometheus` by default; `health` alone closes the metrics), and `MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS=never` reduces the health answer to its status. Both addresses are open to everybody who can reach Castle Mock. Close them in the proxy in front of Castle Mock when that is too much.
+`MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` sets which addresses are open (`health,prometheus` by default; `health` alone closes the metrics), and `MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS=never` reduces the health answer to its status. Both addresses are open to everybody who can reach Castle Mock. Close them in the proxy in front of Castle Mock when that is too much. `CASTLEMOCK_ACTUATOR_LOGIN=true` closes them without a proxy: the metrics then ask for a login (HTTP Basic with a user of Castle Mock, or a token of the REST API; a user with the role READER is enough), and the health address still answers everybody with its status but shows the details only to a user who is logged in. The health check of the image keeps working. For Prometheus:
+
+```
+    basic_auth:
+      username: monitoring
+      password_file: /etc/prometheus/castlemock.password
+```

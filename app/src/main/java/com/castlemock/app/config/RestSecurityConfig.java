@@ -62,7 +62,18 @@ public class RestSecurityConfig {
 
     @Bean
     public SecurityFilterChain restSecurityFilterChain(final HttpSecurity http,
-                                                       final AuthenticationManager authenticationManager) throws Exception {
+                                                       final AuthenticationManager authenticationManager,
+                                                       @Value("${castlemock.actuator.login:}") final String actuatorLogin) throws Exception {
+        if (actuatorLogin(actuatorLogin)) {
+            LOGGER.info("The metrics ask for a login, and the health answer shows its details only to a user who is logged in (CASTLEMOCK_ACTUATOR_LOGIN)");
+            // The health address stays open: the health check of the container and the monitoring
+            // ask it without a login. Everything else of the actuator asks for one.
+            http.authorizeHttpRequests((authz) -> authz
+                    .requestMatchers("/actuator/health", "/actuator/health/**")
+                    .permitAll()
+                    .requestMatchers("/actuator", "/actuator/**")
+                    .authenticated());
+        }
         http
                 // HTTP Basic has to accept the same users as the login page. Without this line it
                 // falls back to the global manager, which knows only the LDAP login when LDAP is on
@@ -91,6 +102,15 @@ public class RestSecurityConfig {
         final JWTEncoderDecoder jwtEncoderDecoder = new JWTEncoderDecoder(loginHours(loginHours));
         LOGGER.info("A login stays valid for {} hours (CASTLEMOCK_LOGIN_HOURS)", jwtEncoderDecoder.getLoginSeconds() / 3600);
         return jwtEncoderDecoder;
+    }
+
+    /**
+     * Only "true" switches the login for the actuator on. The same three spellings are in
+     * monitoring.properties, where the setting hides the details of the health answer:
+     * the two places must agree.
+     */
+    static boolean actuatorLogin(final String value) {
+        return "true".equals(value) || "TRUE".equals(value) || "True".equals(value);
     }
 
     /**
