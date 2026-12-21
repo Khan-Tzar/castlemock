@@ -1380,7 +1380,7 @@ CASTLEMOCK_LDAP_ROLE_READER=castlemock-readers
 - To switch LDAP off, remove `CASTLEMOCK_LDAP_URL` and start again. A connected user then needs a new password from an administrator.
 
 ## Settings of the installation {#settings-of-the-installation}
-keywords: environment variable, settings, configuration, CASTLEMOCK_RUN_AS_ROOT, root, user of the container, uid 10001, CASTLEMOCK_CALLBACK_HOSTS, CASTLEMOCK_FORWARD_HOSTS, forward hosts, allowed hosts, CASTLEMOCK_GRPC_PORT, CASTLEMOCK_MQ_ENABLED, CASTLEMOCK_HISTORY_DAYS, CASTLEMOCK_LOGIN_HOURS, CASTLEMOCK_ACTUATOR_LOGIN, CASTLEMOCK_ADMIN_PASSWORD, first password, login, session, token, header name, hidden headers, docker
+keywords: environment variable, settings, configuration, CASTLEMOCK_RUN_AS_ROOT, root, user of the container, uid 10001, CASTLEMOCK_CALLBACK_HOSTS, CASTLEMOCK_FORWARD_HOSTS, forward hosts, allowed hosts, CASTLEMOCK_GRPC_PORT, CASTLEMOCK_MQ_ENABLED, CASTLEMOCK_HISTORY_DAYS, CASTLEMOCK_ACCESS_LOG_DAYS, access log, client address, CASTLEMOCK_LOGIN_HOURS, CASTLEMOCK_ACTUATOR_LOGIN, CASTLEMOCK_ADMIN_PASSWORD, first password, login, session, token, header name, hidden headers, docker
 
 These settings are environment variables of the server or container. Only the team that runs Castle Mock can change them, and a change needs a restart.
 
@@ -1434,6 +1434,8 @@ docker run -d --name castlemock -p 8080:8080 -p 9090:9090 -v castlemock-data:/ro
 ### History
 
 `CASTLEMOCK_HISTORY_DAYS` is the number of days that the history of the changes is kept, 90 by default. `0` switches the history off.
+
+`CASTLEMOCK_ACCESS_LOG_DAYS` is the number of days that the access log of Tomcat is kept in the container image, 14 by default. The access log has one line per request with the time, the address of the client, the `X-Forwarded-For` value a proxy sent, the method, the path without the query, the status and the time taken, in `/usr/local/tomcat/logs`. The warnings in the log about calls to mocks name the client in the same way.
 
 ### Names of the headers and of the caller mark
 
