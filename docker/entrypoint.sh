@@ -27,6 +27,16 @@ say() {
 # The data folder stays where it always was. Java takes the home folder from the account of
 # the user; naming it keeps the folder the same for every user the container runs as.
 CATALINA_OPTS="${CATALINA_OPTS:-} -Duser.home=/root"
+
+# How many days the access log of Tomcat is kept (CASTLEMOCK-0075); server.xml reads the value
+ACCESS_LOG_DAYS="${CASTLEMOCK_ACCESS_LOG_DAYS:-14}"
+case "$ACCESS_LOG_DAYS" in
+    ''|*[!0-9]*)
+        say "WARNING: CASTLEMOCK_ACCESS_LOG_DAYS is not a number of days: '$ACCESS_LOG_DAYS'. The access log is kept 14 days."
+        ACCESS_LOG_DAYS=14
+        ;;
+esac
+CATALINA_OPTS="$CATALINA_OPTS -Dcastlemock.accessLogDays=$ACCESS_LOG_DAYS"
 export CATALINA_OPTS
 
 if [ "$(id -u)" != "0" ]; then

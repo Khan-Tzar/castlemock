@@ -54,6 +54,7 @@ import com.castlemock.web.mock.soap.stategy.SoapStrategyResult;
 import com.castlemock.web.mock.soap.utility.SoapUtility;
 import com.google.common.base.Preconditions;
 import jakarta.servlet.ServletContext;
+import com.castlemock.web.core.utility.HttpMessageSupport;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -124,8 +125,9 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                 request = HttpServletRequestConverter.toSoapRequest(httpServletRequest, projectId, contextPath);
             } catch (com.castlemock.service.mock.soap.utility.SoapUtility.InvalidSoapRequestException exception) {
                 // The mistake of the caller, not an error of the server: one line, without the body
-                LOGGER.warn("A request to the SOAP mock {} is not a SOAP request and is answered 400: {}",
-                        httpServletRequest.getRequestURI().replaceAll("[\\r\\n\\t]", "_"), exception.getMessage());
+                LOGGER.warn("A request to the SOAP mock {} from {} is not a SOAP request and is answered 400: {}",
+                        httpServletRequest.getRequestURI().replaceAll("[\\r\\n\\t]", "_"),
+                        HttpMessageSupport.client(httpServletRequest), exception.getMessage());
                 final HttpHeaders responseHeaders = new HttpHeaders();
                 responseHeaders.put(CONTENT_TYPE, List.of("text/plain; " + DEFAULT_CHAR_SET));
                 return new ResponseEntity<>("This is not a SOAP request: " + exception.getMessage()
@@ -149,14 +151,14 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                 metricResult = MockMetrics.NO_RESPONSE;
                 // A gap in the mock configuration, not a failure of the server: one line in the
                 // log, without the request, and a fault that tells the client what is missing
-                LOGGER.warn("{} (project: {}, port: {}, operation: {})", exception.getMessage(),
-                        projectId, output.getPortId(), operation.getId());
+                LOGGER.warn("{} (project: {}, port: {}, operation: {}, client: {})", exception.getMessage(),
+                        projectId, output.getPortId(), operation.getId(), HttpMessageSupport.client(httpServletRequest));
                 return fault(request.getSoapVersion(), exception.getMessage());
             } catch (MockTemplates.TemplateFailure exception) {
                 // The template of the mock response cannot answer this request: one line in
                 // the log and a fault that says why, not a stack
-                LOGGER.warn("{} (project: {}, port: {}, operation: {})", exception.getMessage(),
-                        projectId, output.getPortId(), operation.getId());
+                LOGGER.warn("{} (project: {}, port: {}, operation: {}, client: {})", exception.getMessage(),
+                        projectId, output.getPortId(), operation.getId(), HttpMessageSupport.client(httpServletRequest));
                 return fault(request.getSoapVersion(), exception.getMessage());
             } catch (com.castlemock.web.core.forward.ForwardHosts.RefusedException exception) {
                 // The operation is forwarded to a host that mocks may not call (CASTLEMOCK_FORWARD_HOSTS).
@@ -164,6 +166,9 @@ public abstract class AbstractSoapServiceController extends AbstractController {
                 return fault(request.getSoapVersion(), exception.getMessage());
             }
         } catch (Exception exception) {
+            // The stack is written by the error handler; this line says who sent the call
+            LOGGER.warn("The call to the SOAP project {} from {} failed: {}", projectId,
+                    httpServletRequest == null ? "?" : HttpMessageSupport.client(httpServletRequest), exception.toString());
             LOGGER.debug("SOAP service exception: " + exception.getMessage(), exception);
             throw new SoapException(exception);
         } finally {
@@ -298,8 +303,8 @@ public abstract class AbstractSoapServiceController extends AbstractController {
             // A GET that does not ask for the WSDL: somebody opened the address of the mock in a
             // browser. It is the mistake of the caller, not an error of the server
             final String address = httpServletRequest.getRequestURL().toString();
-            LOGGER.warn("GET on the address of a SOAP mock without ?wsdl is answered 405: {}",
-                    address.replaceAll("[\\r\\n\\t]", "_"));
+            LOGGER.warn("GET on the address of a SOAP mock without ?wsdl is answered 405: {} (client: {})",
+                    address.replaceAll("[\\r\\n\\t]", "_"), HttpMessageSupport.client(httpServletRequest));
             final HttpHeaders responseHeaders = new HttpHeaders();
             responseHeaders.put(HttpHeaders.ALLOW, List.of("POST"));
             responseHeaders.put(CONTENT_TYPE, List.of("text/plain; " + DEFAULT_CHAR_SET));

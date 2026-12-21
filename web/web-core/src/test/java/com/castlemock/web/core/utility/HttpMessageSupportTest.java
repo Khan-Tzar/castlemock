@@ -317,4 +317,30 @@ public class HttpMessageSupportTest {
         Assertions.assertFalse(contentEncodings.contains(HttpContentEncoding.GZIP));
         Assertions.assertTrue(contentEncodings.contains(HttpContentEncoding.DEFLATE));
     }
+
+    @Test
+    void testClientWithoutProxy() {
+        final HttpServletRequest request = Mockito.mock(HttpServletRequest.class);
+        Mockito.when(request.getRemoteAddr()).thenReturn("10.0.0.7");
+        Assertions.assertEquals("10.0.0.7", HttpMessageSupport.client(request));
+    }
+
+    @Test
+    void testClientBehindProxy() {
+        final HttpServletRequest request = Mockito.mock(HttpServletRequest.class);
+        Mockito.when(request.getRemoteAddr()).thenReturn("10.0.0.7");
+        Mockito.when(request.getHeader("X-Forwarded-For")).thenReturn("192.0.2.10, 10.0.0.1");
+        Assertions.assertEquals("10.0.0.7 (X-Forwarded-For: 192.0.2.10, 10.0.0.1)", HttpMessageSupport.client(request));
+    }
+
+    @Test
+    void testClientForwardedForCannotAddLines() {
+        final HttpServletRequest request = Mockito.mock(HttpServletRequest.class);
+        Mockito.when(request.getRemoteAddr()).thenReturn("10.0.0.7");
+        Mockito.when(request.getHeader("X-Forwarded-For")).thenReturn("192.0.2.10\nWARN forged line" + "x".repeat(300));
+        final String client = HttpMessageSupport.client(request);
+        Assertions.assertFalse(client.contains("\n"));
+        Assertions.assertTrue(client.startsWith("10.0.0.7 (X-Forwarded-For: 192.0.2.10_WARN forged line"));
+        Assertions.assertTrue(client.length() < 260);
+    }
 }

@@ -90,7 +90,15 @@ What to know:
 
 ## Log
 
-**Castle Mock** writes its log to the standard output, so in a container it is read with `docker logs`. The messages of the application itself (`com.castlemock`) are written from the level INFO: errors, warnings, logins and refused logins, users created from LDAP or connected to an LDAP account. A request to a mock is not logged, it is stored as an event.
+**Castle Mock** writes its log to the standard output, so in a container it is read with `docker logs`. The messages of the application itself (`com.castlemock`) are written from the level INFO: errors, warnings, logins and refused logins, users created from LDAP or connected to an LDAP account. A request to a mock is not logged, it is stored as an event. The warnings about calls to mocks (not a SOAP request, GET on a SOAP mock, no response, a failed call) name the client: the address the call came from and, behind a proxy, the `X-Forwarded-For` value it sent, for example `client: 10.0.0.7 (X-Forwarded-For: 192.0.2.10)`.
+
+Every request, to the mocks and to the application, is also written to the **access log** of Tomcat in the container, one file per day in `/usr/local/tomcat/logs` (`localhost_access_log.YYYY-MM-DD.txt`):
+
+```
+2026-12-21 10:17:03.412 +0000 10.0.0.7 "192.0.2.10" POST "/castlemock/mock/soap/project/abc/port" 400 112 3ms
+```
+
+The fields are the time, the address of the client, the `X-Forwarded-For` value (`"-"` without one), the method, the path (the query is left out, it can carry keys), the status, the bytes sent and the time taken. Files older than `CASTLEMOCK_ACCESS_LOG_DAYS` days (14 by default) are deleted. Read it with `docker exec <container> tail -f /usr/local/tomcat/logs/localhost_access_log.$(date +%F).txt`, or mount a volume on `/usr/local/tomcat/logs` to keep it outside the container.
 
 The level can be changed with an environment variable, for example `LOGGING_LEVEL_COM_CASTLEMOCK=DEBUG` to see every service call (many lines, for a short investigation only) or `LOGGING_LEVEL_COM_CASTLEMOCK=WARN` for errors and warnings only.
 
@@ -116,6 +124,7 @@ By default the users are local: they are created in **Castle Mock** and log in w
 | `CASTLEMOCK_LDAP_TEAM_ATTRIBUTE` | Attribute with the team of a user, for example `department`. Empty: no teams. | empty |
 | `CASTLEMOCK_ADMIN_PASSWORD` | The password of the user `admin` that a new installation creates. Read only at the first start, while there are no users. Without it the password is `admin` and the first login has to choose a new one | not set |
 | `CASTLEMOCK_FORWARD_HOSTS` | The hosts that a forwarded method or operation may call, with commas between them. See "Hosts that a mock may forward to" | not set: every host |
+| `CASTLEMOCK_ACCESS_LOG_DAYS` | How many days the access log of Tomcat is kept. See "Log" | `14` |
 | `CASTLEMOCK_RUN_AS_ROOT` | `true` runs Castle Mock in the container as root, as up to version 2.7. See "The user of the container" | not set: the user `castlemock` |
 | `CASTLEMOCK_LDAP_LOCAL_USERS` | Local users that always log in with their local password, also when LDAP has an account with the same name or cannot be reached | `admin` |
 
