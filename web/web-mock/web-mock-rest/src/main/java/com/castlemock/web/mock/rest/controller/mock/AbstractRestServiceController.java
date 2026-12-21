@@ -174,16 +174,18 @@ public abstract class AbstractRestServiceController extends AbstractController {
             metricResult = MockMetrics.NO_RESPONSE;
             // A gap in the mock configuration, not a failure of the server:
             // one line in the log and an answer that tells the client what is missing
-            LOGGER.warn("{} (project: {}, application: {}, request: {} {})", exception.getMessage(),
-                    projectId, applicationId, httpMethod, httpServletRequest.getRequestURI());
+            LOGGER.warn("{} (project: {}, application: {}, request: {} {}, client: {})", exception.getMessage(),
+                    projectId, applicationId, httpMethod, httpServletRequest.getRequestURI(),
+                    HttpMessageSupport.client(httpServletRequest));
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .contentType(MediaType.TEXT_PLAIN)
                     .body(exception.getMessage());
         } catch (MockTemplates.TemplateFailure exception) {
             // The template of the mock response cannot answer this request: one line in the
             // log and an answer that says why, not a stack
-            LOGGER.warn("{} (project: {}, application: {}, request: {} {})", exception.getMessage(),
-                    projectId, applicationId, httpMethod, httpServletRequest.getRequestURI());
+            LOGGER.warn("{} (project: {}, application: {}, request: {} {}, client: {})", exception.getMessage(),
+                    projectId, applicationId, httpMethod, httpServletRequest.getRequestURI(),
+                    HttpMessageSupport.client(httpServletRequest));
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .contentType(MediaType.TEXT_PLAIN)
                     .body(exception.getMessage());
@@ -194,7 +196,8 @@ public abstract class AbstractRestServiceController extends AbstractController {
                     .contentType(MediaType.TEXT_PLAIN)
                     .body(exception.getMessage());
         } catch (Exception exception) {
-            LOGGER.error("REST service exception: " + exception.getMessage(), exception);
+            LOGGER.error("REST service exception (client: " + HttpMessageSupport.client(httpServletRequest) + "): "
+                    + exception.getMessage(), exception);
             throw new RestException(exception);
         } finally {
             if (mockMetrics != null) {

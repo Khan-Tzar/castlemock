@@ -18,6 +18,19 @@ ARG WAR_FILE=deploy/deploy-tomcat/deploy-tomcat-war/target/castlemock.war
 # No default Tomcat applications next to Castle Mock
 RUN rm -rf /usr/local/tomcat/webapps/*
 
+# The access log of Tomcat (CASTLEMOCK-0075): one line per request with the time, the address of
+# the client, the X-Forwarded-For value a proxy sent ("-" without one), the method, the path
+# without the query (it can carry keys), the status, the bytes sent and the time taken in ms.
+# A new file every day in /usr/local/tomcat/logs; files older than CASTLEMOCK_ACCESS_LOG_DAYS
+# days (14 by default, see docker/entrypoint.sh) are deleted, so the log cannot fill the disk.
+# The build stops if the line of the base image has changed and the edit would not apply.
+RUN sed -i \
+        -e 's#prefix="localhost_access_log" suffix=".txt"#prefix="localhost_access_log" suffix=".txt" maxDays="${castlemock.accessLogDays}"#' \
+        -e 's#pattern="%h %l %u %t \&quot;%r\&quot; %s %b"#pattern="%{yyyy-MM-dd HH:mm:ss.SSS Z}t %a \&quot;%{X-Forwarded-For}i\&quot; %m \&quot;%U\&quot; %s %b %{ms}Tms"#' \
+        /usr/local/tomcat/conf/server.xml \
+    && grep -q 'maxDays="${castlemock.accessLogDays}"' /usr/local/tomcat/conf/server.xml \
+    && grep -q '%{X-Forwarded-For}i' /usr/local/tomcat/conf/server.xml
+
 COPY ${WAR_FILE} /usr/local/tomcat/webapps/castlemock.war
 
 # The user that Tomcat runs as. Its home folder is /root, so that the data stays in

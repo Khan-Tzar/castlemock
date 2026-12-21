@@ -68,6 +68,30 @@ public final class HttpMessageSupport {
         // The constructor should be empty
     }
 
+    /** The longest X-Forwarded-For value that is written to the log */
+    private static final int MAX_FORWARDED_FOR = 200;
+
+    /**
+     * The client of a request as the log shows it (CASTLEMOCK-0075): the address the request came
+     * from and, when a proxy is in front, the X-Forwarded-For value it sent. The header is set by
+     * the client or the proxy and is not checked: it is written as it came, without line breaks
+     * and cut to {@value #MAX_FORWARDED_FOR} characters, so that it cannot add lines to the log.
+     * @param httpServletRequest The incoming request
+     * @return For example "10.0.0.7" or "10.0.0.7 (X-Forwarded-For: 192.0.2.10)"
+     */
+    public static String client(final HttpServletRequest httpServletRequest) {
+        final String address = String.valueOf(httpServletRequest.getRemoteAddr());
+        final String forwardedFor = httpServletRequest.getHeader("X-Forwarded-For");
+        if (forwardedFor == null || forwardedFor.isBlank()) {
+            return address;
+        }
+        String value = forwardedFor.trim().replaceAll("[\\r\\n\\t]", "_");
+        if (value.length() > MAX_FORWARDED_FOR) {
+            value = value.substring(0, MAX_FORWARDED_FOR) + "...";
+        }
+        return address + " (X-Forwarded-For: " + value + ")";
+    }
+
     /**
      * The getBody method is used to extract the body from the incoming request
      * @param httpServletRequest The incoming request that contains the request body
