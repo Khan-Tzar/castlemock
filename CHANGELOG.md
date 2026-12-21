@@ -3,6 +3,15 @@
 Changes in this continuation of Castle Mock. Versions up to 1.68 are releases of the
 [original project](https://github.com/castlemock/castlemock/releases).
 
+## 2.9
+
+### Added
+- The warnings in the log about calls to SOAP and REST mocks name the client: the address the call came from and, behind a proxy, the `X-Forwarded-For` value it sent (written as it came, without line breaks, at most 200 characters). This covers a request that is not SOAP, a GET on a SOAP mock, a missing response, a template that fails and a failed call. A failed SOAP call was logged only at DEBUG before; it now gives one warning line.
+- The container image writes an access log: one line per request, to the mocks and to the application, with the time, the address of the client, the `X-Forwarded-For` value, the method, the path without the query (it can carry keys), the status, the bytes and the time taken in ms. One file per day in `/usr/local/tomcat/logs`; files older than `CASTLEMOCK_ACCESS_LOG_DAYS` days (14 by default) are deleted. See the README, section "Log".
+
+### Fixed
+- A call to a SOAP mock without a `Content-Type` header ended in a NullPointerException and an error 500. It is now read as SOAP 1.1, the default for any other content type, and an *Echo* operation answers it with `text/xml`.
+
 ## 2.8
 
 ### Security

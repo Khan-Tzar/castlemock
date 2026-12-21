@@ -2,6 +2,21 @@
   "comment": "The notes of the \"What's new\" notice, one entry per version with a few lines per feature. Add the entry of a version in its release. A link is the id of a section of help.md.",
   "versions": [
     {
+      "version": "2.9",
+      "items": [
+        {
+          "title": "Who called a mock",
+          "text": "The warnings in the log about calls to mocks now name the client: its address and, behind a proxy, the X-Forwarded-For value. The container image also writes an access log with one line per request: time, client, method, path, status and time taken. It is kept 14 days; CASTLEMOCK_ACCESS_LOG_DAYS sets another number.",
+          "link": "settings-of-the-installation"
+        },
+        {
+          "title": "SOAP calls without a Content-Type",
+          "text": "A call to a SOAP mock without a Content-Type header failed with an error 500. It is now read as SOAP 1.1 and answered like any other call.",
+          "link": "soap-projects"
+        }
+      ]
+    },
+    {
       "version": "2.8",
       "items": [
         {
