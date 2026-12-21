@@ -37,15 +37,19 @@ public final class EchoSoapStrategy implements SoapStrategy {
     public SoapStrategyResult process(final SoapRequest request, final String projectId,
                                 final String portId, final SoapOperation operation,
                                 final HttpServletRequest httpServletRequest) {
+        // A request without a Content-Type is echoed with the content type of its SOAP version
+        final String contentType = request.getContentType() != null
+                ? request.getContentType()
+                : request.getSoapVersion().getContextType();
         final List<HttpHeader> headers = List.of(HttpHeader.builder()
                 .name(CONTENT_TYPE)
-                .value(request.getContentType())
+                .value(contentType)
                 .build());
 
         return SoapStrategyResult.builder()
                 .response(SoapResponse.builder()
                         .body(request.getBody())
-                        .contentType(request.getContentType())
+                        .contentType(contentType)
                         .httpHeaders(headers)
                         .httpStatusCode(DEFAULT_ECHO_RESPONSE_CODE)
                         .contentEncodings(Collections.emptyList())

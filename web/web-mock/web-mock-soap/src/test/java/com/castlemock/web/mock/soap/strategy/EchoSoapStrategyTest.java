@@ -65,4 +65,27 @@ class EchoSoapStrategyTest {
                         .build()),
                 response.getHttpHeaders());
     }
+
+    @Test
+    @DisplayName("Process a request without a Content-Type (CASTLEMOCK-0074)")
+    void testProcessWithoutContentType() {
+        final EchoSoapStrategy strategy = new EchoSoapStrategy();
+        final SoapRequest request = SoapRequestTestBuilder.builder()
+                .contentType(null)
+                .build();
+        final SoapOperation operation = SoapOperationTestBuilder.build();
+        final HttpServletRequest httpServletRequest = Mockito.mock(HttpServletRequest.class);
+
+        final SoapResponse response = strategy.process(request, UUID.randomUUID().toString(),
+                UUID.randomUUID().toString(), operation, httpServletRequest).getResponse().orElse(null);
+
+        Assertions.assertNotNull(response);
+        Assertions.assertEquals("text/xml", response.getContentType().orElse(null));
+        Assertions.assertEquals(List.of(
+                HttpHeader.builder()
+                        .name("Content-Type")
+                        .value("text/xml")
+                        .build()),
+                response.getHttpHeaders());
+    }
 }

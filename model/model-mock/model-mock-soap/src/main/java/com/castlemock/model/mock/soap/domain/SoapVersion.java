@@ -47,7 +47,8 @@ public enum SoapVersion {
     }
 
     public static SoapVersion convert(final String contextType) {
-        if(contextType.contains(SOAP12.getContextType())){
+        // A request without a Content-Type header is read as SOAP 1.1, the default below
+        if(contextType != null && contextType.contains(SOAP12.getContextType())){
             return SOAP12;
         }
 
